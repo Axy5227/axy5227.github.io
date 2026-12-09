@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Browse the Ovn & Bord menu and order pizza for pickup.">
+  <title>Ovn & Bord · Order for pickup</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#menu">Skip to the menu</a>
+  <header class="site-head">
+    <div class="wrap mast">
+      <button class="menu-button secondary" type="button" id="nav-open" aria-controls="side-nav" aria-expanded="false"><span aria-hidden="true">☰</span> Menu</button>
+      <a class="brand" href="/">OVN<span>&amp;</span>BORD</a>
+      <a class="cart-link" href="#bestilling">Cart <span id="cart-count">0</span></a>
+    </div>
+  </header>
+  <dialog id="side-nav" aria-labelledby="nav-title">
+    <header><strong class="brand" id="nav-title">OVN<span>&amp;</span>BORD</strong><form method="dialog"><button class="secondary drawer-close" aria-label="Close menu">×</button></form></header>
+    <nav aria-label="Site navigation">
+      <a href="#menu">Menu</a><a href="#bestilling">Cart and checkout</a>
+      <a href="#om-os">About us</a><a href="#besoeg">Opening hours and pickup</a>
+    </nav>
+    <div class="drawer-languages" id="language-options" aria-label="Language">
+      <a href="?lang=en" lang="en">English</a>
+      <a href="?lang=da" lang="da">Dansk</a>
+      <a href="?lang=vi" lang="vi">Tiếng Việt</a>
+    </div>
+  </dialog>
+  <dialog id="dish-dialog" aria-labelledby="dish-title">
+    <header><h2 id="dish-title"></h2><form method="dialog"><button class="secondary drawer-close" aria-label="Close options">×</button></form></header>
+    <form id="dish-form"><div id="dish-options"></div><div class="total"><span>Total</span><strong id="dish-total"></strong></div><button>Add to cart</button></form>
+  </dialog>
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-inner">
+        <div>
+          <p class="hero-label">Nordic-inspired pizzeria · Pickup</p>
+          <h1 id="hero-title">Nordic pizza,<br>Naples technique.</h1>
+          <p>Neapolitan-style pizza with produce that follows the Nordic seasons.</p>
+          <a class="button" href="#menu">Browse the menu</a>
+        </div>
+      </div>
+    </section>
+    <div class="wrap ordering">
+      <noscript><p class="error">Enable JavaScript in your browser to place an order.</p></noscript>
+      <section id="menu" aria-labelledby="menu-title">
+        <div class="section-head">
+          <h2 id="menu-title">Menu</h2>
+          <p>Choose what you like and collect your order from us.</p>
+        </div>
+        <nav id="categories" class="categories" aria-label="Menu categories"></nav>
+        <p id="menu-status" role="status">Loading the menu…</p>
+        <div id="menu-items"></div>
+      </section>
+      <aside class="panel cart" id="bestilling" aria-labelledby="cart-title">
+        <div class="cart-heading"><h2 id="cart-title">Your order</h2><span class="pill">Pickup</span></div>
+        <p id="cart-feedback" class="visually-hidden" role="status"></p>
+        <p id="cart-empty">Add an item from the menu.</p>
+        <p id="pickup-estimate" class="field-help" role="status"></p>
+        <ul id="cart-items" class="cart-items"></ul>
+        <div id="checkout" hidden>
+          <div class="total"><span>Total</span><strong id="cart-total"></strong></div>
+          <button id="checkout-open" type="button">Go to checkout</button>
+          <form id="order-form" hidden>
+            <label>Name<input name="name" autocomplete="name" maxlength="80" required></label>
+            <label>Phone<input name="phone" type="tel" autocomplete="tel" maxlength="30" required></label>
+            <label>Note for the kitchen <span class="optional">(optional)</span><textarea name="note" maxlength="300" rows="2"></textarea></label>
+            <label>Payment method<select name="payment"><option value="card">Card at pickup</option><option value="cash">Cash at pickup</option></select></label>
+            <p class="field-help">We use your name and phone number to handle your order.</p>
+            <button id="place-order" type="submit">Place order</button>
+          </form>
+        </div>
+        <p id="order-error" class="error" role="alert" hidden></p>
+        <div id="confirmation" class="confirmation" tabindex="-1" hidden></div>
+      </aside>
+    </div>
+    <section id="om-os" class="story">
+      <div class="wrap story-inner">
+        <div><h2>About Ovn &amp; Bord</h2><p>Ovn &amp; Bord is a Nordic-inspired pizzeria about two things: Neapolitan dough and Nordic produce. Familiar pizzas sit alongside seasonal choices such as Nordic Garden and Berry Panna Cotta.</p></div>
+        <div><h3>Our mission</h3><p>Make seasonal Nordic produce the first thing you taste on a Neapolitan pizza.</p></div>
+        <div><h3>Our vision</h3><p>Become a neighbourhood pizzeria people return to as the seasons change.</p></div>
+      </div>
+    </section>
+    <section id="besoeg" class="wrap visit">
+      <div><h2>Opening hours and pickup</h2><p class="field-help">Vietnam local time</p><dl id="shop-hours" class="shop-hours"></dl><p>The address and contact details will be added when a restaurant starts using this site.</p></div>
+      <div><h3>Payment</h3><p>Pay by card or cash at pickup. Online payment appears at checkout when available.</p><h3>Allergens</h3><p>Contact the restaurant directly about allergens before placing an order.</p></div>
+    </section>
+  </main>
+  <footer class="site-foot"><div class="wrap"><a class="brand" href="/">OVN<span>&amp;</span>BORD</a><a href="#besoeg">Opening hours and pickup</a></div></footer>
+</body>
+</html>

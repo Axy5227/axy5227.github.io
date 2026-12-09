@@ -1,0 +1,193 @@
+Menu|Menukort|Thực đơn
+Cart|Kurv|Giỏ hàng
+Cart and checkout|Kurv og bestilling|Giỏ hàng và đặt món
+Checkout|Bestilling|Đặt món
+Close menu|Luk menu|Đóng thực đơn
+Site navigation|Navigation|Điều hướng
+Language|Sprog|Ngôn ngữ
+Skip to the menu|Gå til menukortet|Đi tới thực đơn
+Order for pickup|Bestil til afhentning|Đặt món mang đi
+Ovn & Bord · Order for pickup|Ovn & Bord · Bestil til afhentning|Ovn & Bord · Đặt món mang đi
+Browse the Ovn & Bord menu and order pizza for pickup.|Se menuen hos Ovn & Bord, og bestil pizza til afhentning.|Xem thực đơn Ovn & Bord và đặt pizza mang đi.
+Nordic-inspired pizzeria · Pickup|Nordisk inspireret pizzeria · Afhentning|Pizza cảm hứng Bắc Âu · Mang đi
+Nordic pizza,|Nordisk pizza,|Pizza Bắc Âu,
+Naples technique.|napolitansk håndværk.|kỹ thuật Napoli.
+Neapolitan-style pizza with produce that follows the Nordic seasons.|Napolitansk pizza med råvarer, der følger de nordiske sæsoner.|Pizza kiểu Napoli với nguyên liệu theo mùa Bắc Âu.
+Browse the menu|Se menukortet|Xem thực đơn
+Enable JavaScript in your browser to place an order.|Slå JavaScript til i din browser for at bestille.|Bật JavaScript trong trình duyệt để đặt món.
+Choose what you like and collect your order from us.|Vælg dine retter, og hent ordren hos os.|Chọn món yêu thích và đến nhận đơn.
+Menu categories|Menukategorier|Danh mục món ăn
+Loading the menu…|Henter menuen…|Đang tải thực đơn…
+Your order|Din bestilling|Đơn hàng của bạn
+Pickup|Afhentning|Nhận món
+Add an item from the menu.|Tilføj en ret fra menuen.|Thêm món từ thực đơn.
+Total|I alt|Tổng cộng
+Go to checkout|Gå til bestilling|Tiến hành đặt món
+Name|Navn|Tên
+Phone|Telefon|Số điện thoại
+Note for the kitchen|Besked til køkkenet|Ghi chú cho bếp
+(optional)|(valgfri)|(không bắt buộc)
+Payment method|Betalingsmetode|Hình thức thanh toán
+Card at pickup|Kort ved afhentning|Thẻ khi nhận món
+Cash at pickup|Kontant ved afhentning|Tiền mặt khi nhận món
+Pay online by card|Betal online med kort|Thanh toán thẻ trực tuyến
+Place order|Send bestilling|Đặt món
+Continue to payment|Fortsæt til betaling|Tiếp tục thanh toán
+We use your name and phone number to handle your order.|Vi bruger dit navn og telefonnummer til at håndtere din ordre.|Chúng tôi dùng tên và số điện thoại của bạn để xử lý đơn hàng.
+About us|Om os|Về chúng tôi
+About Ovn & Bord|Om Ovn & Bord|Về Ovn & Bord
+Ovn & Bord is a Nordic-inspired pizzeria about two things: Neapolitan dough and Nordic produce. Familiar pizzas sit alongside seasonal choices such as Nordic Garden and Berry Panna Cotta.|Ovn & Bord forener napolitansk pizzadej med nordiske råvarer. Klassiske pizzaer får selskab af sæsonretter som Nordic Garden og panna cotta med bær.|Ovn & Bord kết hợp bột pizza Napoli với nguyên liệu Bắc Âu. Bên cạnh các món pizza quen thuộc là món theo mùa như Nordic Garden và panna cotta quả mọng.
+Our mission|Vores mission|Sứ mệnh
+Make seasonal Nordic produce the first thing you taste on a Neapolitan pizza.|Lad nordiske sæsonråvarer sætte smagen på en napolitansk pizza.|Đưa hương vị nguyên liệu Bắc Âu theo mùa lên pizza Napoli.
+Our vision|Vores vision|Tầm nhìn
+Become a neighbourhood pizzeria people return to as the seasons change.|Blive det lokale pizzeria, folk vender tilbage til, når sæsonerne skifter.|Trở thành quán pizza khu phố mà mọi người quay lại qua mỗi mùa.
+Opening hours and pickup|Åbningstider og afhentning|Giờ mở cửa và nhận món
+Vietnam local time|Lokal tid i Vietnam|Giờ địa phương Việt Nam
+The address and contact details will be added when a restaurant starts using this site.|Adresse og kontaktoplysninger tilføjes, når en restaurant tager siden i brug.|Địa chỉ và thông tin liên hệ sẽ được bổ sung khi nhà hàng sử dụng trang này.
+Payment|Betaling|Thanh toán
+Pay by card or cash at pickup. Online payment appears at checkout when available.|Betal med kort eller kontant ved afhentning. Onlinebetaling vises, når den er tilgængelig.|Thanh toán bằng thẻ hoặc tiền mặt khi nhận món. Thanh toán trực tuyến sẽ hiện nếu có.
+Allergens|Allergener|Chất gây dị ứng
+Contact the restaurant directly about allergens before placing an order.|Kontakt restauranten om allergener, inden du bestiller.|Liên hệ trực tiếp với nhà hàng về chất gây dị ứng trước khi đặt món.
+Sides|Tilbehør|Món ăn kèm
+Drinks|Drikke|Đồ uống
+Desserts|Desserter|Món tráng miệng
+Meal deals|Menuer|Combo
+Sparkling water|Danskvand|Nước khoáng có ga
+Market Salad|Markedssalat|Salad rau tươi
+Berry Panna Cotta|Panna cotta med bær|Panna cotta quả mọng
+San Marzano tomatoes, fior di latte and fresh basil.|San Marzano-tomater, fior di latte og frisk basilikum.|Cà chua San Marzano, phô mai fior di latte và húng quế tươi.
+Spicy salami, mozzarella, tomatoes and chilli oil.|Stærk salami, mozzarella, tomater og chiliolie.|Salami cay, mozzarella, cà chua và dầu ớt.
+Mushrooms, thyme, mozzarella and Parmesan.|Svampe, timian, mozzarella og parmesan.|Nấm, cỏ xạ hương, mozzarella và Parmesan.
+Prosciutto, rocket and Parmesan on a tomato base.|Parmaskinke, rucola og parmesan på tomatbund.|Prosciutto, rau rocket và Parmesan trên nền sốt cà chua.
+Warm focaccia with rosemary, sea salt and olive oil.|Lun focaccia med rosmarin, havsalt og olivenolie.|Focaccia ấm với hương thảo, muối biển và dầu ô liu.
+Creamy burrata with cherry tomatoes and basil.|Cremet burrata med cherrytomater og basilikum.|Burrata kem mịn với cà chua bi và húng quế.
+Italian lemon soda, 330 ml.|Italiensk citronbrus, 330 ml.|Soda chanh Ý, 330 ml.
+Sparkling mineral water, 330 ml.|Danskvand, 330 ml.|Nước khoáng có ga, 330 ml.
+Roasted courgette, peppers, fresh herbs and fior di latte.|Bagt squash, peberfrugt, urter og fior di latte.|Bí ngòi và ớt chuông nướng, rau thơm tươi và fior di latte.
+Rocket, cucumber, cherry tomatoes and lemon dressing.|Rucola, agurk, cherrytomater og citrondressing.|Rau rocket, dưa leo, cà chua bi và sốt chanh.
+Espresso-soaked sponge, mascarpone cream and cocoa.|Espressovædet kage, mascarponecreme og kakao.|Bánh thấm espresso, kem mascarpone và ca cao.
+Vanilla cream with a tart seasonal berry compote.|Vaniljecreme med syrlig kompot af sæsonens bær.|Kem vani với mứt quả mọng chua theo mùa.
+Add|Tilføj|Thêm
+Choose options|Vælg tilpasning|Tùy chọn
+Add to cart|Tilføj til kurv|Thêm vào giỏ
+Sold out|Udsolgt|Hết món
+Add {item}|Tilføj {item}|Thêm {item}
+Choose options for {item}|Vælg tilpasning til {item}|Chọn tùy chọn cho {item}
+{item} is sold out|{item} er udsolgt|{item} đã hết
+Add one {item}|Tilføj én {item}|Thêm một {item}
+Remove one {item}|Fjern én {item}|Bớt một {item}
+{item}: {count} in the cart.|{item}: {count} i kurven.|{item}: {count} trong giỏ.
+{item} removed.|{item} fjernet.|Đã bỏ {item}.
+Thanks for your order!|Tak for bestillingen!|Cảm ơn bạn đã đặt món!
+Thanks for your order|Tak for bestillingen|Cảm ơn bạn đã đặt món
+Order number|Ordrenummer|Mã đơn hàng
+Your order has been sent to the restaurant.|Din bestilling er sendt til restauranten.|Đơn hàng của bạn đã được gửi tới nhà hàng.
+Estimated pickup {time} Vietnam time.|Forventet afhentning kl. {time} vietnamesisk tid.|Dự kiến nhận món lúc {time} giờ Việt Nam.
+Pickup {time} Vietnam time|Afhentning kl. {time} vietnamesisk tid|Nhận món lúc {time} giờ Việt Nam
+Online orders are paused. Check back later.|Onlinebestilling er sat på pause. Prøv igen senere.|Đặt món trực tuyến đang tạm dừng. Vui lòng quay lại sau.
+Online ordering is closed. Check the opening hours below.|Onlinebestilling er lukket. Se åbningstiderne nedenfor.|Đã đóng đặt món trực tuyến. Xem giờ mở cửa bên dưới.
+Ordering has closed for today. There is not enough time to prepare another order.|Bestilling er lukket for i dag. Der er ikke tid til at tilberede flere ordrer.|Hôm nay đã ngừng nhận đơn. Bếp không còn đủ thời gian chuẩn bị thêm.
+Could not check ordering hours. Trying again shortly.|Kunne ikke hente åbningstider. Prøver igen om lidt.|Không kiểm tra được giờ đặt món. Sẽ sớm thử lại.
+We could not confirm the order. Try again.|Vi kunne ikke bekræfte ordren. Prøv igen.|Không thể xác nhận đơn. Vui lòng thử lại.
+Payment was cancelled. Your cart is ready for another attempt.|Betalingen blev afbrudt. Din kurv er klar til et nyt forsøg.|Thanh toán đã bị hủy. Giỏ hàng vẫn còn để bạn thử lại.
+The menu could not load. Reload the page to try again.|Menuen kunne ikke indlæses. Genindlæs siden for at prøve igen.|Không tải được thực đơn. Tải lại trang để thử lại.
+Monday|Mandag|Thứ Hai
+Tuesday|Tirsdag|Thứ Ba
+Wednesday|Onsdag|Thứ Tư
+Thursday|Torsdag|Thứ Năm
+Friday|Fredag|Thứ Sáu
+Saturday|Lørdag|Thứ Bảy
+Sunday|Søndag|Chủ Nhật
+Closed|Lukket|Đóng cửa
+Open|Åben|Mở cửa
+From|Fra|Từ
+To|Til|Đến
+Back to menu|Til menukortet|Quay lại thực đơn
+Admin|Administration|Quản trị
+Username|Brugernavn|Tên đăng nhập
+Password|Adgangskode|Mật khẩu
+Log in|Log ind|Đăng nhập
+Log out|Log ud|Đăng xuất
+Set up the admin account from the project folder with|Opret adminkontoen fra projektmappen med|Thiết lập tài khoản quản trị trong thư mục dự án bằng
+Orders|Bestillinger|Đơn hàng
+There are no orders yet.|Der er ingen bestillinger endnu.|Chưa có đơn hàng nào.
+Availability|Tilgængelighed|Tình trạng món
+Make available|Gør tilgængelig|Mở bán
+Mark sold out|Markér udsolgt|Đánh dấu hết món
+New|Ny|Mới
+Preparing|Under tilberedning|Đang chuẩn bị
+Ready|Klar|Sẵn sàng
+Picked up|Afhentet|Đã nhận
+Cancelled|Annulleret|Đã hủy
+Accept order|Modtag ordre|Nhận đơn
+Mark ready|Markér klar|Đánh dấu sẵn sàng
+Mark picked up|Markér afhentet|Đánh dấu đã nhận
+Cancel order|Annuller ordre|Hủy đơn
+Paid online|Betalt online|Đã thanh toán trực tuyến
+Pause orders|Sæt bestilling på pause|Tạm dừng nhận đơn
+Resume orders|Genoptag bestilling|Nhận đơn trở lại
+Orders paused|Bestilling sat på pause|Đã tạm dừng nhận đơn
+Schedule active|Åbningstider aktive|Đang áp dụng giờ mở cửa
+Save opening hours|Gem åbningstider|Lưu giờ mở cửa
+Preparation time (minutes)|Tilberedningstid (minutter)|Thời gian chuẩn bị (phút)
+Updates automatically every 4 seconds.|Opdateres automatisk hvert fjerde sekund.|Tự động cập nhật mỗi 4 giây.
+New orders: {orders}|Nye ordrer: {orders}|Đơn mới: {orders}
+Could not refresh orders. Reconnecting…|Kunne ikke opdatere ordrer. Forsøger igen…|Không cập nhật được đơn hàng. Đang kết nối lại…
+Enter a pickup preparation time between 5 and 180 minutes.|Angiv en tilberedningstid mellem 5 og 180 minutter.|Nhập thời gian chuẩn bị từ 5 đến 180 phút.
+Set a valid opening time and a later closing time for {day}.|Angiv en gyldig åbningstid og en senere lukketid for {day}.|Nhập giờ mở cửa hợp lệ và giờ đóng cửa muộn hơn cho {day}.
+Incorrect username or password.|Forkert brugernavn eller adgangskode.|Tên đăng nhập hoặc mật khẩu không đúng.
+Too many attempts. Try again shortly.|For mange forsøg. Prøv igen om lidt.|Quá nhiều lượt thử. Vui lòng thử lại sau.
+Check your contact details and cart.|Kontrollér dine kontaktoplysninger og kurven.|Kiểm tra thông tin liên hệ và giỏ hàng.
+An item sold out. Review your updated cart.|En vare er udsolgt. Se din opdaterede kurv.|Có món đã hết. Kiểm tra giỏ hàng đã cập nhật.
+Could not open checkout. Try again or pay at pickup.|Kunne ikke åbne betalingssiden. Prøv igen, eller betal ved afhentning.|Không mở được trang thanh toán. Thử lại hoặc thanh toán khi nhận món.
+Online payment is temporarily unavailable.|Onlinebetaling er midlertidigt utilgængelig.|Thanh toán trực tuyến tạm thời không khả dụng.
+This request already belongs to a different order.|Anmodningen tilhører allerede en anden ordre.|Yêu cầu này đã thuộc về đơn hàng khác.
+The order status has changed. Reload the admin page.|Ordrestatus er ændret. Genindlæs administrationen.|Trạng thái đơn đã thay đổi. Tải lại trang quản trị.
+You do not have access to this action.|Du har ikke adgang til denne handling.|Bạn không có quyền thực hiện thao tác này.
+Sign in to see orders.|Log ind for at se ordrer.|Đăng nhập để xem đơn hàng.
+Order confirmation|Ordrebekræftelse|Xác nhận đơn hàng
+We received your payment.|Vi har modtaget din betaling.|Chúng tôi đã nhận thanh toán.
+Payment is unconfirmed|Betalingen er ikke bekræftet|Thanh toán chưa được xác nhận
+Reload this page if you just paid.|Genindlæs siden, hvis du lige har betalt.|Tải lại trang nếu bạn vừa thanh toán.
+We could not verify payment|Vi kunne ikke bekræfte betalingen|Không thể xác minh thanh toán
+Try reloading this page.|Prøv at genindlæse siden.|Hãy thử tải lại trang.
+Page not found|Siden findes ikke|Không tìm thấy trang
+Page not found.|Siden findes ikke.|Không tìm thấy trang.
+The request was rejected.|Anmodningen blev afvist.|Yêu cầu bị từ chối.
+Invalid form.|Ugyldig formular.|Biểu mẫu không hợp lệ.
+Invalid ordering status.|Ugyldig bestillingsstatus.|Trạng thái nhận đơn không hợp lệ.
+Invalid menu item.|Ugyldig vare.|Món không hợp lệ.
+Webhook rejected.|Webhook afvist.|Webhook bị từ chối.
+Pizza & Drink|Pizza og drik|Pizza và đồ uống
+One regular pizza and a drink of your choice.|En almindelig pizza og en drik efter eget valg.|Một pizza cỡ thường và một đồ uống tùy chọn.
+Size|Størrelse|Kích cỡ
+Regular|Almindelig|Thường
+Large|Stor|Lớn
+Extra topping|Ekstra topping|Topping thêm
+No extra topping|Ingen ekstra topping|Không thêm topping
+Extra mozzarella|Ekstra mozzarella|Thêm mozzarella
+Extra mushrooms|Ekstra svampe|Thêm nấm
+Dressing|Dressing|Sốt trộn
+Mixed in|Blandet i|Trộn sẵn
+On the side|Ved siden af|Để riêng
+No dressing|Ingen dressing|Không dùng sốt
+Dip|Dip|Sốt chấm
+No dip|Ingen dip|Không sốt chấm
+Rosemary olive oil|Olivenolie med rosmarin|Dầu ô liu hương thảo
+Tomato dip|Tomatdip|Sốt cà chua
+Drink|Drik|Đồ uống
+Online card (demo)|Onlinekort (demo)|Thẻ trực tuyến (mô phỏng)
+QR payment (demo)|QR-betaling (demo)|Thanh toán QR (mô phỏng)
+Online card demo|Onlinekortbetaling (demo)|Mô phỏng thanh toán thẻ
+QR payment demo|QR-betaling (demo)|Mô phỏng thanh toán QR
+Demo only|Kun demo|Chỉ mô phỏng
+This is a simulation. No money will be transferred.|Dette er en simulering. Der trækkes ingen penge.|Đây là mô phỏng. Không có tiền được chuyển.
+Demo confirmed. No money was transferred.|Demobetaling bekræftet. Der er ikke overført penge.|Đã xác nhận mô phỏng. Không có tiền được chuyển.
+Order total|Ordretotal|Tổng tiền đơn hàng
+Simulate payment|Simulér betaling|Mô phỏng thanh toán
+Return to the cart|Tilbage til kurven|Quay lại giỏ hàng
+Card demo · No charge|Kortdemo · Intet træk|Thẻ mô phỏng · Không thu tiền
+QR demo · No charge|QR-demo · Intet træk|QR mô phỏng · Không thu tiền
+Opening payment…|Åbner betaling…|Đang mở thanh toán…
+Sending order…|Sender ordre…|Đang gửi đơn…
+Close options|Luk tilpasning|Đóng tùy chọn
