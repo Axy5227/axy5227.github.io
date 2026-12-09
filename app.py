@@ -108,13 +108,15 @@ def money(cents):
 
 def layout(title, body):
     languages = '''<nav class="drawer-languages" aria-label="Language">
-      <a href="?lang=en" lang="en">English</a><a href="?lang=da" lang="da">Dansk</a>
-      <a href="?lang=vi" lang="vi">Tiếng Việt</a></nav>''' if title == "Admin" else ""
+      <a href="?lang=en" lang="en" title="English"><span class="visually-hidden">English</span></a>
+      <a href="?lang=da" lang="da" title="Dansk"><span class="visually-hidden">Dansk</span></a>
+      <a href="?lang=vi" lang="vi" title="Tiếng Việt"><span class="visually-hidden">Tiếng Việt</span></a>
+    </nav>''' if title == "Admin" else ""
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>{escape(title)} | Ovn &amp; Bord</title><link rel="stylesheet" href="/style.css"></head>
     <body><header class="site-head"><div class="wrap mast"><a class="brand" href="/">OVN<span>&</span>BORD</a>
-    <a href="/">Back to menu</a></div></header><main class="wrap staff">{body}{languages}</main></body></html>'''
+    <a href="/">Back to menu</a></div></header><main class="wrap staff">{languages}{body}</main></body></html>'''
 
 
 def login_page(provisioned, error=""):
