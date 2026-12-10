@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Browse the Ovn & Bord menu and order pizza for pickup.">
-  <title>Ovn & Bord · Order for pickup</title>
+  <meta name="description" content="Browse the Nordic Napels menu and order pizza for pickup.">
+  <title>Nordic Napels · Order for pickup</title>
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
 </head>
@@ -13,34 +13,53 @@
   <header class="site-head">
     <div class="wrap mast">
       <button class="menu-button secondary" type="button" id="nav-open" aria-controls="side-nav" aria-expanded="false"><span aria-hidden="true">☰</span> Menu</button>
-      <a class="brand" href="/">OVN<span>&amp;</span>BORD</a>
+      <a class="brand" href="/">Nordic <span>Napels</span></a>
       <a class="cart-link" href="#bestilling">Cart <span id="cart-count">0</span></a>
     </div>
   </header>
   <dialog id="side-nav" aria-labelledby="nav-title">
-    <header><strong class="brand" id="nav-title">OVN<span>&amp;</span>BORD</strong><form method="dialog"><button class="secondary drawer-close" aria-label="Close menu">×</button></form></header>
+    <header><strong class="brand" id="nav-title">Nordic <span>Napels</span></strong><form method="dialog"><button class="secondary drawer-close" aria-label="Close menu">×</button></form></header>
     <nav aria-label="Site navigation">
-      <a href="#menu">Menu</a><a href="#bestilling">Cart and checkout</a>
-      <a href="#om-os">About us</a><a href="#besoeg">Opening hours and pickup</a>
+      <a href="#menu">Menu &amp; prices</a>
+      <a href="/book">Book a table</a>
+      <!-- gift-link -->
+      <a href="#besoeg">Pickup &amp; contact</a>
+      <a href="#om-os">About us</a>
+      <!-- showcase-navigation -->
+      <a href="#help">Help</a>
     </nav>
     <div class="drawer-languages" id="language-options" aria-label="Language">
-      <a href="?lang=en" lang="en" title="English"><span class="visually-hidden">English</span></a>
-      <a href="?lang=da" lang="da" title="Dansk"><span class="visually-hidden">Dansk</span></a>
-      <a href="?lang=vi" lang="vi" title="Tiếng Việt"><span class="visually-hidden">Tiếng Việt</span></a>
+      <a href="?lang=en" lang="en" title="English"><span>English</span></a>
+      <a href="?lang=da" lang="da" title="Dansk"><span>Dansk</span></a>
+      <a href="?lang=vi" lang="vi" title="Tiếng Việt"><span>Tiếng Việt</span></a>
     </div>
   </dialog>
   <dialog id="dish-dialog" aria-labelledby="dish-title">
     <header><h2 id="dish-title"></h2><form method="dialog"><button class="secondary drawer-close" aria-label="Close options">×</button></form></header>
-    <form id="dish-form"><div id="dish-options"></div><div class="total"><span>Total</span><strong id="dish-total"></strong></div><button>Add to cart</button></form>
+    <p id="dish-description" class="dish-dialog-description"></p>
+    <form id="dish-form">
+      <div class="dish-allergen-panel"><p id="dish-allergens" class="dish-allergens" role="status"></p><p class="allergen-disclaimer">Ask the kitchen about ingredient changes and cross-contact before ordering.</p><a href="#allergens" id="dish-allergen-link">View allergen guide</a></div>
+      <div id="dish-options"></div>
+      <div class="total"><span>Total</span><strong id="dish-total" role="status"></strong></div>
+      <button>Add to cart</button>
+    </form>
   </dialog>
   <main>
+    <div class="order-banner">
+      <p class="wrap"><span id="ordering-status" role="status">Checking ordering hours…</span></p>
+    </div>
     <section class="hero" aria-labelledby="hero-title">
       <div class="wrap hero-inner">
         <div>
           <p class="hero-label">Nordic-inspired pizzeria · Pickup</p>
-          <h1 id="hero-title">Nordic pizza,<br>Naples technique.</h1>
+          <h1 id="hero-title">Nordic pizza, Naples technique.</h1>
           <p>Neapolitan-style pizza with produce that follows the Nordic seasons.</p>
-          <a class="button" href="#menu">Browse the menu</a>
+          <div class="hero-actions">
+            <a class="button" href="#menu">Order pickup</a>
+            <a class="button booking-cta" href="/book">Book a table</a>
+            <!-- gift-cta -->
+            <a class="visit-link" href="#besoeg">Visit &amp; contact</a>
+          </div>
         </div>
       </div>
     </section>
@@ -52,43 +71,110 @@
           <p>Choose what you like and collect your order from us.</p>
         </div>
         <nav id="categories" class="categories" aria-label="Menu categories"></nav>
+        <section id="menu-highlights" class="menu-highlights" aria-labelledby="highlights-title" hidden>
+          <h3 id="highlights-title">From the kitchen</h3>
+          <div id="featured-items" class="featured-items"></div>
+        </section>
         <p id="menu-status" role="status">Loading the menu…</p>
         <div id="menu-items"></div>
       </section>
-      <aside class="panel cart" id="bestilling" aria-labelledby="cart-title">
+      <aside class="panel cart" id="bestilling" aria-labelledby="cart-title" tabindex="-1">
         <div class="cart-heading"><h2 id="cart-title">Your order</h2><span class="pill">Pickup</span></div>
         <p id="cart-feedback" class="visually-hidden" role="status"></p>
         <p id="cart-empty">Add an item from the menu.</p>
-        <p id="pickup-estimate" class="field-help" role="status"></p>
+        <p id="pickup-estimate" class="field-help"></p>
         <ul id="cart-items" class="cart-items"></ul>
         <div id="checkout" hidden>
           <div class="total"><span>Total</span><strong id="cart-total"></strong></div>
           <button id="checkout-open" type="button">Go to checkout</button>
           <form id="order-form" hidden>
-            <label>Name<input name="name" autocomplete="name" maxlength="80" required></label>
-            <label>Phone<input name="phone" type="tel" autocomplete="tel" maxlength="30" required></label>
-            <label>Note for the kitchen <span class="optional">(optional)</span><textarea name="note" maxlength="300" rows="2"></textarea></label>
-            <label>Payment method<select name="payment"><option value="card">Card at pickup</option><option value="cash">Cash at pickup</option></select></label>
-            <p class="field-help">We use your name and phone number to handle your order.</p>
-            <button id="place-order" type="submit">Place order</button>
+            <div class="checkout-fields">
+              <label>Pickup option<select id="pickup-mode"><option value="asap">As soon as possible</option><option value="scheduled">Schedule pickup</option></select></label>
+              <div class="pickup-slots" id="pickup-slots" hidden>
+                <label>Pickup date<select id="pickup-date"></select></label>
+                <label>Pickup time<select id="pickup-time"></select></label>
+              </div>
+              <p class="field-help" id="pickup-choice-help">Pickup times are shown in Vietnam local time.</p>
+              <label>Phone<input name="phone" type="tel" autocomplete="tel" maxlength="30" required></label>
+              <label>Name<input name="name" autocomplete="name" maxlength="80" required></label>
+              <p class="field-help" id="saved-name-notice" role="status" hidden></p>
+              <label>Note for the kitchen <span class="optional">(optional)</span><textarea name="note" maxlength="300" rows="2"></textarea></label>
+              <label>Payment method<select name="payment"><option value="card">Card at pickup</option><option value="cash">Cash at pickup</option></select></label>
+              <details id="gift-details" hidden>
+                <summary>Use a gift card</summary>
+                <label>Gift card code<input id="checkout-gift-code" autocomplete="off" maxlength="32"></label>
+                <p class="field-help">Any amount left to pay is due by cash or card at pickup.</p>
+              </details>
+              <p class="field-help">We use your name and phone number to handle your order.</p>
+              <label class="remember-checkout"><input id="remember-checkout" type="checkbox" aria-describedby="remember-checkout-help"> Remember my checkout details</label>
+              <p class="field-help" id="remember-checkout-help">Save your name and a phone match for 90 days. Autofill works in this browser.</p>
+              <button type="button" class="secondary forget-checkout" data-forget-checkout hidden>Forget saved details</button>
+              <button id="review-open" type="submit">Review order</button>
+            </div>
+            <section id="order-review" class="order-review" aria-labelledby="review-title" hidden>
+              <h3 id="review-title" tabindex="-1">Review your order</h3>
+              <ul id="review-items" class="review-items"></ul>
+              <dl class="order-summary">
+                <div><dt>Pickup time</dt><dd id="review-pickup"></dd></div>
+                <div><dt>Payment method</dt><dd id="review-payment"></dd></div>
+              </dl>
+              <div class="total"><span>Order total</span><strong id="review-total"></strong></div>
+              <dl id="review-gift" class="order-summary" hidden>
+                <div><dt>Gift card applied</dt><dd id="review-credit"></dd></div>
+                <div><dt>Amount due at pickup</dt><dd id="review-due"></dd></div>
+              </dl>
+              <div class="review-actions">
+                <button id="place-order" type="submit">Place order</button>
+                <button id="review-back" type="button" class="secondary">Edit order</button>
+              </div>
+            </section>
           </form>
         </div>
-        <p id="order-error" class="error" role="alert" hidden></p>
+        <p id="order-error" class="error" role="alert" tabindex="-1" hidden></p>
         <div id="confirmation" class="confirmation" tabindex="-1" hidden></div>
       </aside>
     </div>
     <section id="om-os" class="story">
       <div class="wrap story-inner">
-        <div><h2>About Ovn &amp; Bord</h2><p>Ovn &amp; Bord is a Nordic-inspired pizzeria about two things: Neapolitan dough and Nordic produce. Familiar pizzas sit alongside seasonal choices such as Nordic Garden and Berry Panna Cotta.</p></div>
+        <div><h2>About Nordic Napels</h2><p>Nordic Napels is a Nordic-inspired pizzeria about two things: Neapolitan dough and Nordic produce. Familiar pizzas sit alongside seasonal choices such as Nordic Garden and Berry Panna Cotta.</p></div>
         <div><h3>Our mission</h3><p>Make seasonal Nordic produce the first thing you taste on a Neapolitan pizza.</p></div>
         <div><h3>Our vision</h3><p>Become a neighbourhood pizzeria people return to as the seasons change.</p></div>
       </div>
     </section>
+    <!-- restaurant-showcase -->
     <section id="besoeg" class="wrap visit">
-      <div><h2>Opening hours and pickup</h2><p class="field-help">Vietnam local time</p><dl id="shop-hours" class="shop-hours"></dl><p>The address and contact details will be added when a restaurant starts using this site.</p></div>
-      <div><h3>Payment</h3><p>Pay by card or cash at pickup. Online payment appears at checkout when available.</p><h3>Allergens</h3><p>Contact the restaurant directly about allergens before placing an order.</p></div>
+      <div><h2>Visit &amp; contact</h2>
+        <!-- restaurant-location -->
+        <h3 class="visit-hours-title">Opening hours and pickup</h3>
+        <p class="field-help">Vietnam local time</p><dl id="shop-hours" class="shop-hours"></dl>
+        <div id="special-hours" hidden><h3>Special opening hours</h3><dl id="special-hours-list" class="shop-hours"></dl></div></div>
+      <div><h3>Payment</h3><p>Pay by card or cash at pickup. Online payment appears at checkout when available.</p><h3 id="allergens">Allergens</h3>
+        <p>Allergen information is marked as approved once the kitchen checks it. Ask the kitchen about ingredient changes and cross-contact before ordering.</p>
+        <details class="allergen-guide"><summary>View allergen guide</summary><dl id="allergen-guide"></dl></details></div>
+    </section>
+    <section id="help" class="help">
+      <div class="wrap">
+        <h2>Help</h2>
+        <details id="saved-checkout"><summary>Saved checkout details</summary>
+          <p>If you chose to remember your details, entering the same phone number fills in your name in this browser.</p>
+          <button type="button" class="secondary forget-checkout" data-forget-checkout>Forget saved details</button>
+          <p id="forget-checkout-status" class="field-help" role="status"></p>
+        </details>
+        <details><summary>How do I book a table?</summary><p>Choose a date, number of guests and an available time. Save the confirmation link to see your booking status.</p><p><a href="/book">Book a table</a></p></details>
+        <details><summary>When can I collect my order?</summary><p>At checkout, choose the earliest pickup or select an available date and time. Your confirmation shows the pickup time in Vietnam local time.</p></details>
+        <details><summary>How do I check my order status?</summary><p>Open the receipt link from your order confirmation and select Refresh order status.</p></details>
+        <details><summary>Can I change or cancel an order?</summary><p>Before confirming, you can edit your order. After confirming, contact the restaurant with your order number.</p><p><a href="#besoeg">Pickup &amp; contact</a></p></details>
+        <details><summary>How do I pay?</summary><p>Pay by card or cash at pickup. Online payment appears at checkout when available.</p></details>
+        <details id="ordering-terms"><summary>Ordering terms</summary><p>Orders are for pickup. For questions about changing or cancelling an order, contact the restaurant with your order number.</p><p><a href="#besoeg">Pickup &amp; contact</a></p></details>
+      </div>
     </section>
   </main>
-  <footer class="site-foot"><div class="wrap"><a class="brand" href="/">OVN<span>&amp;</span>BORD</a><a href="#besoeg">Opening hours and pickup</a></div></footer>
+  <a class="button mobile-order" id="mobile-order" href="#bestilling" hidden><span>View order</span><strong id="mobile-order-total"></strong></a>
+  <footer class="site-foot">
+    <div class="wrap">
+      <a class="brand" href="/">Nordic <span>Napels</span></a>
+      <nav aria-label="Footer navigation"><a href="#besoeg">Pickup &amp; contact</a><a href="#allergens">Allergens</a><a href="#ordering-terms">Ordering terms</a><a href="#saved-checkout">Saved checkout details</a><!-- gift-link --><!-- restaurant-social-links --></nav>
+    </div>
+  </footer>
 </body>
 </html>

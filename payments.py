@@ -8,6 +8,8 @@ import time
 from urllib.parse import quote, urlencode, urlsplit
 from urllib.request import Request, urlopen
 
+CURRENCY = "vnd"
+
 
 def configuration():
     key = os.environ.get("RESTAURANT_STRIPE_KEY", "")
@@ -39,7 +41,7 @@ def start_checkout(reference, items, config):
     for index, item in enumerate(items):
         prefix = f"line_items[{index}]"
         fields[f"{prefix}[quantity]"] = item["quantity"]
-        fields[f"{prefix}[price_data][currency]"] = "dkk"
+        fields[f"{prefix}[price_data][currency]"] = CURRENCY
         fields[f"{prefix}[price_data][unit_amount]"] = item["price"]
         fields[f"{prefix}[price_data][product_data][name]"] = " · ".join([item["name"], *item.get("options", [])])
     url = stripe_request("checkout/sessions", config, fields, reference)["url"]
@@ -66,9 +68,9 @@ def signed_event(payload, header, config):
 
 def record_payment(db, session):
     reference = (session.get("metadata") or {}).get("order_reference")
-    if not reference or session.get("payment_status") != "paid" or session.get("currency") != "dkk":
+    if not reference or session.get("payment_status") != "paid" or session.get("currency") != CURRENCY:
         return None
-    row = db.execute("SELECT reference, total, pickup_at FROM orders WHERE reference = ? AND payment = 'online'",
+    row = db.execute("SELECT reference, total, pickup_at, receipt_token FROM orders WHERE reference = ? AND payment = 'online'",
                      (reference,)).fetchone()
     if not row or row["total"] != session.get("amount_total"):
         return None

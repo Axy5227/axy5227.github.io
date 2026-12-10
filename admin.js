@@ -2,12 +2,34 @@
 
 const grid = document.querySelector("#order-grid");
 const status = document.querySelector("#queue-status");
+const queueFilter = document.querySelector("#queue-filter");
+const queueSearch = document.querySelector("#queue-search");
+const queueCount = document.querySelector("#queue-count");
 const strings = JSON.parse(document.querySelector("#locale-data")?.textContent || "{}");
 const t = key => strings[key] || key;
 const initial = Array.from(grid.querySelectorAll("[data-ref]"), card => card.dataset.ref);
 const seen = new Set(initial);
 let previous;
 let refreshing = false;
+
+function filterQueue() {
+  const search = queueSearch.value.trim().toLocaleLowerCase();
+  const filter = queueFilter.value;
+  let count = 0;
+  for (const card of grid.querySelectorAll("[data-ref]")) {
+    const state = card.dataset.status;
+    const matches = filter === "all" || filter === state ||
+      (filter === "active" && !["completed", "cancelled"].includes(state));
+    card.hidden = !matches || !card.textContent.toLocaleLowerCase().includes(search);
+    if (!card.hidden) count++;
+  }
+  const message = count ? t("Matching orders: {count}").replace("{count}", count) : t("No orders match.");
+  if (queueCount.textContent !== message) queueCount.textContent = message;
+}
+
+queueSearch.addEventListener("input", filterQueue);
+queueFilter.addEventListener("change", filterQueue);
+filterQueue();
 
 async function refreshQueue() {
   if (refreshing || document.hidden) return;
@@ -27,6 +49,7 @@ async function refreshQueue() {
       const reference = focused.closest("[data-ref]")?.dataset.ref;
       const value = focused.value;
       grid.innerHTML = result.html;
+      filterQueue();
       previous = result.html;
       if (reference) {
         const row = Array.from(grid.children).find(card => card.dataset.ref === reference);

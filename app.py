@@ -3,7 +3,7 @@
 import argparse
 from collections import defaultdict, deque
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import datetime, timedelta
 from getpass import getpass
 from hashlib import scrypt, sha256
 from html import escape
@@ -11,17 +11,25 @@ from http import HTTPStatus
 from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import re
 from pathlib import Path
 import secrets
 import sqlite3
 import threading
 import time
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.error import URLError
 
+import allergens
+import bookings
+import catalog
+import customer_memory
+import gifts
 import payments
 import operations
+import showcase
 import localization
+import location
 import menu_options
 
 try:
@@ -73,6 +81,12 @@ def initialize(path):
                 payment TEXT NOT NULL DEFAULT 'card', paid INTEGER NOT NULL DEFAULT 0,
                 request_hash TEXT, pickup_at TEXT
             );
+            CREATE TABLE IF NOT EXISTS menu_overrides (
+                item_id TEXT PRIMARY KEY, fields TEXT NOT NULL, image BLOB, image_type TEXT
+            );
+            CREATE TABLE IF NOT EXISTS special_hours (
+                date TEXT PRIMARY KEY, opens TEXT, closes TEXT
+            );
             CREATE TABLE IF NOT EXISTS shop_settings (
                 id INTEGER PRIMARY KEY CHECK (id = 1), hours TEXT NOT NULL,
                 lead INTEGER NOT NULL, paused INTEGER NOT NULL DEFAULT 0
@@ -83,11 +97,33 @@ def initialize(path):
             db.execute("ALTER TABLE orders ADD COLUMN request_hash TEXT")
         if "pickup_at" not in columns:
             db.execute("ALTER TABLE orders ADD COLUMN pickup_at TEXT")
-        db.execute("INSERT OR IGNORE INTO shop_settings VALUES (1, ?, 25, 0)", (json.dumps(operations.DEFAULT_HOURS),))
+        if "receipt_token" not in columns:
+            db.execute("ALTER TABLE orders ADD COLUMN receipt_token TEXT")
+        db.execute("UPDATE orders SET receipt_token = lower(hex(randomblob(24))) WHERE receipt_token IS NULL")
+        db.execute("CREATE UNIQUE INDEX IF NOT EXISTS order_receipt_token ON orders(receipt_token)")
+        settings_columns = {row["name"] for row in db.execute("PRAGMA table_info(shop_settings)")}
+        if "capacity" not in settings_columns:
+            db.execute("ALTER TABLE shop_settings ADD COLUMN capacity INTEGER NOT NULL DEFAULT 6")
+        db.execute("INSERT OR IGNORE INTO shop_settings (id, hours, lead, paused) VALUES (1, ?, 25, 0)",
+                   (json.dumps(operations.DEFAULT_HOURS),))
+        db.execute("CREATE INDEX IF NOT EXISTS orders_by_pickup ON orders(pickup_at)")
+        bookings.initialize(db)
+        location.initialize(db)
+        allergens.initialize(db)
+        if "gift_amount" not in columns:
+            db.execute("ALTER TABLE orders ADD COLUMN gift_amount INTEGER NOT NULL DEFAULT 0")
+        showcase.initialize(db)
+        gifts.initialize(db)
+        customer_memory.initialize(db)
 
 
-def request_hash(name, phone, note, payment, quantities):
-    data = json.dumps([name, phone, note, payment, quantities], sort_keys=True, ensure_ascii=False)
+def request_hash(name, phone, note, payment, quantities, scheduled_pickup="", gift_code=""):
+    fields = [name, phone, note, payment, quantities]
+    if scheduled_pickup:
+        fields.append(scheduled_pickup)
+    if gift_code:
+        fields.append(["gift", gift_code])
+    data = json.dumps(fields, sort_keys=True, ensure_ascii=False)
     return sha256(data.encode()).hexdigest()
 
 
@@ -114,8 +150,8 @@ def layout(title, body):
     </nav>''' if title == "Admin" else ""
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>{escape(title)} | Ovn &amp; Bord</title><link rel="stylesheet" href="/style.css"></head>
-    <body><header class="site-head"><div class="wrap mast"><a class="brand" href="/">OVN<span>&</span>BORD</a>
+    <title>{escape(title)} | Nordic Napels</title><link rel="stylesheet" href="/style.css"></head>
+    <body><header class="site-head"><div class="wrap mast"><a class="brand" href="/">Nordic <span>Napels</span></a>
     <a href="/">Back to menu</a></div></header><main class="wrap staff">{languages}{body}</main></body></html>'''
 
 
@@ -143,13 +179,16 @@ def order_cards(orders, csrf):
                           if key != "cancelled" or order["payment"] != "online" or not order["paid"])
         payment = {"card": "Card at pickup", "cash": "Cash at pickup",
                    "online": "Paid online", "demo": "Card demo · No charge", "qr": "QR demo · No charge"}[order["payment"]]
+        if order["gift_amount"] and order["gift_amount"] == order["total"]:
+            payment = "Paid with gift card"
         note = f'<p class="order-note" data-user-content>{escape(order["note"])}</p>' if order["note"] else ""
-        pickup = f'<p><strong>Pickup {operations.display_at(datetime.fromisoformat(order["pickup_at"]))}</strong></p>' if order["pickup_at"] else ""
-        cards.append(f'''<article class="panel order" data-ref="{order["reference"]}"><header><h3>#{order["reference"]}</h3>
+        pickup = f'<p><strong><span>Pickup</span> {pickup_label(order["pickup_at"])}</strong></p>' if order["pickup_at"] else ""
+        gift_lines = order_gift_summary(order)
+        cards.append(f'''<article class="panel order" data-ref="{order["reference"]}" data-status="{order["status"]}"><header><h3>#{order["reference"]}</h3>
           <span class="pill">{label}</span></header>
           <p><span data-user-content>{escape(order["name"])} · {escape(order["phone"])}</span><br>
           <small>{order["created"][:16]} UTC</small></p>{pickup}<ul>{lines}</ul>{note}
-          <p><strong>{money(order["total"])}</strong> · {payment}</p>
+          <p><strong>{money(order["total"])}</strong> · {payment}</p>{gift_lines}
           <form method="post" action="/admin/status">{token}
           <input type="hidden" name="order" value="{order["id"]}">{actions}</form></article>''')
     return "".join(cards) or "<p>There are no orders yet.</p>"
@@ -157,16 +196,58 @@ def order_cards(orders, csrf):
 
 def kitchen_orders(db):
     return db.execute("""SELECT * FROM orders WHERE payment NOT IN ('online', 'demo', 'qr') OR paid = 1
-        ORDER BY CASE WHEN status IN ('completed', 'cancelled') THEN 1 ELSE 0 END, id DESC""").fetchall()
+        ORDER BY status IN ('completed', 'cancelled'),
+                 CASE WHEN status NOT IN ('completed', 'cancelled') THEN pickup_at IS NULL END,
+                 CASE WHEN status NOT IN ('completed', 'cancelled') THEN pickup_at END, id DESC""").fetchall()
 
 
-def staff_page(orders, unavailable, csrf, config, error=""):
+def edit_menu(db, token, selected):
+    cards = []
+    unavailable = {row[0] for row in db.execute("SELECT item_id FROM sold_out")}
+    for key, item in catalog.load(db, MENU).items():
+        image = (f'<img src="/menu-image?id={key}" alt="" class="menu-edit-image">'
+                 if item.get("has_image") else "")
+        locale_fields = []
+        for lang, label in (("da", "Danish"), ("vi", "Vietnamese")):
+            language = item.get("translations", {}).get(lang, {})
+            name, description = (escape(language.get(field, ""), quote=True) for field in ("name", "description"))
+            locale_fields.append(f"""<label>Dish name ({label}) <input name="name_{lang}" value="{name}" maxlength="80"></label>
+                <label>Description ({label}) <textarea name="description_{lang}" rows="2" maxlength="350">{description}</textarea></label>""")
+        alternatives = "".join(locale_fields)
+        available = key not in unavailable
+        state = "Available" if available else "Sold out"
+        allergens = escape(", ".join(item.get("allergens", ())), quote=True)
+        reset = ('<label class="admin-check"><input type="checkbox" name="reset_image" value="1"> Restore the original image</label>'
+                 if item.get("has_image") else "")
+        cards.append(f"""<details class="menu-edit-card" data-menu-item="{key}"{" open" if selected == key else ""}>
+          <summary><span>{escape(item["name"])}</span><span>{money(item["price"])} · <span>{state}</span></span></summary>
+          <form class="menu-edit-form" method="post" action="/admin/menu-edit">{token}
+            <input type="hidden" name="item" value="{key}">
+            <input type="hidden" name="image_data">
+            <label>Dish name <input name="name" value="{escape(item["name"], quote=True)}" maxlength="80" required></label>
+            <label>Description <textarea name="description" rows="2" maxlength="350" required>{escape(item["description"])}</textarea></label>
+            <details class="menu-edit-locales"><summary>Optional translations</summary>{alternatives}</details>
+            <label>Price in VND <input name="price" type="number" min="0" max="99999999" step="1" value="{item["price"]}" required></label>
+            <label>Allergens (comma-separated) <input name="allergens" value="{allergens}" maxlength="820"></label>
+            <a href="/admin/allergens?item={key}">Open allergen review</a>
+            {image}
+            <label>Replace image <input class="menu-image-input" type="file" accept="image/jpeg,image/png,image/webp"></label>
+            <p class="field-help">JPEG, PNG or WebP, up to 2 MB.</p>{reset}
+            <p class="error menu-edit-error" role="alert" hidden></p>
+            <button>Save dish</button>
+          </form>
+          <form class="menu-availability-form" method="post" action="/admin/menu">{token}
+            <input type="hidden" name="item" value="{key}">
+            <button class="secondary" name="available" value="{0 if available else 1}">{"Mark sold out" if available else "Make available"}</button>
+          </form></details>""")
+    return "".join(cards)
+
+
+def staff_page(db, csrf, error="", selected="", saved=False):
     token = f'<input type="hidden" name="csrf" value="{csrf}">'
-    menu = "".join(f'<li><span>{escape(item["name"])}</span><form method="post" action="/admin/menu">{token}'
-                   f'<input type="hidden" name="item" value="{key}"><button class="secondary" name="available"'
-                   f' value="{1 if key in unavailable else 0}">'
-                   f'{"Make available" if key in unavailable else "Mark sold out"}</button></form></li>'
-                   for key, item in MENU.items())
+    config = operations.settings(db)
+    orders = kitchen_orders(db)
+    menu = edit_menu(db, token, selected)
     days = []
     for index, (day, hours) in enumerate(zip(operations.DAYS, config["hours"])):
         start, end = hours or ("16:00", "21:00")
@@ -178,27 +259,116 @@ def staff_page(orders, unavailable, csrf, config, error=""):
     pause = "Resume orders" if config["paused"] else "Pause orders"
     queue_status = "Orders paused" if config["paused"] else "Schedule active"
     message = f'<p class="error" role="alert">{escape(error)}</p>' if error else ""
-    return layout("Admin", f'''<div class="staff-heading"><h1>Admin</h1>
+    confirmation = '<p class="confirmation" role="status">Changes saved.</p>' if saved else ""
+    special_rows = "".join(
+        f"""<li><div><strong>{date}</strong> · <span>{'–'.join(hours) if hours else 'Closed'}</span></div>
+        <form action="/admin/special-hours" method="post">{token}<input type="hidden" name="date" value="{date}">
+          <button class="secondary" name="remove" value="1">Remove exception</button></form></li>"""
+        for date, hours in config["specials"].items()
+    ) or "<li>No special dates set.</li>"
+    return layout("Admin", f"""<div class="staff-heading"><h1>Admin</h1>
       <form method="post" action="/admin/logout">{token}<button class="secondary">Log out</button></form></div>
-      <div class="staff-heading"><h2>Orders</h2><form method="post" action="/admin/pause">{token}
-      <button name="paused" value="{0 if config["paused"] else 1}">{pause}</button></form></div>
-      <p class="field-help"><strong>{queue_status}</strong> · <span id="queue-status" role="status">Updates automatically every 4 seconds.</span></p>
-      <div class="order-grid" id="order-grid">{order_cards(orders, csrf)}</div>
-      <section class="panel availability"><h2>Opening hours and pickup</h2><p>Vietnam local time</p>{message}
-      <form method="post" action="/admin/hours">{token}
-      <label>Preparation time (minutes)<input name="lead" type="number" min="5" max="180" value="{config["lead"]}" required></label>
-      <div class="hours-editor">{"".join(days)}</div><button>Save opening hours</button></form></section>
-      <script src="/admin.js" defer></script>
-      <section class="panel availability"><h2>Availability</h2><ul>{menu}</ul></section>''')
+      <nav class="categories admin-nav" aria-label="Admin navigation">
+        <a href="#orders">Orders</a><a href="/admin/bookings">Table bookings</a><a href="#service">Hours and capacity</a><a href="#menu-admin">Menu editor</a><a href="/admin/allergens">Allergen approvals</a><a href="#location-admin">Contact and location</a><a href="/admin/showcase">Photos, reviews and social links</a><a href="/admin/gift-cards">Gift cards</a>
+      </nav>{message}{confirmation}
+      <section id="orders">
+        <div class="staff-heading"><h2>Orders</h2><form method="post" action="/admin/pause">{token}
+          <button name="paused" value="{0 if config["paused"] else 1}">{pause}</button></form></div>
+        <p class="field-help"><strong>{queue_status}</strong> · <span id="queue-status" role="status">Updates automatically every 4 seconds.</span></p>
+        <div class="queue-tools">
+          <label>Show orders <select id="queue-filter">
+            <option value="active">Active orders</option><option value="all">All orders</option>
+            <option value="new">New</option><option value="accepted">Preparing</option><option value="ready">Ready</option>
+            <option value="completed">Picked up</option><option value="cancelled">Cancelled</option>
+          </select></label>
+          <label>Search orders <input type="search" id="queue-search" placeholder="Order number, name or phone"></label>
+        </div>
+        <p id="queue-count" class="field-help" role="status"></p>
+        <div class="order-grid" id="order-grid">{order_cards(orders, csrf)}</div>
+      </section>
+      <section class="panel availability service-panel" id="service">
+        <h2>Hours and capacity</h2><p>Vietnam local time</p>
+        <form method="post" action="/admin/hours">{token}
+          <div class="service-fields">
+            <label>Preparation time (minutes)<input name="lead" type="number" min="5" max="180" value="{config["lead"]}" required></label>
+            <label>Orders per 15 minutes<input name="capacity" type="number" min="1" max="60" value="{config["capacity"]}" required></label>
+          </div>
+          <div class="hours-editor">{"".join(days)}</div><button>Save regular hours and capacity</button>
+        </form>
+        <h3>Special opening hours</h3>
+        <p class="field-help">Use a special date to override the weekly hours. Existing orders keep their pickup time.</p>
+        <form method="post" action="/admin/special-hours">{token}
+          <label>Date<input name="date" type="date" required></label>
+          <label class="admin-check"><input name="closed" type="checkbox" value="1"> Closed all day</label>
+          <div class="service-fields">
+            <label>From<input name="from" type="time" value="11:00"></label>
+            <label>To<input name="to" type="time" value="22:00"></label>
+          </div>
+          <button>Save special date</button>
+        </form>
+        <ul>{special_rows}</ul>
+      </section>
+      <section class="panel availability" id="menu-admin"><h2>Menu editor</h2>
+        <p class="field-help">Changes appear on the customer menu after reload. Recipe changes require a new allergen review.</p>
+        <div class="menu-editor">{menu}</div>
+      </section>
+      {location.admin_panel(location.load(db), csrf)}
+      <script src="/admin.js" defer></script><script src="/image-upload.js" defer></script>""")
 
 
-def payment_receipt(row, demo=False):
-    notice = "Demo confirmed. No money was transferred." if demo else "We received your payment."
-    pickup = f'<p><strong>Pickup {operations.display_at(datetime.fromisoformat(row["pickup_at"]))}</strong></p>' if row["pickup_at"] else ""
-    return layout("Order confirmation", f'''<section class="panel login payment-panel">
-      <h1>Thanks for your order</h1><p>{notice}</p>
-      <p><span>Order number</span> <strong>#{row["reference"]}</strong> · {money(row["total"])}</p>{pickup}
-      <p><a href="/?bestilt=1">Back to menu</a></p></section>''')
+def receipt_url(token):
+    return f"/order-status?receipt={token}"
+
+
+def receipt_data(row, details):
+    return {key: row[key] for key in ("reference", "total", "pickup_at", "gift_amount")} | {
+        "receipt_url": receipt_url(row["receipt_token"]), "location": details
+    }
+
+
+def order_gift_summary(row):
+    credit = row["gift_amount"]
+    if not credit:
+        return ""
+    if row["status"] == "cancelled":
+        return f'<p class="field-help"><span>Gift credit returned</span> <strong>{money(credit)}</strong></p>'
+    return (f'<div class="order-gift-summary"><p><span>Gift card applied</span> <strong>{money(credit)}</strong></p>'
+            f'<p><span>Amount due at pickup</span> <strong>{money(row["total"] - credit)}</strong></p></div>')
+
+
+def pickup_label(value):
+    return datetime.fromisoformat(value).astimezone(operations.LOCAL_ZONE).strftime("%d-%m-%Y · %H:%M")
+
+
+def order_receipt(row, restaurant_location):
+    stage = {"new": "Received", "ready": "Ready for pickup"}.get(row["status"], STATUS[row["status"]][0])
+    payment = {"card": "Card at pickup", "cash": "Cash at pickup",
+               "online": "Paid online", "demo": "Card demo · No charge", "qr": "QR demo · No charge"}[row["payment"]]
+    if row["gift_amount"] and row["gift_amount"] == row["total"]:
+        payment = "Paid with gift card"
+    pickup = (f'<div><dt>Pickup time</dt><dd>{pickup_label(row["pickup_at"])} '
+              '<small>Vietnam local time</small></dd></div>') if row["pickup_at"] else ""
+    items = "".join(
+        f'<li><div><strong>{item["quantity"]} × <span>{escape(item["name"])}</span></strong>'
+        + "".join(f'<small>{escape(option)}</small>' for option in item.get("options", ()))
+        + f'</div><strong>{money(item["price"] * item["quantity"])}</strong></li>'
+        for item in json.loads(row["items"])
+    )
+    return layout("Order confirmation", f"""<section class="panel login payment-panel receipt">
+      <h1>Order confirmation</h1>
+      <dl class="order-summary">
+        <div><dt>Order number</dt><dd>#{row["reference"]}</dd></div>
+        <div><dt>Order status</dt><dd><span class="pill">{stage}</span></dd></div>
+        {pickup}<div><dt>Payment method</dt><dd>{payment}</dd></div>
+      </dl>
+      <ul class="review-items">{items}</ul>
+      <div class="total"><span>Order total</span><strong>{money(row["total"])}</strong></div>
+      {order_gift_summary(row)}{restaurant_location}
+      <p>Save this link to check your order status later.</p>
+      <div class="receipt-actions">
+        <a class="button" href="{receipt_url(row["receipt_token"])}">Refresh order status</a>
+        <a href="/?bestilt=1#besoeg">Pickup &amp; contact</a><a href="/?bestilt=1">Back to menu</a>
+      </div></section>""")
 
 
 def demo_page(order):
@@ -224,8 +394,9 @@ def demo_page(order):
       {pixels}<p><span>Order total</span> <strong>{money(order["total"])}</strong></p>
       <form method="post" action="/demo-payment">
         <input type="hidden" name="order" value="{escape(order["request_id"], quote=True)}">
-        <button>Simulate payment</button>
-      </form><p><a href="/?betaling=afbrudt#bestilling">Return to the cart</a></p></section>''')
+        <button name="decision" value="pay">Simulate payment</button>
+        <button class="secondary" name="decision" value="cancel">Return to the cart</button>
+      </form></section>''')
 
 
 class RestaurantServer(ThreadingHTTPServer):
@@ -237,6 +408,17 @@ class RestaurantServer(ThreadingHTTPServer):
         self.demo_payments = demo_payments
         self.attempts = defaultdict(deque)
         self.lock = threading.Lock()
+        self.next_memory_cleanup = time.monotonic() + 3600
+
+    def service_actions(self):
+        if time.monotonic() < self.next_memory_cleanup:
+            return
+        self.next_memory_cleanup = time.monotonic() + 3600
+        try:
+            with database(self.db_path) as db:
+                customer_memory.purge(db)
+        except sqlite3.OperationalError:
+            self.next_memory_cleanup = time.monotonic() + 60
 
     def allow_login(self, address):
         now = time.monotonic()
@@ -279,7 +461,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Referrer-Policy", "same-origin")
+        self.send_header("Referrer-Policy", "no-referrer" if urlsplit(self.path).path in {"/order-status", "/booking-confirmation", "/gift-card-confirmation"} else "same-origin")
         self.send_header("Content-Security-Policy", "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
         explicit = parse_qs(urlsplit(self.path).query).get("lang", [""])[0]
         if explicit in localization.LANGUAGES:
@@ -289,18 +471,29 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def json(self, status, data):
+    def json(self, status, data, headers=None):
         if isinstance(data, dict):
             for key in ("error", "message"):
                 if key in data:
                     data[key] = localization.translate(data[key], self.language())
-        self.reply(status, json.dumps(data, ensure_ascii=False), "application/json; charset=utf-8")
+        self.reply(status, json.dumps(data, ensure_ascii=False), "application/json; charset=utf-8", headers)
 
     def redirect(self, path, cookie=None):
         headers = {"Location": path}
         if cookie:
             headers["Set-Cookie"] = cookie
         self.reply(HTTPStatus.SEE_OTHER, "", headers=headers)
+
+    def checkout_token(self):
+        try:
+            cookie = SimpleCookie(self.headers.get("Cookie", "")).get(customer_memory.COOKIE)
+            return cookie.value if cookie else ""
+        except CookieError:
+            return ""
+
+    def checkout_cookie(self, token="", lifetime=0):
+        secure = "; Secure" if self.server.secure_cookie else ""
+        return f"{customer_memory.COOKIE}={token}; Path=/; HttpOnly; SameSite=Lax; Max-Age={lifetime}{secure}"
 
     def cookie(self, token="", lifetime=0):
         secure = "; Secure" if self.server.secure_cookie else ""
@@ -316,6 +509,21 @@ class Handler(BaseHTTPRequestHandler):
         return db.execute("SELECT * FROM sessions WHERE token = ? AND expires > ?",
                           (sha256(value.value.encode()).hexdigest(), int(time.time()))).fetchone()
 
+    @staticmethod
+    def menu_text(item, field, language):
+        override = item.get("translations", {}).get(language, {}).get(field)
+        return override or localization.translate(item[field], language)
+
+    def pickup_availability(self, db):
+        config = operations.settings(db)
+        now = datetime.now(operations.LOCAL_ZONE)
+        window, slots = operations.available_pickups(db, config, operations.order_window(config, now),
+                                                      operations.pickup_slots(config, now))
+        start = now.date().isoformat()
+        end = (now.date() + timedelta(days=operations.PICKUP_DAYS)).isoformat()
+        upcoming = {day: hours for day, hours in config["specials"].items() if start <= day < end}
+        return dict(window, scheduled_slots=slots, special_hours=upcoming)
+
     def do_GET(self):
         path = urlsplit(self.path).path
         assets = {
@@ -323,7 +531,9 @@ class Handler(BaseHTTPRequestHandler):
             "/style.css": ("style.css", "text/css; charset=utf-8"),
             "/app.js": ("app.js", "text/javascript; charset=utf-8"),
             "/admin.js": ("admin.js", "text/javascript; charset=utf-8"),
+            "/image-upload.js": ("image-upload.js", "text/javascript; charset=utf-8"),
             "/hero.webp": ("hero.webp", "image/webp"),
+            "/hero-mobile.webp": ("hero-mobile.webp", "image/webp"),
             "/menu-photos.webp": ("menu-photos.webp", "image/webp"),
             "/seasonal-photos.webp": ("seasonal-photos.webp", "image/webp"),
         }
@@ -331,17 +541,121 @@ class Handler(BaseHTTPRequestHandler):
             name, mime = assets[path]
             asset = ROOT / name
             if asset.is_file():
-                self.reply(200, asset.read_bytes(), mime)
+                content = asset.read_bytes()
+                if path == "/":
+                    with database(self.server.db_path) as db:
+                        details = location.view(location.load(db), self.language())
+                        gallery, nav, links = showcase.public(db)
+                    gift_link = '<a href="/gift-cards">Gift cards</a>' if self.server.demo_payments else ""
+                    gift_cta = '<a class="button gift-cta" href="/gift-cards">Buy a gift card</a>' if gift_link else ""
+                    for marker, value in ((b"<!-- gift-link -->", gift_link), (b"<!-- gift-cta -->", gift_cta),
+                                          (b"<!-- restaurant-location -->", details),
+                                          (b"<!-- restaurant-showcase -->", gallery),
+                                          (b"<!-- showcase-navigation -->", nav),
+                                          (b"<!-- restaurant-social-links -->", links)):
+                        content = content.replace(marker, value.encode())
+                self.reply(200, content, mime)
                 return
         with database(self.server.db_path) as db:
+            if path in {"/book", "/booking-confirmation", "/admin/bookings"}:
+                fields = {key: values[0] for key, values in parse_qs(urlsplit(self.path).query).items()}
+                if path == "/book":
+                    self.reply(200, layout("Book a table", bookings.booking_view(db, fields)))
+                elif path == "/booking-confirmation":
+                    token = fields.get("booking", "")
+                    row = db.execute("SELECT * FROM bookings WHERE token = ?", (token,)).fetchone() if bookings.identifier(token, 48) else None
+                    if row:
+                        details = location.view(location.load(db), compact=True)
+                        self.reply(200, layout("Booking details", bookings.confirmation_view(row, details)))
+                    else:
+                        self.reply(404, layout("Booking details", "<h1>Booking not found</h1>"))
+                else:
+                    session = self.session(db)
+                    if not session:
+                        self.redirect("/admin/login")
+                    else:
+                        self.reply(200, layout("Admin", bookings.management_view(db, session["csrf"], fields)))
+                return
+            if path == "/admin/allergens":
+                session = self.session(db)
+                if not session:
+                    self.redirect("/admin/login")
+                    return
+                fields = parse_qs(urlsplit(self.path).query)
+                item = fields.get("item", [""])[0]
+                self.reply(200, layout("Admin", allergens.admin_view(
+                    db, MENU, session["csrf"], item, saved=fields.get("saved") == ["1"])))
+                return
+            if path in {"/gift-cards", "/gift-card-confirmation", "/admin/gift-cards"}:
+                query = parse_qs(urlsplit(self.path).query)
+                if path == "/admin/gift-cards":
+                    session = self.session(db)
+                    if not session:
+                        self.redirect("/admin/login")
+                    else:
+                        self.reply(200, layout("Admin", gifts.admin_view(db, session["csrf"],
+                                     query.get("card", [""])[0], query.get("saved") == ["1"])))
+                elif path == "/gift-cards" and self.server.demo_payments:
+                    self.reply(200, layout("Buy a gift card", gifts.purchase_view()))
+                elif path == "/gift-card-confirmation":
+                    token = query.get("gift", [""])[0]
+                    card = db.execute("SELECT * FROM gift_cards WHERE token = ?", (token,)).fetchone() if re.fullmatch(r"[a-f0-9]{48}", token) else None
+                    if card:
+                        self.reply(200, layout("Gift card ready", gifts.receipt_view(card)))
+                    else:
+                        self.reply(404, layout("Gift cards", "<h1>Gift card not found.</h1>"))
+                else:
+                    self.reply(404, layout("Gift cards", "<h1>Gift cards unavailable</h1>"))
+                return
+            if path == "/admin/showcase":
+                session = self.session(db)
+                if not session:
+                    self.redirect("/admin/login")
+                    return
+                query = parse_qs(urlsplit(self.path).query)
+                self.reply(200, layout("Admin", showcase.admin_view(db, session["csrf"], query.get("saved") == ["1"])))
+                return
+            if path in {"/gallery-image", "/admin/gallery-image"}:
+                staff = path.startswith("/admin/")
+                if staff and not self.session(db):
+                    self.reply(404, "")
+                    return
+                raw = parse_qs(urlsplit(self.path).query).get("id", [""])[0]
+                key = showcase.identifier(raw)
+                row = db.execute("SELECT image, mime FROM showcase_photos WHERE id = ? AND (visible = 1 OR ?)",
+                                 (key, staff)).fetchone()
+                if row:
+                    self.reply(200, row["image"], row["mime"])
+                else:
+                    self.reply(404, "")
+                return
             if path == "/api/order-window":
-                self.json(200, operations.order_window(operations.settings(db)))
+                self.json(200, self.pickup_availability(db))
+                return
+            if path == "/menu-image":
+                key = parse_qs(urlsplit(self.path).query).get("id", [""])[0]
+                image = db.execute("SELECT image, image_type FROM menu_overrides WHERE item_id = ?", (key,)).fetchone()
+                if image and image["image"]:
+                    self.reply(200, image["image"], image["image_type"])
+                else:
+                    self.reply(404, "")
                 return
             if path == "/api/order-receipt":
                 reference = self.headers.get("X-Order-Request", "")
-                row = db.execute("""SELECT reference, total, pickup_at FROM orders
+                row = db.execute("""SELECT reference, total, pickup_at, receipt_token, gift_amount FROM orders
                     WHERE request_id = ? AND (payment NOT IN ('online', 'demo', 'qr') OR paid = 1)""", (reference,)).fetchone()
-                self.json(200 if row else 404, dict(row) if row else {})
+                self.json(200 if row else 404, receipt_data(row, location.summary(db)) if row else {})
+                return
+            if path == "/order-status":
+                token = parse_qs(urlsplit(self.path).query).get("receipt", [""])[0]
+                row = None
+                if re.fullmatch(r"[a-f0-9]{48}", token):
+                    row = db.execute("""SELECT * FROM orders WHERE receipt_token = ?
+                        AND (payment NOT IN ('online', 'demo', 'qr') OR paid = 1)""", (token,)).fetchone()
+                if row:
+                    self.reply(200, order_receipt(row, location.view(location.load(db), compact=True)))
+                else:
+                    self.reply(404, layout("Order confirmation", "<h1>Order not found</h1>"))
                 return
             if path == "/admin/queue":
                 session = self.session(db)
@@ -352,17 +666,28 @@ class Handler(BaseHTTPRequestHandler):
                 self.json(200, {"html": localization.html(order_cards(orders, session["csrf"]), self.language()),
                                 "new": [row["reference"] for row in orders if row["status"] == "new"]})
                 return
+            if path == "/api/customer-memory":
+                key = customer_memory.browser_key(self.checkout_token())
+                row = customer_memory.active(db, key) if key else None
+                self.json(200, {"saved": bool(row and row["name"]), "can_forget": bool(row)})
+                return
             if path == "/api/payment-options":
-                self.json(200, {"online": bool(self.server.stripe), "demo": self.server.demo_payments})
+                self.json(200, {"online": bool(self.server.stripe), "demo": self.server.demo_payments,
+                                "gift_cards": self.server.demo_payments})
                 return
             if path == "/demo-payment" and self.server.demo_payments:
                 request_id = parse_qs(urlsplit(self.path).query).get("order", [""])[0]
-                row = db.execute("SELECT * FROM orders WHERE request_id = ? AND payment IN ('demo', 'qr')",
+                row = db.execute("""SELECT *, created < datetime('now', '-15 minutes') AS expired
+                                    FROM orders WHERE request_id = ? AND payment IN ('demo', 'qr')""",
                                  (request_id,)).fetchone()
                 if not row:
                     self.reply(404, layout("Page not found", "<h1>Page not found</h1>"))
+                elif (row["status"] == "cancelled" or row["expired"]) and not row["paid"]:
+                    self.redirect(f"/?betaling=afbrudt&cancelled_order={request_id}#bestilling")
+                elif row["paid"]:
+                    self.redirect(receipt_url(row["receipt_token"]))
                 else:
-                    self.reply(200, payment_receipt(row, demo=True) if row["paid"] else demo_page(row))
+                    self.reply(200, demo_page(row))
                 return
             if path == "/betaling":
                 session_id = parse_qs(urlsplit(self.path).query).get("session_id", [""])[0]
@@ -374,8 +699,9 @@ class Handler(BaseHTTPRequestHandler):
                         self.reply(503, layout("Payment", "<h1>We could not verify payment</h1><p>Try reloading this page.</p>"))
                         return
                 if row:
+                    customer_memory.finalize(db, row["reference"])
                     db.commit()
-                    self.reply(200, payment_receipt(row))
+                    self.redirect(receipt_url(row["receipt_token"]))
                 else:
                     self.reply(400, layout("Payment", "<h1>Payment is unconfirmed</h1><p>Reload this page if you just paid.</p>"))
                 return
@@ -383,17 +709,35 @@ class Handler(BaseHTTPRequestHandler):
                 unavailable = {row[0] for row in db.execute("SELECT item_id FROM sold_out")}
                 language = self.language()
                 output = []
-                for key, item in MENU.items():
+                menu, reviews = catalog.load(db, MENU), allergens.load(db)
+                for key, item in menu.items():
                     groups = []
-                    for group in menu_options.groups(key):
-                        choices = [dict(option, label=localization.translate(option["label"], language),
-                                        available=option["component"] not in unavailable) for option in group["choices"]]
+                    for index, group in enumerate(menu_options.groups(key)):
+                        choices = []
+                        for option in group["choices"]:
+                            component = menu.get(option["component"], {})
+                            names, approved = allergens.choice_status(key, index, group, option, menu, reviews)
+                            label = self.menu_text(component, "name", language) if component else localization.translate(option["label"], language)
+                            choices.append(dict(option, label=label,
+                                                allergens=[localization.translate(name, language) for name in sorted(names)],
+                                                allergens_verified=approved,
+                                                available=option["component"] not in unavailable))
                         groups.append(dict(label=localization.translate(group["label"], language), choices=choices))
-                    available = key not in unavailable and all(any(choice["available"] for choice in group["choices"]) for group in groups)
-                    output.append(dict(item, available=available, groups=groups,
-                                       category=localization.translate(item["category"], language),
-                                       name=localization.translate(item["name"], language),
-                                       description=localization.translate(item["description"], language)))
+                    included = item.get("included", ())
+                    available = not unavailable.intersection((key, *included)) and all(
+                        any(choice["available"] for choice in group["choices"]) for group in groups)
+                    base_allergens, approved = allergens.base_status(item, menu, reviews)
+                    output.append(dict(
+                        item, available=available, groups=groups,
+                        category=localization.translate(item["category"], language),
+                        name=self.menu_text(item, "name", language),
+                        description=self.menu_text(item, "description", language),
+                        image_url=f"/menu-image?id={key}" if item.get("has_image") else "",
+                        allergens=[localization.translate(name, language) for name in sorted(base_allergens)],
+                        allergens_verified=approved,
+                        feature=localization.translate(item.get("feature", ""), language),
+                        servings=localization.translate(item.get("servings", ""), language),
+                    ))
                 self.json(200, output)
                 return
             if path in ("/admin", "/admin/login"):
@@ -402,9 +746,9 @@ class Handler(BaseHTTPRequestHandler):
                     if path == "/admin/login":
                         self.redirect("/admin")
                         return
-                    orders = kitchen_orders(db)
-                    unavailable = {row[0] for row in db.execute("SELECT item_id FROM sold_out")}
-                    self.reply(200, staff_page(orders, unavailable, session["csrf"], operations.settings(db)))
+                    query = parse_qs(urlsplit(self.path).query)
+                    self.reply(200, staff_page(db, session["csrf"], selected=query.get("edit", [""])[0],
+                                               saved=query.get("saved") == ["1"]))
                     return
                 if path == "/admin":
                     self.redirect("/admin/login")
@@ -424,7 +768,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             size = int(self.headers.get("Content-Length", "0"))
-            if not 0 < size <= 20000:
+            maximum = 9 * 1024 * 1024 if path in {"/admin/menu-edit", "/admin/showcase/photo"} else 20000
+            if not 0 < size <= maximum:
                 raise ValueError
             body = self.rfile.read(size)
             raw = body.decode()
@@ -436,11 +781,81 @@ class Handler(BaseHTTPRequestHandler):
                 event = payments.signed_event(body, self.headers.get("Stripe-Signature", ""), self.server.stripe)
                 if event.get("type") == "checkout.session.completed":
                     with database(self.server.db_path) as db:
-                        payments.record_payment(db, event["data"]["object"])
+                        row = payments.record_payment(db, event["data"]["object"])
+                        if row:
+                            customer_memory.finalize(db, row["reference"])
+                elif event.get("type") == "checkout.session.expired":
+                    reference = event["data"]["object"]["metadata"]["order_reference"]
+                    with database(self.server.db_path) as db:
+                        db.execute("UPDATE orders SET status = 'cancelled' WHERE reference = ? AND payment = 'online' AND paid = 0",
+                                   (reference,))
             except (KeyError, ValueError, TypeError):
                 self.json(400, {"error": "Webhook rejected."})
                 return
             self.json(200, {"received": True})
+            return
+        if path == "/book" and self.headers.get_content_type() == "application/x-www-form-urlencoded":
+            try:
+                form = {key: values[0] for key, values in parse_qs(raw, max_num_fields=8).items()}
+            except ValueError:
+                self.reply(400, layout("Book a table", "<h1>Invalid form.</h1>"))
+                return
+            with database(self.server.db_path) as db:
+                db.execute("BEGIN IMMEDIATE")
+                token, error, status = bookings.book(db, form)
+                if token:
+                    db.commit()
+                    self.redirect(bookings.private_url(token))
+                else:
+                    self.reply(status, layout("Book a table", bookings.booking_view(db, form, error)))
+            return
+        if path == "/gift-cards" and self.server.demo_payments and self.headers.get_content_type() == "application/x-www-form-urlencoded":
+            try:
+                form = {key: values[0] for key, values in parse_qs(raw, max_num_fields=4).items()}
+                with database(self.server.db_path) as db:
+                    db.execute("BEGIN IMMEDIATE")
+                    token = gifts.purchase(db, form)
+                self.redirect(f"/gift-card-confirmation?gift={token}")
+            except ValueError as error:
+                self.reply(400, layout("Buy a gift card", gifts.purchase_view(str(error))))
+            return
+        if path == "/api/gift-preview" and self.server.demo_payments and self.headers.get_content_type() == "application/json":
+            try:
+                data = json.loads(raw)
+                total = data.get("total") if isinstance(data, dict) else None
+                if type(total) is not int or not 1 <= total <= 10**12:
+                    raise ValueError("Check the order total before applying a gift card.")
+                with database(self.server.db_path) as db:
+                    _, credit = gifts.credit_for_order(db, data.get("code"), total)
+                self.json(200, {"credit": credit, "due": total - credit})
+            except ValueError as error:
+                self.json(400, {"error": str(error)})
+            return
+        if path in {"/api/customer-memory/prepare", "/api/customer-memory/lookup", "/api/customer-memory/forget"}:
+            if self.headers.get_content_type() != "application/json":
+                self.json(415, {"error": "Invalid form."})
+                return
+            token = self.checkout_token()
+            key = customer_memory.browser_key(token)
+            with database(self.server.db_path) as db:
+                if path.endswith("/lookup"):
+                    try:
+                        form = json.loads(raw)
+                        phone = form.get("phone", "") if isinstance(form, dict) else ""
+                    except ValueError:
+                        phone = ""
+                    self.json(200, {"name": customer_memory.lookup(db, key, phone)})
+                elif path.endswith("/prepare"):
+                    db.execute("BEGIN IMMEDIATE")
+                    token = customer_memory.prepare(db, token)
+                    db.commit()
+                    self.json(200, {}, {"Set-Cookie": self.checkout_cookie(token, customer_memory.RETENTION)})
+                else:
+                    if key:
+                        db.execute("BEGIN IMMEDIATE")
+                        customer_memory.forget(db, key)
+                        db.commit()
+                    self.json(200, {}, {"Set-Cookie": self.checkout_cookie()})
             return
         if path == "/api/orders" and self.headers.get_content_type() == "application/json":
             try:
@@ -450,27 +865,44 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/demo-payment" and self.server.demo_payments and self.headers.get_content_type() == "application/x-www-form-urlencoded":
             try:
-                request_id = parse_qs(raw, max_num_fields=1).get("order", [""])[0]
+                fields = parse_qs(raw, max_num_fields=2)
+                request_id = fields.get("order", [""])[0]
+                decision = fields.get("decision", [""])[0]
+                if decision not in {"pay", "cancel"}:
+                    raise ValueError
             except ValueError:
                 self.json(400, {"error": "Invalid form."})
                 return
             with database(self.server.db_path) as db:
-                row = db.execute("SELECT * FROM orders WHERE request_id = ? AND payment IN ('demo', 'qr')",
+                db.execute("BEGIN IMMEDIATE")
+                row = db.execute("""SELECT *, created < datetime('now', '-15 minutes') AS expired
+                                    FROM orders WHERE request_id = ? AND payment IN ('demo', 'qr')""",
                                  (request_id,)).fetchone()
                 if not row:
                     self.json(404, {"error": "Page not found."})
                     return
-                db.execute("UPDATE orders SET paid = 1 WHERE id = ?", (row["id"],))
+                if not row["paid"]:
+                    if decision == "cancel" or row["status"] == "cancelled" or row["expired"]:
+                        db.execute("UPDATE orders SET status = 'cancelled' WHERE id = ?", (row["id"],))
+                        db.commit()
+                        self.redirect(f"/?betaling=afbrudt&cancelled_order={request_id}#bestilling")
+                        return
+                    db.execute("UPDATE orders SET paid = 1 WHERE id = ?", (row["id"],))
+                    customer_memory.finalize(db, row["reference"])
             self.redirect(f"/demo-payment?order={request_id}")
             return
-        if path not in {"/admin/login", "/admin/logout", "/admin/menu", "/admin/status", "/admin/pause", "/admin/hours"}:
+        if path not in {"/admin/login", "/admin/logout", "/admin/menu", "/admin/menu-edit",
+                        "/admin/status", "/admin/pause", "/admin/hours", "/admin/special-hours",
+                        "/admin/bookings/settings", "/admin/bookings/status", "/admin/location", "/admin/allergens",
+                        "/admin/showcase/photo", "/admin/showcase/review", "/admin/showcase/social",
+                        "/admin/gift-cards/redeem", "/admin/gift-cards/find"}:
             self.json(404, {"error": "Page not found."})
             return
         if self.headers.get_content_type() != "application/x-www-form-urlencoded":
             self.json(415, {"error": "Invalid form."})
             return
         try:
-            form = {key: values[0] for key, values in parse_qs(raw, max_num_fields=24).items()}
+            form = {key: values[0] for key, values in parse_qs(raw, max_num_fields=32).items()}
         except ValueError:
             self.json(400, {"error": "Invalid form."})
             return
@@ -487,8 +919,67 @@ class Handler(BaseHTTPRequestHandler):
                 self.redirect("/admin/login", self.cookie())
                 return
             db.execute("BEGIN IMMEDIATE")
+            if path.startswith("/admin/gift-cards/"):
+                try:
+                    if path.endswith("/redeem"):
+                        if not self.server.demo_payments:
+                            raise ValueError("Gift cards unavailable")
+                        card_id = gifts.redeem(db, form)
+                    else:
+                        card = gifts.card_for(db, form.get("code", ""))
+                        if not card:
+                            raise ValueError("Gift card not found.")
+                        card_id = card["id"]
+                except ValueError as error:
+                    self.reply(400, layout("Admin", gifts.admin_view(db, session["csrf"], error=str(error))))
+                    return
+                db.commit()
+                saved = "&saved=1" if path.endswith("/redeem") else ""
+                self.redirect(f"/admin/gift-cards?card={card_id}{saved}#gift-history")
+                return
+            if path.startswith("/admin/showcase/"):
+                section = path.rsplit("/", 1)[-1]
+                update, anchor = {
+                    "photo": (showcase.update_photo, "manage-photos"),
+                    "review": (showcase.update_review, "manage-reviews"),
+                    "social": (showcase.update_social, "manage-social"),
+                }[section]
+                try:
+                    update(db, form)
+                except ValueError as error:
+                    self.reply(400, layout("Admin", showcase.admin_view(db, session["csrf"], error=str(error))))
+                    return
+                db.commit()
+                self.redirect(f"/admin/showcase?saved=1#{anchor}")
+                return
+            if path == "/admin/allergens":
+                item = form.get("item", "")
+                try:
+                    allergens.save(db, MENU, form)
+                except ValueError as error:
+                    self.reply(400, layout("Admin", allergens.admin_view(db, MENU, session["csrf"], item, error=str(error))))
+                    return
+                db.commit()
+                self.redirect(f"/admin/allergens?item={item}&saved=1")
+                return
+            if path in {"/admin/bookings/settings", "/admin/bookings/status"}:
+                try:
+                    if path == "/admin/bookings/settings":
+                        bookings.change_settings(db, form)
+                    else:
+                        bookings.change_status(db, form)
+                except ValueError as error:
+                    self.reply(400, layout("Admin", bookings.management_view(db, session["csrf"], form, str(error))))
+                    return
+                db.commit()
+                if path == "/admin/bookings/settings":
+                    self.redirect("/admin/bookings?saved=1#booking-settings")
+                else:
+                    query = urlencode({key: form[key] for key in ("date", "filter") if form.get(key)})
+                    self.redirect("/admin/bookings" + ("?" + query if query else ""))
+                return
             if path == "/admin/status":
-                row = db.execute("""SELECT status, paid, payment FROM orders WHERE id = ?
+                row = db.execute("""SELECT status, paid, payment, reference FROM orders WHERE id = ?
                                  AND (payment NOT IN ('online', 'demo', 'qr') OR paid = 1)""",
                                  (form.get("order"),)).fetchone()
                 status = form.get("status")
@@ -496,20 +987,35 @@ class Handler(BaseHTTPRequestHandler):
                         status == "cancelled" and row["payment"] == "online" and row["paid"]):
                     self.json(409, {"error": "The order status has changed. Reload the admin page."})
                     return
+                if status == "cancelled":
+                    gifts.return_order_credit(db, row["reference"])
                 db.execute("UPDATE orders SET status = ? WHERE id = ?", (status, form["order"]))
             elif path == "/admin/pause":
                 if form.get("paused") not in {"0", "1"}:
                     self.json(400, {"error": "Invalid ordering status."})
                     return
                 db.execute("UPDATE shop_settings SET paused = ? WHERE id = 1", (int(form["paused"]),))
-            elif path == "/admin/hours":
+            elif path in ("/admin/hours", "/admin/special-hours", "/admin/menu-edit", "/admin/location"):
                 try:
-                    operations.update_hours(db, form)
+                    if path == "/admin/hours":
+                        operations.update_hours(db, form)
+                    elif path == "/admin/special-hours":
+                        operations.update_special_hours(db, form)
+                    elif path == "/admin/location":
+                        location.save(db, form)
+                    else:
+                        catalog.update(db, MENU, form)
                 except ValueError as error:
-                    unavailable = {row[0] for row in db.execute("SELECT item_id FROM sold_out")}
-                    self.reply(400, staff_page(kitchen_orders(db), unavailable, session["csrf"],
-                                               operations.settings(db), str(error)))
+                    self.reply(400, staff_page(db, session["csrf"], str(error), selected=form.get("item", "")))
                     return
+                db.commit()
+                if path == "/admin/menu-edit":
+                    self.redirect(f'/admin?saved=1&edit={form["item"]}#menu-admin')
+                elif path == "/admin/location":
+                    self.redirect("/admin?saved=1#location-admin")
+                else:
+                    self.redirect("/admin?saved=1#service")
+                return
             else:
                 item, available = form.get("item"), form.get("available")
                 if item not in MENU or available not in {"0", "1"}:
@@ -519,6 +1025,9 @@ class Handler(BaseHTTPRequestHandler):
                     db.execute("DELETE FROM sold_out WHERE item_id = ?", (item,))
                 else:
                     db.execute("INSERT OR IGNORE INTO sold_out VALUES (?)", (item,))
+                db.commit()
+                self.redirect(f"/admin?saved=1&edit={item}#menu-admin")
+                return
             db.commit()
             self.redirect("/admin")
 
@@ -562,45 +1071,93 @@ class Handler(BaseHTTPRequestHandler):
         quantities = payload.get("items")
         if not isinstance(quantities, dict) or not quantities or len(quantities) > 40:
             raise ValueError
-        items = []
         for item_id, count in quantities.items():
             if not 1 <= len(item_id) <= 80 or type(count) is not int or not 1 <= count <= 20:
                 raise ValueError
-            items.append(menu_options.resolve(MENU, item_id, count))
-        total = sum(item["price"] * item["quantity"] for item in items)
-        digest = request_hash(name, phone, note, payment, quantities)
+        expected_total = payload.get("expected_total")
+        if expected_total is not None and (type(expected_total) is not int or expected_total < 0):
+            raise ValueError
+        scheduled = payload.get("pickup_at", "")
+        if not isinstance(scheduled, str) or len(scheduled) > 35:
+            raise ValueError
+        raw_code = payload.get("gift_code", "")
+        if not isinstance(raw_code, str) or len(raw_code) > 32:
+            raise ValueError
+        gift_code = gifts.normalize(raw_code)
+        expected_gift = payload.get("expected_gift")
+        if gift_code and (not self.server.demo_payments or payment not in {"card", "cash"}):
+            self.json(400, {"error": "Gift cards can be combined with cash or card at pickup."})
+            return
+        if gift_code and (type(expected_gift) is not int or expected_gift <= 0):
+            raise ValueError
+        digest = request_hash(name, phone, note, payment, quantities, scheduled, gift_code)
         with database(self.server.db_path) as db:
             db.execute("BEGIN IMMEDIATE")
             existing = db.execute("SELECT * FROM orders WHERE request_id = ?",
                                   (request_id,)).fetchone()
             if existing:
+                if existing["payment"] in DEMO_METHODS | {"online"} and existing["status"] == "cancelled" and not existing["paid"]:
+                    self.json(409, {"error": "This payment is no longer active. Start a new checkout."})
+                    return
                 previous = existing["request_hash"] or request_hash(
                     existing["name"], existing["phone"], existing["note"], existing["payment"],
                     {item["id"]: item["quantity"] for item in json.loads(existing["items"])})
                 if previous != digest:
-                    self.json(409, {"error": "This request already belongs to a different order."})
+                    self.json(409, {"code": "existing_order",
+                                    "error": "Use the original payment details to finish the pending checkout."})
                     return
                 reference, total, payment = existing["reference"], existing["total"], existing["payment"]
                 items = json.loads(existing["items"])
-                pickup = existing["pickup_at"]
+                pickup, receipt_token = existing["pickup_at"], existing["receipt_token"]
+                credit = existing["gift_amount"]
             else:
-                window = operations.order_window(operations.settings(db))
-                if not window["available"]:
-                    self.json(409, {"error": window["message"]})
+                menu = catalog.load(db, MENU)
+                items = [menu_options.resolve(menu, key, count) for key, count in quantities.items()]
+                total = sum(item["price"] * item["quantity"] for item in items)
+                if expected_total is not None and expected_total != total:
+                    self.json(409, {"code": "price_changed", "error": "A menu price changed. Review your updated total."})
                     return
-                pickup = window["pickup_at"]
+                window = self.pickup_availability(db)
+                if scheduled:
+                    if scheduled not in window["scheduled_slots"]:
+                        self.json(409, {"code": "pickup_unavailable",
+                                        "error": "This pickup time is no longer available. Choose another time."})
+                        return
+                    pickup = scheduled
+                else:
+                    if not window["available"]:
+                        self.json(409, {"code": "pickup_unavailable", "error": window["message"]})
+                        return
+                    pickup = window["pickup_at"]
+                receipt_token = secrets.token_hex(24)
                 unavailable = {row[0] for row in db.execute("SELECT item_id FROM sold_out")}
                 if any(unavailable.intersection(item["components"]) for item in items):
                     self.json(409, {"error": "An item sold out. Review your updated cart."})
                     return
                 reference = secrets.token_hex(5).upper()
+                credit = 0
+                if gift_code:
+                    try:
+                        card, credit = gifts.credit_for_order(db, gift_code, total)
+                    except ValueError as error:
+                        self.json(409, {"code": "gift_changed", "error": str(error)})
+                        return
+                    if credit != expected_gift:
+                        self.json(409, {"code": "gift_changed", "error": "The gift card balance changed. Review your order again."})
+                        return
+                    gifts.debit(db, card, credit, "order:" + reference, "Used on an order", reference)
                 db.execute("""INSERT INTO orders
-                    (reference, request_id, name, phone, note, items, total, payment, request_hash, pickup_at)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    (reference, request_id, name, phone, note, items, total, payment, request_hash, pickup_at, receipt_token, gift_amount)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                     (reference, request_id, name, phone, note, json.dumps(items, ensure_ascii=False), total,
-                     payment, digest, pickup))
+                     payment, digest, pickup, receipt_token, credit))
+                if payload.get("remember_checkout") is True:
+                    browser = customer_memory.browser_key(self.checkout_token())
+                    customer_memory.request_save(db, browser, reference)
+                    customer_memory.finalize(db, reference)
+            details = location.summary(db)
             db.commit()
-        result = {"reference": reference, "total": total, "pickup_at": pickup}
+        result = {"reference": reference, "total": total, "pickup_at": pickup, "gift_amount": credit}
         if payment in DEMO_METHODS and not (existing and existing["paid"]):
             result["checkout"] = "/demo-payment?order=" + request_id
         if payment == "online" and not (existing and existing["paid"]):
@@ -612,6 +1169,9 @@ class Handler(BaseHTTPRequestHandler):
             except (URLError, TimeoutError, ValueError, KeyError):
                 self.json(502, {"error": "Could not open checkout. Try again or pay at pickup."})
                 return
+        if "checkout" not in result:
+            result["receipt_url"] = receipt_url(receipt_token)
+            result["location"] = details
         self.json(200 if existing else 201, result)
 
 
@@ -635,7 +1195,7 @@ def main():
         print("The admin password was saved.")
         return
     with RestaurantServer((args.host, args.port), args.db, args.secure_cookie, args.demo_payments) as server:
-        print(f"Ovn & Bord is running at http://{args.host}:{server.server_port}", flush=True)
+        print(f"Nordic Napels is running at http://{args.host}:{server.server_port}", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:
@@ -644,7 +1204,7 @@ def main():
 
 if __name__ == "__main__":
     if st is not None and st.runtime.exists():
-        st.title("Ovn & Bord")
+        st.title("Nordic Napels")
         st.write("Start the ordering server with `python app.py`, then open the restaurant website.")
         st.link_button("Open local restaurant website", "http://127.0.0.1:8030/")
     else:

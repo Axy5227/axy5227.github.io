@@ -1,15 +1,17 @@
 [
-  {"id": "margherita", "category": "Pizza", "name": "Margherita", "description": "San Marzano tomatoes, fior di latte and fresh basil.", "price": 139000},
-  {"id": "diavola", "category": "Pizza", "name": "Diavola", "description": "Spicy salami, mozzarella, tomatoes and chilli oil.", "price": 179000},
-  {"id": "funghi", "category": "Pizza", "name": "Funghi", "description": "Mushrooms, thyme, mozzarella and Parmesan.", "price": 169000},
-  {"id": "prosciutto", "category": "Pizza", "name": "Prosciutto", "description": "Prosciutto, rocket and Parmesan on a tomato base.", "price": 189000},
-  {"id": "focaccia", "category": "Sides", "name": "Focaccia", "description": "Warm focaccia with rosemary, sea salt and olive oil.", "price": 59000},
-  {"id": "buratta", "category": "Sides", "name": "Burrata", "description": "Creamy burrata with cherry tomatoes and basil.", "price": 119000},
+  {"id": "margherita", "category": "Pizza", "name": "Margherita", "description": "San Marzano tomatoes, fior di latte and fresh basil.", "price": 139000, "allergens": ["Wheat", "Milk"]},
+  {"id": "diavola", "category": "Pizza", "name": "Diavola", "description": "Spicy salami, mozzarella, tomatoes and chilli oil.", "price": 179000, "allergens": ["Wheat", "Milk"]},
+  {"id": "funghi", "category": "Pizza", "name": "Funghi", "description": "Mushrooms, thyme, mozzarella and Parmesan.", "price": 169000, "allergens": ["Wheat", "Milk"]},
+  {"id": "prosciutto", "category": "Pizza", "name": "Prosciutto", "description": "Prosciutto, rocket and Parmesan on a tomato base.", "price": 189000, "allergens": ["Wheat", "Milk"]},
+  {"id": "focaccia", "category": "Sides", "name": "Focaccia", "description": "Warm focaccia with rosemary, sea salt and olive oil.", "price": 59000, "allergens": ["Wheat"]},
+  {"id": "buratta", "category": "Sides", "name": "Burrata", "description": "Creamy burrata with cherry tomatoes and basil.", "price": 119000, "allergens": ["Milk"]},
   {"id": "limonata", "category": "Drinks", "name": "Limonata", "description": "Italian lemon soda, 330 ml.", "price": 49000},
   {"id": "vand", "category": "Drinks", "name": "Sparkling water", "description": "Sparkling mineral water, 330 ml.", "price": 35000},
-  {"id": "garden", "category": "Pizza", "name": "Nordic Garden", "description": "Roasted courgette, peppers, fresh herbs and fior di latte.", "price": 179000},
+  {"id": "garden", "category": "Pizza", "name": "Nordic Garden", "description": "Roasted courgette, peppers, fresh herbs and fior di latte.", "price": 179000, "allergens": ["Wheat", "Milk"], "feature": "Signature pizza"},
   {"id": "salad", "category": "Sides", "name": "Market Salad", "description": "Rocket, cucumber, cherry tomatoes and lemon dressing.", "price": 89000},
-  {"id": "tiramisu", "category": "Desserts", "name": "Tiramisu", "description": "Espresso-soaked sponge, mascarpone cream and cocoa.", "price": 79000},
-  {"id": "panna", "category": "Desserts", "name": "Berry Panna Cotta", "description": "Vanilla cream with a tart seasonal berry compote.", "price": 75000},
-  {"id": "pizza-deal", "category": "Meal deals", "name": "Pizza & Drink", "description": "One regular pizza and a drink of your choice.", "price": 159000}
+  {"id": "tiramisu", "category": "Desserts", "name": "Tiramisu", "description": "Espresso-soaked sponge, mascarpone cream and cocoa.", "price": 79000, "allergens": ["Wheat", "Milk", "Eggs"]},
+  {"id": "panna", "category": "Desserts", "name": "Berry Panna Cotta", "description": "Vanilla cream with a tart seasonal berry compote.", "price": 75000, "allergens": ["Milk"], "feature": "Seasonal dessert"},
+  {"id": "pizza-deal", "category": "Meal deals", "name": "Pizza & Drink", "description": "One regular pizza and a drink of your choice.", "price": 159000, "servings": "Serves 1"},
+  {"id": "pizza-for-two", "category": "Meal deals", "name": "Pizza for Two", "description": "Two regular pizzas and two drinks. Choose each pizza and drink.", "price": 319000, "servings": "Serves 2", "feature": "Meal deal"},
+  {"id": "family-pizza-box", "category": "Meal deals", "name": "Family Pizza Box", "description": "Three regular pizzas, rosemary focaccia and two drinks. Choose each pizza and drink.", "price": 499000, "servings": "Serves 3–4", "included": ["focaccia"]}
 ]

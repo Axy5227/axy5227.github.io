@@ -1,4 +1,4 @@
-# Ovn & Bord
+# Nordic Napels
 
 Restaurantprototype med engelsksproget menukort, afhentningsbestilling, valgfri Stripe Checkout og et engelsksproget adminområde. Python 3.10 eller nyere. Appen bruger standardbiblioteket og SQLite.
 
@@ -15,7 +15,7 @@ Ordrer, åbningstider og tilgængelighed gemmes i `restaurant.sqlite3`. Brug eve
 
 ## Tilpas restauranten
 
-Redigér menuen i `menu.json`, hvor priser angives i hele VND. Størrelser, ekstra tilvalg og kombinationer ligger i `menu_options.py`. Retternes beskrivelser og brugerfladen har engelsk, dansk og vietnamesisk i `translations.txt`. Genstart appen efter kildeændringer. Tilpas restaurantens faktiske adresse og kontakt i `index.html`.
+Redigér retter, priser i hele VND, allergener, oversættelser og billeder i admin under *Menu editor*. `menu.json` indeholder grundmenuen for en ny installation. Størrelser, ekstra tilvalg og kombinationer ligger i `menu_options.py`. Retternes beskrivelser og brugerfladen har engelsk, dansk og vietnamesisk i `translations.txt`. Genstart appen efter kildeændringer. Tilpas adresse, kortlink, telefon, parkering og offentlig transport i admin under *Contact and location*. Oplysningerne vises på kundesiden. Adresse, kortlink og telefon vises også på bekræftelserne.
 
 `python main.py` kan bruges som startfil i PyCharm. Hvis Streamlit er installeret, åbner `streamlit run app.py` en enkel startside med et link til den separate bestillingsserver.
 
@@ -36,3 +36,39 @@ Konfigurér Stripe til at sende `checkout.session.completed` til `/api/stripe-we
 ## Foto
 
 `hero.webp` er genereret med det indbyggede ImageGen-værktøj. Prompten bad om fotorealistisk, rustik italiensk restaurantfotografering med en napolitansk pizza, tomater, basilikum og mozzarella på et mørkt olivengrønt træbord, med naturligt vindueslys og uden tekst eller logoer.
+
+## Kør regressionstests
+
+```powershell
+python -m unittest discover -s tests -v
+```
+
+Testene bruger en midlertidig SQLite-database og en simuleret Stripe-forbindelse.
+
+## Color palette
+
+The interface draws on [Sanzo Wada's *A Dictionary of Color Combinations*, Vol. 1](https://en.seigensha.com/books/978-4-86152-247-5/) and its [combination no. 303](https://wada.ink/palettes/303). Deep Slate Olive anchors the header and headings, Naples Yellow highlights labels, Peach Red accents the navigation, and Neutral Gray defines secondary surfaces. The interface uses a lighter cream for the page and a darker red for white button labels. The values in `style.css` are digital swatches and interface adaptations.
+
+## Køkken og kapacitet
+
+Admin sorterer aktive ordrer efter afhentningstid og kan filtrere på status eller søge på ordrenummer, navn og telefon. Under *Hours and capacity* kan du ændre normal åbningstid, tilberedningstid og antal ordrer pr. kvarter, samt overskrive åbningstiden på bestemte datoer. Ændringer flytter ikke allerede bekræftede afhentninger. Nye kundeordrer, inklusive hurtigst mulig afhentning, bruger den samme kapacitet. Annullerede ordrer frigiver plads. Hvis Stripe aktiveres, skal webhooken også modtage `checkout.session.expired`, så udløbne betalingsreservationer frigives.
+
+## Bordbooking
+
+Gæster booker på /book og får et privat link til bekræftelse og status. Booking bruger restaurantens normale og særlige åbningstider i Vietnam. Der kan reserveres op til 30 kalenderdage inklusive i dag, med ankomst hver halve time, mindst 30 minutters varsel og 90 minutter ved bordet. Admin under /admin/bookings kan ændre siddepladser, gruppegrænse og om onlinebooking er åben. En ny installation har 24 pladser og højst 8 gæster pr. booking. Kapaciteten dækker samlet antal samtidige gæster. Værten fordeler gæsterne på de fysiske borde. Bekræftelsen vises på hjemmesiden.
+
+## Allergengodkendelse
+
+Køkkenet bruger /admin/allergens til at gemme kladder og godkende grundopskrifter og tilvalg. Kombimenuer bruger godkendelserne for deres faste dele og valgte komponenter. En ændring i rettens navn, engelske beskrivelse eller allergenliste i menuredigeringen kræver en ny godkendelse. Kunden ser kun godkendte allergenangivelser. En tom godkendt liste er køkkenets angivelse og er ingen garanti mod krydskontakt.
+
+## Restaurantens billeder og gæsteanmeldelser
+
+Under /admin/showcase kan personalet tilføje egne fotos, gæsteanmeldelser og officielle sociale links. Fotos og anmeldelser kan redigeres eller skjules. En anmeldelse skal have en HTTPS-kilde og en bekræftelse fra den person, der indtaster den. Siden linker til kilden. Sociale links vises i sidefoden. Rettebilleder kan fortsat uploades i menuredigeringen.
+
+## Demogavekort
+
+Ved start med --demo-payments kan gæsten købe et simuleret gavekort under /gift-cards. Koden vises på siden efter købet og kan skrives ned. Den kan indløses i admin under /admin/gift-cards eller bruges i ordrecheckout. Restbeløb betales med kort eller kontant ved afhentning. Ved annullering af en ordre i admin tilbageføres gavekortbeløbet. SQLite gemmer køb, indløsninger, tilbageførsler og saldo før og efter hver post.
+
+## Frivillig genbestilling
+
+Ved checkout kan kunden vælge at huske sit navn. Først efter bekræftet bestilling gemmes navnet og en browserbundet kontrolværdi for telefonnummeret i SQLite. En tilfældig HttpOnly-cookie forbinder profilen med browseren. Profilen udløber efter 90 dage og kan fjernes under *Saved checkout details*. Navn og telefon på selve ordren bruges fortsat til ordrebehandling.
