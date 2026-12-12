@@ -8,16 +8,17 @@ import secrets
 import streamlit as st
 
 import allergens
-from app import MENU, ROOT, STATUS, database, kitchen_orders, money, pickup_label
+from app import MENU, ROOT, STATUS, classroom_login_card, database, kitchen_orders, money, pickup_label
 import booking_floor
 import bookings
 import catalog
 import gifts
 import location
+import localization
 import menu_options
 import operations
 import showcase
-from menu_runtime import notify, request, restaurant, staff_session, t
+from menu_runtime import language, notify, request, restaurant, staff_session, t
 
 
 def drag_floor(assigned, choices):
@@ -409,14 +410,13 @@ def administration():
             if not db.execute("SELECT 1 FROM admin").fetchone():
                 st.info("Set NORDIC_ADMIN_PASSWORD in Streamlit secrets or create the local account with python app.py --set-admin.")
                 return
-        with st.form("staff_login"):
-            username = st.text_input(t("Username"))
-            password = st.text_input(t("Password"), type="password")
-            if st.form_submit_button(t("Log in"), type="primary"):
-                code, _, _ = request("/admin/login", form={"username": username, "password": password})
-                if code == 303:
-                    st.rerun()
-                st.error(t("Too many attempts. Try again shortly." if code == 429 else "Incorrect username or password."))
+        with st.container(key="nn_staff_login"):
+            if restaurant().classroom_demo:
+                login, help_card = st.columns([1, .75], vertical_alignment="top")
+                help_card.html(localization.html(classroom_login_card(), language()))
+            else:
+                login = st.container()
+            login_form(login)
         return
     if st.button(t("Log out")):
         request("/admin/logout", form={"csrf": session["csrf"]})
@@ -426,3 +426,14 @@ def administration():
                 "Gift cards": gift_admin, "Photos, reviews and social links": content_admin}
     section = st.selectbox(t("Admin navigation"), sections.keys(), format_func=t)
     sections[section]()
+
+
+def login_form(container):
+    with container.form("staff_login"):
+        username = st.text_input(t("Username"))
+        password = st.text_input(t("Password"), type="password")
+        if st.form_submit_button(t("Log in"), type="primary"):
+            code, _, _ = request("/admin/login", form={"username": username, "password": password})
+            if code == 303:
+                st.rerun()
+            st.error(t("Too many attempts. Try again shortly." if code == 429 else "Incorrect username or password."))

@@ -10,7 +10,7 @@ from urllib.parse import urlencode
 from PIL import Image, ImageDraw
 import streamlit as st
 
-from app import ROOT, database, money, pickup_label
+from app import CLASSROOM_NOTICE, ROOT, database, money, pickup_label
 import bookings
 import gifts
 import localization
@@ -161,7 +161,7 @@ def hero(window):
     st.html(hero_art())
     with st.container(key="nn_hero"):
         first, separator, second = t("Nordic pizza, Naples technique.").partition(",")
-        st.html(f"""<div class="nn-hero-copy">
+        st.html(f"""<div class="nn-hero-copy" lang="{language()}">
             <p class="nn-kicker">{escape(t("Nordic-inspired pizzeria · Pickup"))}</p>
             <h1><span>{escape(first + separator)}</span> <span>{escape(second.lstrip())}</span></h1>
             <p class="nn-lead">{escape(t("Neapolitan-style pizza with produce that follows the Nordic seasons."))}</p>
@@ -573,6 +573,8 @@ def main():
         st.session_state["navigation"] = page or initial
     navigation = st.session_state["navigation"]
     header()
+    if restaurant().classroom_demo and navigation != "Admin":
+        st.caption(t(CLASSROOM_NOTICE))
     for kind, target in (("receipt", "Order status"), ("booking", "Order status"), ("gift", "Gift cards")):
         if token := st.query_params.get(kind):
             if bookings.identifier(token, 48):

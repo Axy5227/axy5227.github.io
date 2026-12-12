@@ -30,6 +30,7 @@
 .nn-hero-copy { max-width: 39rem; color: var(--nn-paper); }
 .nn-hero-copy .nn-kicker { margin: 0 0 .7rem; font-size: .76rem; letter-spacing: .13em; font-weight: 700; text-transform: uppercase; color: var(--nn-yellow); }
 [data-testid="stMain"] .nn-hero-copy h1 { color: var(--nn-paper); font: 700 clamp(2.75rem, 5.6vw, 4.75rem)/.97 Georgia, serif; letter-spacing: -.058em; margin: 0; padding: 0; text-wrap: balance; }
+[data-testid="stMain"] .nn-hero-copy[lang="vi"] h1 { line-height: 1.13; letter-spacing: -.035em; }
 .nn-hero-copy h1 span { display: block; }
 .nn-hero-copy .nn-lead { margin: .95rem 0 0; color: #faf0da; font-size: clamp(.97rem, 1.6vw, 1.08rem); max-width: 38ch; line-height: 1.5; }
 .st-key-nn_hero_actions { max-width: 22rem; }
@@ -80,6 +81,17 @@
 .st-key-booking-floor button { min-height: 58px; overflow-wrap: anywhere; }
 [data-testid="stDialog"] [role="dialog"] { background: var(--nn-paper); }
 
+.st-key-nn_staff_login .demo-login { background: #f1ebdd; padding: 1rem; border-radius: .75rem; color: #253122; }
+.st-key-nn_staff_login .demo-login h2 { padding: 0; font-size: 1.15rem; }
+.st-key-nn_staff_login .demo-login dl { margin: .65rem 0; }
+.st-key-nn_staff_login .demo-login dt { font-weight: 650; }
+.st-key-nn_staff_login .demo-login dd { margin: 0 0 .45rem; }
+.st-key-nn_staff_login .demo-login p { margin-bottom: 0; }
+@media (max-width: 600px) {
+  .st-key-nn_staff_login [data-testid="stHorizontalBlock"] { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .st-key-nn_staff_login [data-testid="stColumn"] { width: 100%; }
+}
+
 @media (max-width: 800px) {
   .st-key-nn_body [data-testid="stHorizontalBlock"]:has(.nn-section-intro) { display: grid; grid-template-columns: minmax(0, 1fr); }
   .st-key-nn_body [data-testid="stHorizontalBlock"]:has(.nn-section-intro) > [data-testid="stColumn"] { width: 100%; }
@@ -92,6 +104,7 @@
   .st-key-nn_cart_nav button, .st-key-nn_mast [data-testid="stPopoverButton"] { font-size: .74rem; padding-inline: .32rem; min-height: 42px; gap: .2rem; }
   .st-key-nn_hero { min-height: 298px; }
   [data-testid="stMain"] .nn-hero-copy h1 { max-width: 13ch; font-size: clamp(2.3rem, 10vw, 3.1rem); }
+  [data-testid="stMain"] .nn-hero-copy[lang="vi"] h1 { max-width: none; font-size: clamp(2rem, 8vw, 2.7rem); }
   .st-key-nn_hero { background-position: 58% center; }
   .st-key-nn_features [data-testid="stHorizontalBlock"] { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .st-key-nn_features [data-testid="stVerticalBlockBorderWrapper"] { padding: .45rem; }

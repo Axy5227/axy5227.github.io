@@ -13,7 +13,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 from PIL import Image
 import streamlit as st
 
-from app import ROOT, RestaurantServer, database, initialize, set_password
+from app import CLASSROOM_DB, ROOT, RestaurantServer, database, initialize, initialize_classroom, set_password
 import localization
 
 
@@ -28,16 +28,21 @@ def setting(name, default=""):
 
 @st.cache_resource
 def restaurant():
-    path = Path(setting("NORDIC_DB_PATH", str(ROOT / "restaurant.sqlite3"))).expanduser()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    initialize(path)
-    password = setting("NORDIC_ADMIN_PASSWORD")
-    if isinstance(password, str) and 12 <= len(password) <= 256:
-        with database(path) as db:
-            configured = db.execute("SELECT 1 FROM admin").fetchone()
-        if not configured:
-            set_password(path, password)
-    server = RestaurantServer(("127.0.0.1", 0), path, False, True)
+    classroom_demo = str(setting("NORDIC_CLASSROOM_DEMO")) == "1"
+    if classroom_demo:
+        path = CLASSROOM_DB
+        initialize_classroom()
+    else:
+        path = Path(setting("NORDIC_DB_PATH", str(ROOT / "restaurant.sqlite3"))).expanduser()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        initialize(path)
+        password = setting("NORDIC_ADMIN_PASSWORD")
+        if isinstance(password, str) and 12 <= len(password) <= 256:
+            with database(path) as db:
+                configured = db.execute("SELECT 1 FROM admin").fetchone()
+            if not configured:
+                set_password(path, password)
+    server = RestaurantServer(("127.0.0.1", 0), path, False, True, classroom_demo=classroom_demo)
     # This version uses the classroom simulation. Stripe needs public callbacks.
     server.stripe = None
     Thread(target=server.serve_forever, name="nordic-streamlit-checkout", daemon=True).start()
