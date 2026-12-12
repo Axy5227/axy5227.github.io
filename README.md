@@ -17,7 +17,20 @@ Ordrer, åbningstider og tilgængelighed gemmes i `restaurant.sqlite3`. Brug eve
 
 Redigér retter, priser i hele VND, allergener, oversættelser og billeder i admin under *Menu editor*. `menu.json` indeholder grundmenuen for en ny installation. Størrelser, ekstra tilvalg og kombinationer ligger i `menu_options.py`. Retternes beskrivelser og brugerfladen har engelsk, dansk og vietnamesisk i `translations.txt`. Genstart appen efter kildeændringer. Tilpas adresse, kortlink, telefon, parkering og offentlig transport i admin under *Contact and location*. Oplysningerne vises på kundesiden. Adresse, kortlink og telefon vises også på bekræftelserne.
 
-`python main.py` kan bruges som startfil i PyCharm. Hvis Streamlit er installeret, åbner `streamlit run app.py` en enkel startside med et link til den separate bestillingsserver.
+`python main.py` kan bruges som startfil i PyCharm til HTML-versionen.
+
+## Streamlit-version til undervisning
+
+Installér `python -m pip install -r requirements.txt`, og kør `python -m streamlit run streamlit_app.py`.
+`streamlit run app.py` åbner også Streamlit-versionen. Streamlit håndterer menukort, kurv, checkout,
+bordbooking og admin, og genbruger restaurantens Python-logik og SQLite-database.
+
+På Streamlit Community Cloud vælges repositoryets kodebranch (normalt `master` i dette projekt) og
+`streamlit_app.py` som **Main file path**. Angiv `NORDIC_ADMIN_PASSWORD` i **Secrets** (12–256 tegn), hvis
+du vil oprette admin i en ny database. Brugernavnet er `admin`. En eksisterende lokal konto genbruges.
+På Community Cloud kan databasen blive nulstillet mellem genstarter. Brug fiktive demodata dér.
+Lokalt kan `NORDIC_DB_PATH` pege på en anden SQLite-fil. Streamlit-versionen bruger simuleret kort/QR og
+betaling ved afhentning. Rigtig Stripe-betaling anvender HTML-versionens separate indgang og webhook.
 
 ## Aktivér onlinebetaling
 

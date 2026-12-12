@@ -1392,8 +1392,7 @@ def main():
 
 if __name__ == "__main__":
     if st is not None and st.runtime.exists():
-        st.title("Nordic Napels")
-        st.write("Start the ordering server with `python app.py`, then open the restaurant website.")
-        st.link_button("Open local restaurant website", "http://127.0.0.1:8030/")
+        from streamlit_app import main as streamlit_main
+        streamlit_main()
     else:
         main()

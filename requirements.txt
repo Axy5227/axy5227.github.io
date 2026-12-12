@@ -1,1 +1,3 @@
 tzdata
+streamlit>=1.68,<2
+pillow>=10,<14
