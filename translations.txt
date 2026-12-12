@@ -27,8 +27,8 @@ Order for pickup|Bestil til afhentning|Đặt món mang đi|Zum Abholen bestelle
 Nordic Napels · Order for pickup|Nordic Napels · Bestil til afhentning|Nordic Napels · Đặt món mang đi|Nordic Napels · Zum Abholen bestellen|Nordic Napels · Commander à emporter
 Browse the Nordic Napels menu and order pizza for pickup.|Se menuen hos Nordic Napels, og bestil pizza til afhentning.|Xem thực đơn Nordic Napels và đặt pizza mang đi.|Entdecken Sie die Speisekarte und bestellen Sie Pizza zum Abholen.|Découvrez le menu de Nordic Napels et commandez une pizza à emporter.
 Nordic-inspired pizzeria · Pickup|Nordisk inspireret pizzeria · Afhentning|Pizza cảm hứng Bắc Âu · Mang đi|Nordisch inspirierte Pizzeria · Abholung|Pizzeria d’inspiration nordique · À emporter
-Nordic pizza,|Nordisk pizza,|Pizza Bắc Âu,|Nordische Pizza,|Pizza nordique,
-Naples technique.|napolitansk håndværk.|kỹ thuật Napoli.|neapolitanisches Handwerk.|savoir-faire napolitain.
+Nordic pizza,|Nordisk pizza,|Pizza vị Bắc Âu,|Nordische Pizza,|Pizza nordique,
+Naples technique.|napolitansk håndværk.|phong cách Napoli.|neapolitanisches Handwerk.|savoir-faire napolitain.
 Neapolitan-style pizza with produce that follows the Nordic seasons.|Napolitansk pizza med råvarer, der følger de nordiske sæsoner.|Pizza kiểu Napoli với nguyên liệu theo mùa Bắc Âu.|Neapolitanische Pizza mit saisonalen Zutaten aus dem Norden.|Pizza napolitaine aux produits nordiques de saison.
 Browse the menu|Se menukortet|Xem thực đơn|Speisekarte ansehen|Voir le menu
 Enable JavaScript in your browser to place an order.|Slå JavaScript til i din browser for at bestille.|Bật JavaScript trong trình duyệt để đặt món.|Aktivieren Sie JavaScript, um zu bestellen.|Activez JavaScript pour commander.
@@ -121,6 +121,8 @@ From|Fra|Từ|Von|De
 To|Til|Đến|Bis|À
 Back to menu|Til menukortet|Quay lại thực đơn|Zurück zur Speisekarte|Retour au menu
 Admin|Administration|Quản trị|Verwaltung|Administration
+Classroom demo login|Login til undervisningsdemo|Đăng nhập bản demo lớp học|Anmeldung für die Unterrichtsdemo|Connexion à la démo pédagogique
+Classroom demo. Use fictional names and phone numbers.|Undervisningsdemo. Brug fiktive navne og telefonnumre.|Bản demo lớp học. Hãy dùng tên và số điện thoại giả.|Unterrichtsdemo. Bitte fiktive Namen und Telefonnummern verwenden.|Démo pédagogique. Utilisez des noms et numéros de téléphone fictifs.
 Username|Brugernavn|Tên đăng nhập|Benutzername|Identifiant
 Password|Adgangskode|Mật khẩu|Passwort|Mot de passe
 Log in|Log ind|Đăng nhập|Anmelden|Se connecter
@@ -216,7 +218,7 @@ Pickup & contact|Afhentning og kontakt|Nhận món và liên hệ|Abholung und K
 Help|Hjælp|Trợ giúp|Hilfe|Aide
 Checking ordering hours…|Tjekker bestillingstider…|Đang kiểm tra giờ nhận đơn…|Bestellzeiten werden geprüft…|Vérification des horaires de commande…
 Order pickup|Bestil til afhentning|Đặt món mang đi|Abholung bestellen|Commander à emporter
-Nordic pizza, Naples technique.|Nordisk pizza, napolitansk håndværk.|Pizza Bắc Âu, kỹ thuật Napoli.|Nordische Pizza, neapolitanisches Handwerk.|Pizza nordique, savoir-faire napolitain.
+Nordic pizza, Naples technique.|Nordisk pizza, napolitansk håndværk.|Pizza vị Bắc Âu, phong cách Napoli.|Nordische Pizza, neapolitanisches Handwerk.|Pizza nordique, savoir-faire napolitain.
 View order|Se bestilling|Xem đơn hàng|Bestellung ansehen|Voir la commande
 Footer navigation|Navigation i sidefoden|Điều hướng cuối trang|Fußzeilennavigation|Navigation de pied de page
 When can I collect my order?|Hvornår kan jeg hente min bestilling?|Khi nào tôi có thể nhận món?|Wann kann ich meine Bestellung abholen?|Quand puis-je retirer ma commande ?

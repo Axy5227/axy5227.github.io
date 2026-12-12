@@ -11,6 +11,7 @@ from http import HTTPStatus
 from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 import re
 from pathlib import Path
 import secrets
@@ -49,6 +50,8 @@ STATUS = {
 }
 DEMO_METHODS = {"demo", "qr"}
 SESSION_SECONDS = 8 * 3600
+CLASSROOM_PASSWORD = "admin123"
+CLASSROOM_DB = ROOT / "classroom-demo.sqlite3"
 
 
 @contextmanager
@@ -122,6 +125,15 @@ def initialize(path):
         customer_memory.initialize(db)
 
 
+def initialize_classroom():
+    initialize(CLASSROOM_DB)
+    with database(CLASSROOM_DB) as db:
+        if not db.execute("SELECT 1 FROM admin").fetchone():
+            salt = secrets.token_bytes(16)
+            db.execute("INSERT OR IGNORE INTO admin VALUES (1, ?, ?)",
+                       (salt, password_digest(CLASSROOM_PASSWORD, salt)))
+
+
 def request_hash(name, phone, note, payment, quantities, scheduled_pickup="", gift_code=""):
     fields = [name, phone, note, payment, quantities]
     if scheduled_pickup:
@@ -166,7 +178,18 @@ def admin_page(body):
     return layout("Admin", body, admin_subpage=True)
 
 
-def login_page(provisioned, error=""):
+CLASSROOM_NOTICE = "Classroom demo. Use fictional names and phone numbers."
+
+def classroom_login_card():
+    return f"""<aside class="demo-login" aria-label="Classroom demo login">
+      <h2>Classroom demo login</h2>
+      <dl><div><dt>Username</dt><dd><code>admin</code></dd></div>
+      <div><dt>Password</dt><dd><code>{CLASSROOM_PASSWORD}</code></dd></div></dl>
+      <p>{CLASSROOM_NOTICE}</p>
+    </aside>"""
+
+
+def login_page(provisioned, error="", classroom_demo=False):
     message = f'<p role="alert" class="error">{escape(error)}</p>' if error else ""
     form = '''<form action="/admin/login" method="post">
       <label>Username<input name="username" autocomplete="username" required maxlength="40"></label>
@@ -174,7 +197,10 @@ def login_page(provisioned, error=""):
       <button>Log in</button></form>'''
     if not provisioned:
         form = '<p>Set up the admin account from the project folder with <code>python app.py --set-admin</code>.</p>'
-    return layout("Admin", f'<section class="panel login"><h1>Admin</h1>{message}{form}</section>')
+    login = f'<section class="panel login"><h1>Admin</h1>{message}{form}</section>'
+    if classroom_demo:
+        login = f'<div class="login-layout">{login}{classroom_login_card()}</div>'
+    return layout("Admin", login)
 
 
 def kitchen_order_line(item):
@@ -483,11 +509,12 @@ def demo_page(order):
 
 
 class RestaurantServer(ThreadingHTTPServer):
-    def __init__(self, address, db_path, secure_cookie, demo_payments=False):
+    def __init__(self, address, db_path, secure_cookie, demo_payments=False, *, classroom_demo=False):
         super().__init__(address, Handler)
         self.db_path = db_path
         self.secure_cookie = secure_cookie
-        self.stripe = payments.configuration()
+        self.classroom_demo = classroom_demo
+        self.stripe = None if classroom_demo else payments.configuration()
         self.demo_payments = demo_payments
         self.attempts = defaultdict(deque)
         self.lock = threading.Lock()
@@ -642,6 +669,9 @@ class Handler(BaseHTTPRequestHandler):
                                           (b"<!-- showcase-navigation -->", nav),
                                           (b"<!-- restaurant-social-links -->", links)):
                         content = content.replace(marker, value.encode())
+                    if self.server.classroom_demo:
+                        notice = f'<p class="classroom-notice">{CLASSROOM_NOTICE}</p>'
+                        content = content.replace(b"<main>", b"<main>" + notice.encode(), 1)
                 self.reply(200, content, mime)
                 return
         if path.startswith("/dish-photos/"):
@@ -883,7 +913,7 @@ class Handler(BaseHTTPRequestHandler):
                     self.redirect("/admin/login")
                     return
                 exists = db.execute("SELECT 1 FROM admin").fetchone()
-                self.reply(200, login_page(exists))
+                self.reply(200, login_page(exists, classroom_demo=self.server.classroom_demo))
                 return
         self.reply(404, layout("Page not found", "<h1>Page not found</h1>"))
 
@@ -1217,12 +1247,12 @@ class Handler(BaseHTTPRequestHandler):
     def login(self, db, form):
         admin = db.execute("SELECT * FROM admin").fetchone()
         if not self.server.allow_login(self.client_address[0]):
-            self.reply(429, login_page(admin, "Too many attempts. Try again shortly."))
+            self.reply(429, login_page(admin, "Too many attempts. Try again shortly.", self.server.classroom_demo))
             return
         password = form.get("password", "")
         if not admin or not 1 <= len(password) <= 256 or form.get("username") != "admin" or not secrets.compare_digest(
                 admin["digest"], password_digest(password, admin["salt"])):
-            self.reply(401, login_page(admin, "Incorrect username or password."))
+            self.reply(401, login_page(admin, "Incorrect username or password.", self.server.classroom_demo))
             return
         token = secrets.token_urlsafe(32)
         db.execute("DELETE FROM sessions WHERE expires <= ?", (int(time.time()),))
@@ -1374,7 +1404,14 @@ def main():
     args = parser.parse_args()
     if args.demo_payments and args.host not in {"127.0.0.1", "localhost"}:
         parser.error("Demo payments are limited to the local preview.")
-    initialize(args.db)
+    classroom_demo = os.environ.get("NORDIC_CLASSROOM_DEMO") == "1"
+    if classroom_demo:
+        if args.set_admin:
+            parser.error("Disable classroom mode to configure a private admin account.")
+        args.db = CLASSROOM_DB
+        initialize_classroom()
+    else:
+        initialize(args.db)
     if args.set_admin:
         password = getpass("New admin password (at least 12 characters): ")
         if not 12 <= len(password) <= 256 or password != getpass("Repeat the password: "):
@@ -1382,7 +1419,8 @@ def main():
         set_password(args.db, password)
         print("The admin password was saved.")
         return
-    with RestaurantServer((args.host, args.port), args.db, args.secure_cookie, args.demo_payments) as server:
+    with RestaurantServer((args.host, args.port), args.db, args.secure_cookie, args.demo_payments,
+                          classroom_demo=classroom_demo) as server:
         print(f"Nordic Napels is running at http://{args.host}:{server.server_port}", flush=True)
         try:
             server.serve_forever()
