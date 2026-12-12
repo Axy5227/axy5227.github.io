@@ -3,6 +3,8 @@
 const menuItems = document.querySelector("#menu-items");
 const categories = document.querySelector("#categories");
 const menuStatus = document.querySelector("#menu-status");
+const menuSearch = document.querySelector("#menu-search");
+const menuSearchStatus = document.querySelector("#menu-search-status");
 const cartItems = document.querySelector("#cart-items");
 const orderForm = document.querySelector("#order-form");
 const submit = document.querySelector("#place-order");
@@ -51,6 +53,11 @@ const photoObserver = "IntersectionObserver" in window ? new IntersectionObserve
   for (const entry of entries) {
     if (entry.isIntersecting) {
       delete entry.target.dataset.deferred;
+      const image = entry.target.querySelector("img[data-src]");
+      if (image) {
+        image.src = image.dataset.src;
+        delete image.dataset.src;
+      }
       photoObserver.unobserve(entry.target);
     }
   }
@@ -70,26 +77,44 @@ function amount(cents) {
 function variant(id, options) {
   const item = state.menu.find(entry => entry.id === id);
   if (!item) return null;
-  const selected = item.groups.map((group, index) =>
+  const standard = item.groups.filter(group => !group.removal);
+  const removals = item.groups.filter(group => group.removal);
+  const selected = standard.map((group, index) =>
     options[index] ? group.choices.find(choice => choice.id === options[index]) : group.choices[0]);
+  const requested = options.slice(standard.length).filter(id => id !== "keep");
+  if (new Set(requested).size !== requested.length) return null;
+  selected.push(...requested.map(id => removals.find(group => group.choices[1].id === id)?.choices[1]));
   if (selected.some(choice => !choice)) return null;
   return { ...item, id: [id, ...options].join("."), available: item.available && selected.every(choice => choice.available),
     price: item.price + selected.reduce((sum, choice) => sum + choice.price, 0),
-    detail: selected.map(choice => choice.label).join(" · "),
+    detail: selected.map(choice => choice.label).filter(Boolean).join(" · "),
     allergens: [...new Set([...item.allergens, ...selected.flatMap(choice => choice.allergens)])],
+    demoAllergens: [item.demo_allergens, ...selected.map(choice => choice.demo_allergens)].filter(Array.isArray),
     allergensVerified: item.allergens_verified && selected.every(choice => choice.allergens_verified) };
 }
 
 let activeDish;
-function chooseDish(item) {
-  if (!item.groups.length) {
+function chooseDish(item, showDetails = false) {
+  if (!item.groups.length && !showDetails) {
     updateCart(variant(item.id, []), 1);
     return;
   }
   activeDish = item;
   document.querySelector("#dish-title").textContent = item.name;
   document.querySelector("#dish-description").textContent = [item.servings, item.description].filter(Boolean).join(" · ");
-  dishOptions.replaceChildren(...item.groups.map(group => {
+  document.querySelector(".dish-allergen-panel").open = !item.groups.length;
+  const removals = element("fieldset", "", "ingredient-removals");
+  removals.append(element("legend", t("Leave out")));
+  const fields = item.groups.map(group => {
+    if (group.removal) {
+      const input = element("input");
+      input.type = "checkbox";
+      input.value = group.choices[1].id;
+      const label = element("label");
+      label.append(input, element("span", group.label));
+      removals.append(label);
+      return null;
+    }
     const label = element("label", group.label);
     const select = element("select");
     select.setAttribute("aria-label", group.label);
@@ -99,38 +124,44 @@ function chooseDish(item) {
       option.disabled = !choice.available;
       select.add(option);
     }
-    select.value = group.choices.find(choice => choice.available).id;
+    select.value = (group.choices.find(choice => choice.available) || group.choices[0]).id;
     label.append(select);
     const field = element("div");
-    field.append(label, element("p", "", "option-allergens"));
+    field.append(label);
     return field;
-  }));
+  }).filter(Boolean);
+  if (removals.querySelector("input")) fields.push(removals);
+  dishOptions.replaceChildren(...fields);
   updateDishTotal();
   dishDialog.showModal();
 }
 
 function selectedDish() {
-  return variant(activeDish.id, Array.from(dishOptions.querySelectorAll("select"), select => select.value));
+  const options = [...dishOptions.querySelectorAll("select, input:checked")].map(control => control.value);
+  return variant(activeDish.id, options);
 }
 
 function updateDishTotal() {
   const item = selectedDish();
   document.querySelector("#dish-total").textContent = amount(item.price);
   const disclosure = document.querySelector("#dish-allergens");
-  disclosure.replaceChildren(allergenBadge(item.allergensVerified), document.createTextNode(allergenText(item.allergens, item.allergensVerified)));
-  Array.from(dishOptions.querySelectorAll("select"), (select, index) => {
-    const choice = activeDish.groups[index].choices.find(entry => entry.id === select.value);
-    const detail = select.parentElement.nextElementSibling;
-    detail.replaceChildren(allergenBadge(choice.allergens_verified), document.createTextNode(allergenText(choice.allergens, choice.allergens_verified)));
-  });
-  dishForm.querySelector("button").disabled = (state.cart.get(item.id) || 0) >= 20;
+  disclosure.textContent = item.allergensVerified || item.allergens.length
+    ? allergenText(item.allergens, item.allergensVerified) : "";
+  if (!item.allergensVerified) {
+    if (disclosure.textContent) disclosure.append(" ");
+    disclosure.append(element("span", t("The kitchen has not completed its allergen review.")));
+  }
+  const example = document.querySelector("#dish-demo-allergens");
+  example.hidden = !item.demoAllergens.length;
+  const sample = [...new Set(item.demoAllergens.flat())];
+  example.textContent = sample.length
+    ? t("Example allergen list: {allergens}", { allergens: new Intl.ListFormat(document.documentElement.lang).format(sample) })
+    : t("No allergens entered for this example.");
+  dishForm.querySelector("button").disabled = !item.available || (state.cart.get(item.id) || 0) >= 20;
 }
 
 dishOptions.addEventListener("change", updateDishTotal);
-document.querySelector("#dish-allergen-link").addEventListener("click", () => {
-  dishDialog.close();
-  document.querySelector(".allergen-guide").open = true;
-});
+document.querySelector("#dish-contact-link").addEventListener("click", () => dishDialog.close());
 dishForm.addEventListener("submit", event => {
   event.preventDefault();
   updateCart(selectedDish(), 1);
@@ -360,30 +391,12 @@ function updateCart(item, delta, focusDirection) {
   }
 }
 
-function allergenBadge(verified, varies = false) {
-  const label = verified ? "Kitchen approved" : varies ? "Some choices await approval" : "Awaiting kitchen approval";
-  return element("span", t(label), "pill " + (verified ? "allergen-approved" : "allergen-pending"));
-}
-
 function allergenText(allergens, verified) {
-  if (typeof verified !== "boolean") return "";
   if (allergens.length) {
     const list = new Intl.ListFormat(document.documentElement.lang).format(allergens);
-    return " " + t("Approved allergen list: {allergens}", { allergens: list });
+    return t("Approved allergen list: {allergens}", { allergens: list }) + " ";
   }
-  return verified ? " " + t("No allergens listed by the kitchen.") : "";
-}
-
-function menuAllergens(item, tag = "p") {
-  const pendingChoices = item.groups.some(group => group.choices.some(choice => choice.available && !choice.allergens_verified));
-  const row = element(tag, "", "dish-allergens");
-  row.append(allergenBadge(item.allergens_verified && !pendingChoices, item.allergens_verified && pendingChoices));
-  if (item.groups.length) {
-    row.append(document.createTextNode(" " + t("Allergens depend on your choices. Review them before adding.")));
-  } else {
-    row.append(document.createTextNode(allergenText(item.allergens, item.allergens_verified)));
-  }
-  return row;
+  return verified ? t("No allergens listed by the kitchen.") : "";
 }
 
 function menuPrice(item) {
@@ -400,14 +413,21 @@ function menuPrice(item) {
 }
 
 function dishPhoto(item) {
+  if (!item.image_url && !item.default_photo) return null;
   const photo = element("div", "", "dish-photo");
   photo.dataset.dish = item.id;
   photo.setAttribute("aria-hidden", "true");
   if (item.image_url) {
     const image = element("img");
-    image.src = item.image_url;
+    if (photoObserver) {
+      image.dataset.src = item.image_url;
+      photoObserver.observe(photo);
+    } else {
+      image.src = item.image_url;
+    }
     image.alt = "";
     image.loading = "lazy";
+    image.decoding = "async";
     photo.append(image);
   } else if (photoObserver) {
     photo.dataset.deferred = "";
@@ -437,7 +457,9 @@ function renderHighlights() {
       element("p", item.description, "featured-description"));
     if (item.servings) content.append(element("p", item.servings, "featured-servings"));
     content.append(controls);
-    card.append(dishPhoto(item), content);
+    const photo = dishPhoto(item);
+    if (photo) card.append(photo);
+    card.append(content);
     return card;
   }));
 }
@@ -445,17 +467,16 @@ function renderHighlights() {
 function renderMenu() {
   photoObserver?.disconnect();
   renderHighlights();
-  document.querySelector("#allergen-guide").replaceChildren(...state.menu.flatMap(item =>
-    [element("dt", item.name), menuAllergens(item, "dd")]));
   menuItems.replaceChildren();
   categories.replaceChildren();
   const groups = new Map();
   for (const item of state.menu) {
-    if (!groups.has(item.category)) groups.set(item.category, []);
-    groups.get(item.category).push(item);
+    if (!groups.has(item.category_key)) groups.set(item.category_key, []);
+    groups.get(item.category_key).push(item);
   }
   let index = 0;
-  for (const [category, items] of groups) {
+  for (const items of groups.values()) {
+    const category = items[0].category;
     const section = element("section", "", "menu-group");
     section.id = `kategori-${++index}`;
     const link = element("a", category);
@@ -464,19 +485,52 @@ function renderMenu() {
     section.append(element("h3", category));
     for (const item of items) {
       const row = element("article", "", "dish");
+      row.dataset.item = item.id;
+      row.dataset.search = [item.name, item.category, item.description].join(" ");
       const body = element("div");
-      body.append(element("h4", item.name), element("p", item.description));
+      const heading = element("h4");
+      const details = action(item.name, () => chooseDish(item, true), "dish-details-button");
+      heading.append(details);
+      body.append(heading, element("p", item.description));
       if (item.servings) body.append(element("p", item.servings, "dish-servings"));
-      body.append(menuAllergens(item));
       const controls = element("div", "", "dish-actions");
       controls.append(element("strong", menuPrice(item)), dishAction(item));
-      row.append(dishPhoto(item), body, controls);
+      const photo = dishPhoto(item);
+      if (photo) row.append(photo);
+      else row.classList.add("dish-without-photo");
+      row.append(body, controls);
       section.append(row);
     }
     menuItems.append(section);
   }
   updateNavigation();
+  filterMenu();
 }
+
+function searchable(value) {
+  return value.toLocaleLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll("đ", "d");
+}
+
+function filterMenu() {
+  const words = searchable(menuSearch.value.trim()).split(/\s+/).filter(Boolean);
+  let count = 0;
+  for (const section of menuItems.children) {
+    let shown = 0;
+    for (const row of section.querySelectorAll(".dish")) {
+      const text = searchable(row.dataset.search);
+      row.hidden = !words.every(word => text.includes(word));
+      if (!row.hidden) shown++;
+    }
+    section.hidden = !shown;
+    const link = categories.querySelector('a[href="#' + section.id + '"]');
+    if (link) link.hidden = !shown;
+    count += shown;
+  }
+  menuSearchStatus.hidden = !words.length;
+  menuSearchStatus.textContent = count ? t("Matching dishes: {count}", { count }) : t("No dishes match your search.");
+  document.querySelector("#menu-highlights").hidden = Boolean(words.length) || !state.menu.some(item => item.feature);
+}
+menuSearch.addEventListener("input", filterMenu);
 
 function renderCart() {
   let count = 0;
@@ -766,6 +820,9 @@ orderForm.addEventListener("submit", async event => {
       return;
     }
     showConfirmation(result);
+    if (result.receipt_url && result.gift_amount && result.gift_amount === result.total) {
+      window.location.assign(result.receipt_url);
+    }
   } catch {
     orderError.textContent = t("We could not confirm the order. Try again.");
     orderError.hidden = false;

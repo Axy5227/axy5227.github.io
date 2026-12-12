@@ -1,10 +1,13 @@
 """Table reservation storage, capacity and views."""
 
 from datetime import date, datetime, timedelta
+from hashlib import sha256
 from html import escape
+from urllib.parse import urlencode
 import re
 import secrets
 
+import booking_floor
 import operations
 
 
@@ -44,6 +47,12 @@ def initialize(db):
         );
         CREATE INDEX IF NOT EXISTS bookings_by_time ON bookings(starts_at);
     """)
+    columns = {row["name"] for row in db.execute("PRAGMA table_info(bookings)")}
+    if "table_numbers" not in columns:
+        db.execute("ALTER TABLE bookings ADD COLUMN table_numbers TEXT NOT NULL DEFAULT ''")
+        booking_floor.backfill(db)
+    if "is_demo" not in columns:
+        db.execute("ALTER TABLE bookings ADD COLUMN is_demo INTEGER NOT NULL DEFAULT 0")
 
 
 def settings(db):
@@ -76,32 +85,22 @@ def open_times(db, day, guests, instant, service, config):
     first, last = day_bounds(instant)
     if not first <= day <= last or not config["enabled"] or not 1 <= guests <= config["max_party"]:
         return []
+    arrivals = service_times(day, service)
+    if not arrivals:
+        return []
+    active = booking_floor.active_between(db, arrivals[0], arrivals[-1] + VISIT)
+    return [start.isoformat() for start in arrivals if start >= instant + LEAD
+            and booking_floor.allocate(active, start.isoformat(), (start + VISIT).isoformat(), guests, config["seats"])]
+
+
+def service_times(day, service):
     midnight = datetime.combine(day, datetime.min.time(), operations.LOCAL_ZONE)
     hours = operations.hours_for(service, midnight)
     if not hours:
         return []
-    opening, closing = (midnight + timedelta(hours=int(value[:2]), minutes=int(value[3:])) for value in hours)
-    # A service exception may start at an arbitrary minute. Keep public arrival times on the half hour.
-    minute = opening.hour * 60 + opening.minute
-    start = midnight + timedelta(minutes=((minute + 29) // 30) * 30)
-    occupancy = {}
-    for row in db.execute("""
-        SELECT starts_at, ends_at, guests FROM bookings
-        WHERE starts_at < ? AND ends_at > ? AND status IN ('confirmed', 'seated')
-    """, (closing.isoformat(), opening.isoformat())):
-        begins, ends = (datetime.fromisoformat(row[key]) for key in ("starts_at", "ends_at"))
-        while begins < ends:
-            occupancy[begins] = occupancy.get(begins, 0) + row["guests"]
-            begins += INTERVAL
-    slots = []
-    while start + VISIT <= closing:
-        if start >= instant + LEAD and all(
-            occupancy.get(start + offset * INTERVAL, 0) + guests <= config["seats"]
-            for offset in range(VISIT // INTERVAL)
-        ):
-            slots.append(start.isoformat())
-        start += INTERVAL
-    return slots
+    opening, closing = (int(value[:2]) * 60 + int(value[3:]) for value in hours)
+    return [midnight + timedelta(minutes=minute)
+            for minute in range(((opening + 29) // 30) * 30, closing - 90 + 1, 30)]
 
 
 def private_url(token):
@@ -129,20 +128,72 @@ def book(db, form):
     slot = form.get("time", "")
     if slot not in open_times(db, day, guests, instant, operations.settings(db), config):
         return None, "This table time is no longer available. Choose another time.", 409
+    start = datetime.fromisoformat(slot)
+    end = start + VISIT
+    tables = booking_floor.allocate(booking_floor.active_between(db, start, end), slot, end.isoformat(),
+                                    guests, config["seats"])
+    if not tables:
+        return None, "This table time is no longer available. Choose another time.", 409
+    return insert_booking(db, key, start, guests, name, phone, tables), "", 303
+
+
+def insert_booking(db, key, start, guests, name, phone, tables, status="confirmed", demo=False):
     token = secrets.token_hex(24)
-    end = (datetime.fromisoformat(slot) + VISIT).isoformat()
-    db.execute("""INSERT INTO bookings (reference, token, request_id, starts_at, ends_at, guests, name, phone)
-                  VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-               (secrets.token_hex(5).upper(), token, key, slot, end, guests, name, phone))
-    return token, "", 303
+    db.execute("""INSERT INTO bookings
+                  (reference, token, request_id, starts_at, ends_at, guests, name, phone, table_numbers, status, is_demo)
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+               (secrets.token_hex(5).upper(), token, key, start.isoformat(), (start + VISIT).isoformat(),
+                guests, name, phone, ",".join(map(str, tables)), status, demo))
+    return token
+
+
+def seed_demo(db):
+    instant = now()
+    service, config = operations.settings(db), settings(db)
+    names = ("Minh Anh", "Bảo Ngọc", "Gia Huy", "Thanh Hà", "An Nhiên", "Quang Phúc", "Khánh Linh", "Hoàng Nam")
+    sizes = (2, 4, 3, 2, 4, 6, 2, 5)
+    added, days = 0, 0
+    for offset in range(DAYS_AHEAD):
+        day = instant.date() + timedelta(days=offset)
+        times = service_times(day, service)
+        if not times:
+            continue
+        days += 1
+        lunch = min(range(len(times)), key=lambda i: abs(times[i].hour * 60 + times[i].minute - 720))
+        dinner = min(range(len(times)), key=lambda i: abs(times[i].hour * 60 + times[i].minute - 1080))
+        schedule = (lunch, lunch, lunch + 1, dinner, dinner, dinner, dinner + 1, dinner + 2)
+        for index, (name, guests, slot) in enumerate(zip(names, sizes, schedule)):
+            if guests > config["max_party"] or slot >= len(times):
+                continue
+            key = sha256(f"booking-demo:{day}:{index}".encode()).hexdigest()[:32]
+            if db.execute("SELECT 1 FROM bookings WHERE request_id = ?", (key,)).fetchone():
+                continue
+            start = times[slot]
+            end = start + VISIT
+            tables = booking_floor.allocate(booking_floor.active_between(db, start, end), start.isoformat(),
+                                            end.isoformat(), guests, config["seats"])
+            if not tables:
+                continue
+            if end <= instant:
+                status = ("completed", "no_show", "cancelled")[index % 3]
+            else:
+                status = "seated" if start <= instant else "confirmed"
+            insert_booking(db, key, start, guests, name, "", tables, status=status, demo=True)
+            added += 1
+        if days == 3:
+            break
+    featured = db.execute("""SELECT starts_at FROM bookings WHERE is_demo = 1 AND ends_at > ?
+                             AND status IN ('confirmed', 'seated') ORDER BY starts_at LIMIT 1""",
+                          (instant.isoformat(),)).fetchone()
+    return added, datetime.fromisoformat(featured[0]) if featured else instant
 
 
 def change_settings(db, form):
     try:
-        seats = integer(form.get("seats", ""), 1, 300)
+        seats = integer(form.get("seats", ""), 1, booking_floor.CAPACITY)
         max_party = integer(form.get("max_party", ""), 1, min(20, seats))
     except ValueError:
-        raise ValueError("Enter 1–300 seats and a maximum party size no greater than 20 or the seat capacity.") from None
+        raise ValueError("Enter 1–24 seats and a maximum party size no greater than 20 or the seat capacity.") from None
     db.execute("UPDATE booking_settings SET seats = ?, max_party = ?, enabled = ? WHERE id = 1",
                (seats, max_party, form.get("enabled") == "1"))
 
@@ -153,6 +204,23 @@ def change_status(db, form):
     if not row or status not in TRANSITIONS[row["status"]]:
         raise ValueError("The booking status has changed. Reload the page.")
     db.execute("UPDATE bookings SET status = ? WHERE id = ?", (status, row["id"]))
+
+
+def movable_booking(db, reference, instant):
+    return db.execute("""SELECT * FROM bookings WHERE reference = ? AND ends_at > ?
+                         AND status IN ('confirmed', 'seated')""", (reference, instant.isoformat())).fetchone()
+
+
+def move_booking(db, form):
+    booking = movable_booking(db, form.get("reference", ""), now())
+    if not booking or booking["table_numbers"] != form.get("assigned", ""):
+        raise ValueError("This booking changed. Select it again before moving it.")
+    targets = booking_floor.move_targets(db, booking)
+    requested = form.get("tables", "")
+    selected = next((group for group, _ in targets.values() if group and ",".join(map(str, group)) == requested), ())
+    if not selected:
+        raise ValueError("This table choice is unavailable for the full booking. Choose another table.")
+    db.execute("UPDATE bookings SET table_numbers = ? WHERE id = ?", (requested, booking["id"]))
 
 
 def display_time(value):
@@ -243,7 +311,7 @@ def confirmation_view(row, restaurant_location):
     </section>"""
 
 
-def management_view(db, csrf, query, error=""):
+def management_view(db, csrf, query, error="", demo=False):
     config = settings(db)
     day = query.get("date", "")
     if day:
@@ -273,7 +341,80 @@ def management_view(db, csrf, query, error=""):
         for value, label in filters.items()
     )
     token = f'<input type="hidden" name="csrf" value="{escape(csrf, quote=True)}">'
-    preserved_filter = f'<input type="hidden" name="date" value="{day}"><input type="hidden" name="filter" value="{selected}">'
+    instant = now()
+    floor_day = date.fromisoformat(day) if day else instant.date()
+    clock = query.get("time", "")
+    service = operations.settings(db)
+    if operations.CLOCK.fullmatch(clock):
+        selected_time = datetime.combine(floor_day, datetime.strptime(clock, "%H:%M").time(), operations.LOCAL_ZONE)
+    else:
+        arrivals = service_times(floor_day, service)
+        selected_time = instant.replace(second=0, microsecond=0)
+        if arrivals and (floor_day != instant.date() or selected_time < arrivals[0]):
+            selected_time = arrivals[0]
+        elif floor_day != instant.date():
+            selected_time = datetime.combine(floor_day, datetime.min.time(), operations.LOCAL_ZONE).replace(hour=18)
+    clock = selected_time.strftime("%H:%M")
+    hours = operations.hours_for(service, selected_time)
+    map_rows = booking_floor.active_between(db, selected_time, selected_time + timedelta(minutes=1))
+    floor_query = {"date": floor_day.isoformat(), "time": clock, "filter": selected}
+    floor_url = "/admin/bookings?" + urlencode(floor_query) + "#booking-floor"
+
+    def move_url(reference, at=None):
+        query = floor_query | {"move": reference}
+        if at:
+            query.update(date=at[:10], time=display_time(at))
+        return escape("/admin/bookings?" + urlencode(query) + "#booking-floor", quote=True)
+
+    choice = query.get("move", "")
+    booking = movable_booking(db, choice, instant) if choice and choice != "select" else None
+    selection_mode = choice == "select"
+    if choice and not selection_mode and not booking:
+        error = error or "This booking changed. Select it again before moving it."
+        selection_mode = True
+    links = ({row["reference"]: "/admin/bookings?" + urlencode(floor_query | {"move": row["reference"]}) + "#booking-floor"
+              for row in map_rows if row["ends_at"] > instant.isoformat()} if selection_mode else None)
+    targets = booking_floor.move_targets(db, booking) if booking else None
+    drag_bookings = {}
+    if not choice:
+        for row in map_rows:
+            if row["table_numbers"] and row["starts_at"] <= selected_time.isoformat() < row["ends_at"] and row["ends_at"] > instant.isoformat():
+                ref = row["reference"]
+                drag_bookings[ref] = (move_url(ref), booking_floor.move_targets(db, row))
+    plan = booking_floor.view(map_rows, selected_time, {row["reference"] for row in rows},
+                              bool(hours and hours[0] <= clock < hours[1]), move_links=links, targets=targets,
+                              drag_bookings=drag_bookings)
+    if drag_bookings:
+        fields = "".join(f'<input type="hidden" name="{key}" value="{escape(value, quote=True)}">'
+                         for key, value in floor_query.items())
+        plan += (f'<form id="floor-drag-form" method="post" action="/admin/bookings/move#booking-floor" hidden>{token}{fields}'
+                 '<input type="hidden" name="reference"><input type="hidden" name="assigned">'
+                 '<input type="hidden" name="tables"></form><script src="/booking-drag.js" defer></script>')
+    move_tools = f'<a class="button secondary" href="{move_url("select")}">Move a booking</a>'
+    move_help = ('<p class="field-help" id="floor-drag-status" role="status">'
+                 'Drag a booking using its handle.</p>') if drag_bookings else ""
+    if choice:
+        move_tools = f'<a class="button secondary" href="{escape(floor_url, quote=True)}">Cancel move</a>'
+        if booking:
+            info = (f'<p class="floor-move-info"><strong>#{booking["reference"]}</strong> · '
+                    f'<span>Guests</span> <strong>{booking["guests"]}</strong> · '
+                    f'{display_time(booking["starts_at"])}–{display_time(booking["ends_at"])}</p>')
+            no_choices = not any(group for group, _ in targets.values())
+            hint = ("No tables are available for the full reservation." if no_choices
+                    else "Choose a highlighted table. Availability is checked for the full reservation.")
+            move_help = info + f'<p class="field-help">{hint}</p>'
+            fields = floor_query | {"reference": booking["reference"], "assigned": booking["table_numbers"]}
+            hidden = "".join(f'<input type="hidden" name="{key}" value="{escape(value, quote=True)}">'
+                             for key, value in fields.items())
+            plan = f'<form method="post" action="/admin/bookings/move">{token}{hidden}{plan}</form>'
+        else:
+            move_help = '<p class="field-help">Select a reserved or seated table to choose a booking.</p>'
+    demo_controls = (f'<form method="post" action="/admin/bookings/demo">{token}'
+                     '<button class="secondary" name="demo_action" value="load">Load demo bookings</button>'
+                     '<button class="secondary" name="demo_action" value="clear">Clear demo bookings</button></form>') if demo else ""
+    preserved_filter = (f'<input type="hidden" name="date" value="{day}">'
+                        f'<input type="hidden" name="filter" value="{selected}">'
+                        f'<input type="hidden" name="time" value="{clock}">')
     cards = []
     for row in rows:
         state = row["status"]
@@ -281,27 +422,50 @@ def management_view(db, csrf, query, error=""):
                           for value, label in TRANSITIONS[state].items())
         form = (f'<form method="post" action="/admin/bookings/status">{token}{preserved_filter}'
                 f'<input type="hidden" name="reference" value="{row["reference"]}">{actions}</form>') if actions else ""
-        cards.append(f"""<article class="panel order booking-card" data-booking="{row["reference"]}">
+        tables = ", ".join(number.zfill(2) for number in row["table_numbers"].split(",") if number)
+        assignment = f'<p><span>Tables</span> <strong>{tables}</strong></p>' if tables else '<p>Table not assigned</p>'
+        demo_badge = '<span class="pill">Demo booking</span>' if row["is_demo"] else ""
+        contact = (f' · <a href="tel:{escape(row["phone"], quote=True)}" data-user-content>'
+                   f'{escape(row["phone"])}</a>') if row["phone"] else ""
+        movable = state in {"confirmed", "seated"} and row["ends_at"] > instant.isoformat()
+        link = (f'<p><a href="{move_url(row["reference"], row["starts_at"])}">Move on floor plan</a></p>'
+                if movable else "")
+        cards.append(f"""<article class="panel order booking-card" data-booking="{row["reference"]}" id="booking-{row["reference"]}">
           <header><h3>#{row["reference"]}</h3><span class="pill">{STATES[state]}</span></header>
           <p><strong>{display_date(row["starts_at"])} · {display_time(row["starts_at"])}</strong></p>
           <p><span>Guests</span> <strong>{row["guests"]}</strong></p>
-          <p><span data-user-content>{escape(row["name"])}</span> · <a href="tel:{escape(row["phone"], quote=True)}" data-user-content>{escape(row["phone"])}</a></p>
-          {form}
+          {assignment}<p><span data-user-content>{escape(row["name"])}</span>{contact} {demo_badge}</p>
+          {form}{link}
         </article>""")
     content = "".join(cards) or "<p>No bookings match.</p>"
     alert = f'<p class="error" role="alert">{escape(error)}</p>' if error else ""
     saved = '<p class="confirmation" role="status">Changes saved.</p>' if query.get("saved") == "1" else ""
+    floor_notice = '<p class="confirmation" role="status">Booking moved.</p>' if query.get("moved") == "1" else ""
+    if choice and alert:
+        floor_notice, alert = alert, ""
     checked = " checked" if config["enabled"] else ""
+    if demo and query.get("demo") in {"loaded", "existing", "unavailable", "cleared"}:
+        label = {"loaded": "Demo bookings loaded.", "existing": "Demo bookings are already available.",
+                 "unavailable": "No suitable service times for demo bookings.",
+                 "cleared": "Demo bookings cleared."}[query["demo"]]
+        saved = f'<p class="confirmation" role="status">{label}</p>'
     return f"""<section class="bookings-admin">
-      <div class="staff-heading"><h1>Table bookings</h1><a href="/admin">Admin overview</a></div>
+      <div class="staff-heading booking-heading"><h1>Table bookings</h1>{demo_controls}</div>
       <p class="field-help">Vietnam local time</p>{alert}{saved}
       <form class="booking-admin-filter" method="get" action="/admin/bookings">
         <div class="booking-fields">
-          <label>Date<input type="date" name="date" value="{day}"></label>
+          <label><span>Date</span><input type="date" name="date" value="{floor_day}"></label>
+          <label><span>Floor plan time</span><input type="time" name="time" value="{clock}" required></label>
           <label><span id="booking-status-label">Booking status</span><select name="filter" aria-labelledby="booking-status-label">{option_tags}</select></label>
         </div>
         <button type="submit" class="secondary">Apply filters</button>
       </form>
+      <section class="panel booking-floor" id="booking-floor" aria-labelledby="floor-title">
+        <div class="floor-heading"><h2 id="floor-title">Dining room floor plan</h2>{move_tools}</div>
+        <p class="field-help"><span>Table status at the selected time</span> · <strong>{display_date(floor_day.isoformat())} · {clock}</strong></p>
+        {floor_notice}{move_help}{plan}
+      </section>
+      <h2 class="booking-list-title">Reservations</h2>
       <div class="order-grid" id="booking-grid">{content}</div>
       <section class="panel availability" id="booking-settings">
         <h2>Booking settings</h2>
@@ -309,7 +473,7 @@ def management_view(db, csrf, query, error=""):
         <form method="post" action="/admin/bookings/settings">{token}
           <label class="admin-check"><input type="checkbox" name="enabled" value="1"{checked}> Accept online table bookings</label>
           <div class="booking-fields">
-            <label>Dining seats<input type="number" name="seats" min="1" max="300" value="{config["seats"]}" required></label>
+            <label>Dining seats<input type="number" name="seats" min="1" max="{booking_floor.CAPACITY}" value="{min(config["seats"], booking_floor.CAPACITY)}" required></label>
             <label>Maximum party size<input type="number" name="max_party" min="1" max="20" value="{config["max_party"]}" required></label>
           </div>
           <button>Save booking settings</button>

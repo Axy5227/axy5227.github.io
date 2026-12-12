@@ -191,7 +191,7 @@ def admin_view(db, token, saved=False, error=""):
     note = '<p class="confirmation" role="status">Changes saved.</p>' if saved else ""
     problem = f'<p class="error" role="alert">{escape(error)}</p>' if error else ""
     return f"""<section class="showcase-admin">
-      <div class="staff-heading"><h1>Photos, reviews and social links</h1><a href="/admin">Admin overview</a></div>
+      <div class="staff-heading"><h1>Photos, reviews and social links</h1></div>
       <nav class="categories" aria-label="Content navigation">
         <a href="#manage-photos">Restaurant photos</a><a href="#manage-reviews">Guest reviews</a><a href="#manage-social">Social links</a>
       </nav>{note}{problem}

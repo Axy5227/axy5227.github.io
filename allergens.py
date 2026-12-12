@@ -14,6 +14,50 @@ def initialize(db):
         names TEXT NOT NULL, fingerprint TEXT, reviewed_at TEXT,
         PRIMARY KEY (item_id, option_key)
     )""")
+    db.execute("""CREATE TABLE IF NOT EXISTS demo_allergen_reviews (
+        item_id TEXT NOT NULL, option_key TEXT NOT NULL,
+        names TEXT NOT NULL, fingerprint TEXT NOT NULL,
+        PRIMARY KEY (item_id, option_key)
+    )""")
+
+
+DEMO_RECIPE_EXAMPLES = {
+    "marinara": ("Wheat",), "potato-leek": ("Wheat", "Milk"),
+    "salsiccia": ("Wheat", "Milk"), "four-cheese": ("Wheat", "Milk"),
+    "smoked-chicken": ("Wheat", "Milk"), "arancini": ("Wheat", "Milk", "Eggs"),
+    "broccoli": ("Almonds",), "chicken-caesar": ("Wheat", "Milk", "Eggs", "Fish", "Mustard"),
+    "penne-arrabbiata": ("Wheat",), "beef-ragu": ("Wheat", "Milk", "Eggs"),
+    "ricotta-ravioli": ("Wheat", "Milk", "Eggs"), "vietnamese-coffee": ("Milk",),
+    "gelato": ("Milk",), "chocolate-brownie": ("Wheat", "Milk", "Eggs"),
+    "lemon-cake": ("Wheat", "Eggs"),
+}
+
+
+def seed_demo(db, defaults):
+    menu = catalog.load(db, defaults)
+    reviews = load(db)
+    entries = []
+    for key, item in menu.items():
+        if key not in defaults:
+            continue
+        if (key, "") not in reviews and base_fingerprint(item) == base_fingerprint(defaults[key]):
+            names = DEMO_RECIPE_EXAMPLES.get(key, item.get("allergens", ()))
+            entries.append((key, "", json.dumps(names), base_fingerprint(item)))
+        for index, group in enumerate(menu_options.groups(key)):
+            for option in group["choices"]:
+                slot = option_key(index, option)
+                if option["component"] or (key, slot) in reviews:
+                    continue
+                names = option["allergens"]
+                if key == "chicken-caesar" and option["id"] in {"mixed", "aside"}:
+                    names = ("Eggs", "Fish", "Mustard")
+                entries.append((key, slot, json.dumps(names), option_fingerprint(group, option, names)))
+    db.executemany("INSERT OR IGNORE INTO demo_allergen_reviews VALUES (?, ?, ?, ?)", entries)
+
+
+def demo_reviews(db, reviews):
+    return {(row["item_id"], row["option_key"]): row for row in db.execute("SELECT * FROM demo_allergen_reviews")
+            if (row["item_id"], row["option_key"]) not in reviews}
 
 
 def load(db):
@@ -39,7 +83,7 @@ def option_fingerprint(group, option, names):
 def own_recipe(item, reviews):
     row = reviews.get((item["id"], ""))
     verified = bool(row and row["fingerprint"] == base_fingerprint(item))
-    return (set(item.get("allergens", ())) if verified else set(), verified)
+    return (set(json.loads(row["names"])) if verified else set(), verified)
 
 
 def custom_option(item_id, index, group, option, reviews):
@@ -119,9 +163,18 @@ def badge(verified):
     return '<span class="pill allergen-pending">Awaiting kitchen approval</span>'
 
 
-def form_html(item_id, slot, title, names, verified, csrf, version):
+def demo_badge(names):
+    if names is None:
+        return ""
+    values = ", ".join(escape(name) for name in sorted(names))
+    details = f'<span>Example allergen list</span> · {values}' if values else 'No allergens entered for this example.'
+    return f'<span class="pill allergen-demo">Simulated review</span><p class="field-help">{details}</p>'
+
+
+def form_html(item_id, slot, title, names, verified, csrf, version, demo_names=None):
     return f"""<section class="allergen-editor-entry" data-review="{slot or 'base'}">
       <header><h3>{escape(title)}</h3>{badge(verified)}</header>
+      {demo_badge(demo_names)}
       <form method="post" action="/admin/allergens">
         <input type="hidden" name="csrf" value="{escape(csrf, quote=True)}">
         <input type="hidden" name="item" value="{item_id}">
@@ -137,8 +190,9 @@ def form_html(item_id, slot, title, names, verified, csrf, version):
     </section>"""
 
 
-def admin_view(db, defaults, csrf, requested="", saved=False, error=""):
+def admin_view(db, defaults, csrf, requested="", saved=False, error="", demo=False):
     menu, reviews = catalog.load(db, defaults), load(db)
+    samples = demo_reviews(db, reviews) if demo else {}
     key = requested if requested in menu else next(iter(menu))
     item = menu[key]
     pick = "".join(f'<option value="{id_}"{" selected" if id_ == key else ""}>{escape(entry["name"])}</option>'
@@ -146,12 +200,22 @@ def admin_view(db, defaults, csrf, requested="", saved=False, error=""):
     note = '<p class="confirmation" role="status">Changes saved.</p>' if saved else ""
     alert = f'<p class="error" role="alert">{escape(error)}</p>' if error else ""
     _, verified = own_recipe(item, reviews)
+    sample, sample_checked = own_recipe(item, samples)
     base = form_html(key, "", "Base recipe", item.get("allergens", ()), verified, csrf,
-                     revision(base_fingerprint(item), verified))
+                     revision(base_fingerprint(item), verified), sample if sample_checked else None)
+    demo_control = ""
+    if demo:
+        demo_control = (f'<form method="post" action="/admin/allergens/demo">'
+                        f'<input type="hidden" name="csrf" value="{escape(csrf, quote=True)}">'
+                        f'<input type="hidden" name="item" value="{key}">'
+                        '<button class="secondary">Load simulated reviews</button></form>'
+                        '<p class="field-help">Simulation only. Kitchen approval is recorded separately.</p>')
     inherited = []
     for component in item.get("included", ()):
         _, checked = component_status(menu[component], menu, reviews)
-        inherited.append(f'<li><a href="/admin/allergens?item={component}">{escape(menu[component]["name"])}</a> {badge(checked)}</li>')
+        sample, sample_checked = component_status(menu[component], menu, reviews | samples) if samples and not checked else ((), False)
+        example = demo_badge(sample) if sample_checked else ""
+        inherited.append(f'<li><a href="/admin/allergens?item={component}">{escape(menu[component]["name"])}</a> {badge(checked)}{example}</li>')
     group_cards = []
     for index, group in enumerate(menu_options.groups(key)):
         rows = []
@@ -159,16 +223,20 @@ def admin_view(db, defaults, csrf, requested="", saved=False, error=""):
             related = option["component"]
             if related:
                 _, checked = component_status(menu[related], menu, reviews)
-                rows.append(f'<p><a href="/admin/allergens?item={related}">{escape(menu[related]["name"])}</a> {badge(checked)}</p>')
+                sample, sample_checked = component_status(menu[related], menu, reviews | samples) if samples and not checked else ((), False)
+                example = demo_badge(sample) if sample_checked else ""
+                rows.append(f'<div><a href="/admin/allergens?item={related}">{escape(menu[related]["name"])}</a> {badge(checked)}{example}</div>')
             else:
                 names, checked = custom_option(key, index, group, option, reviews)
+                sample, sample_checked = custom_option(key, index, group, option, samples)
                 rows.append(form_html(key, option_key(index, option), option["label"], names, checked, csrf,
-                                      revision(option_fingerprint(group, option, names), checked)))
+                                      revision(option_fingerprint(group, option, names), checked),
+                                      sample if sample_checked else None))
         group_cards.append(f'<details class="panel allergen-group" open><summary>{escape(group["label"])}</summary>{"".join(rows)}</details>')
     fixed = f'<div><h2>Included components</h2><ul>{"".join(inherited)}</ul></div>' if inherited else ""
     return f"""<section class="allergen-admin">
-      <div class="staff-heading"><h1>Allergen approvals</h1><a href="/admin">Admin overview</a></div>
-      <p>Only kitchen-approved information appears as verified on the menu.</p>
+      <div class="staff-heading"><h1>Allergen approvals</h1></div>
+      <p>Only kitchen-approved information appears as verified on the menu.</p>{demo_control}
       <form class="allergen-picker" method="get" action="/admin/allergens">
         <label><span id="allergen-item-label">Dish or meal deal</span><select name="item" aria-labelledby="allergen-item-label">{pick}</select></label>
         <button type="submit" class="secondary">Open allergen review</button>

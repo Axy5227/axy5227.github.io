@@ -1,464 +1,628 @@
-Menu|Menukort|Thực đơn
-Cart|Kurv|Giỏ hàng
-Cart and checkout|Kurv og bestilling|Giỏ hàng và đặt món
-Checkout|Bestilling|Đặt món
-Close menu|Luk menu|Đóng thực đơn
-Site navigation|Navigation|Điều hướng
-Language|Sprog|Ngôn ngữ
-Skip to the menu|Gå til menukortet|Đi tới thực đơn
-Order for pickup|Bestil til afhentning|Đặt món mang đi
-Nordic Napels · Order for pickup|Nordic Napels · Bestil til afhentning|Nordic Napels · Đặt món mang đi
-Browse the Nordic Napels menu and order pizza for pickup.|Se menuen hos Nordic Napels, og bestil pizza til afhentning.|Xem thực đơn Nordic Napels và đặt pizza mang đi.
-Nordic-inspired pizzeria · Pickup|Nordisk inspireret pizzeria · Afhentning|Pizza cảm hứng Bắc Âu · Mang đi
-Nordic pizza,|Nordisk pizza,|Pizza Bắc Âu,
-Naples technique.|napolitansk håndværk.|kỹ thuật Napoli.
-Neapolitan-style pizza with produce that follows the Nordic seasons.|Napolitansk pizza med råvarer, der følger de nordiske sæsoner.|Pizza kiểu Napoli với nguyên liệu theo mùa Bắc Âu.
-Browse the menu|Se menukortet|Xem thực đơn
-Enable JavaScript in your browser to place an order.|Slå JavaScript til i din browser for at bestille.|Bật JavaScript trong trình duyệt để đặt món.
-Choose what you like and collect your order from us.|Vælg dine retter, og hent ordren hos os.|Chọn món yêu thích và đến nhận đơn.
-Menu categories|Menukategorier|Danh mục món ăn
-Loading the menu…|Henter menuen…|Đang tải thực đơn…
-Your order|Din bestilling|Đơn hàng của bạn
-Pickup|Afhentning|Nhận món
-Add an item from the menu.|Tilføj en ret fra menuen.|Thêm món từ thực đơn.
-Total|I alt|Tổng cộng
-Go to checkout|Gå til bestilling|Tiến hành đặt món
-Name|Navn|Tên
-Phone|Telefon|Số điện thoại
-Note for the kitchen|Besked til køkkenet|Ghi chú cho bếp
-(optional)|(valgfri)|(không bắt buộc)
-Payment method|Betalingsmetode|Hình thức thanh toán
-Card at pickup|Kort ved afhentning|Thẻ khi nhận món
-Cash at pickup|Kontant ved afhentning|Tiền mặt khi nhận món
-Pay online by card|Betal online med kort|Thanh toán thẻ trực tuyến
-Place order|Send bestilling|Đặt món
-Continue to payment|Fortsæt til betaling|Tiếp tục thanh toán
-We use your name and phone number to handle your order.|Vi bruger dit navn og telefonnummer til at håndtere din ordre.|Chúng tôi dùng tên và số điện thoại của bạn để xử lý đơn hàng.
-About us|Om os|Về chúng tôi
-About Nordic Napels|Om Nordic Napels|Về Nordic Napels
-Nordic Napels is a Nordic-inspired pizzeria about two things: Neapolitan dough and Nordic produce. Familiar pizzas sit alongside seasonal choices such as Nordic Garden and Berry Panna Cotta.|Nordic Napels forener napolitansk pizzadej med nordiske råvarer. Klassiske pizzaer får selskab af sæsonretter som Nordic Garden og panna cotta med bær.|Nordic Napels kết hợp bột pizza Napoli với nguyên liệu Bắc Âu. Bên cạnh các món pizza quen thuộc là món theo mùa như Nordic Garden và panna cotta quả mọng.
-Our mission|Vores mission|Sứ mệnh
-Make seasonal Nordic produce the first thing you taste on a Neapolitan pizza.|Lad nordiske sæsonråvarer sætte smagen på en napolitansk pizza.|Đưa hương vị nguyên liệu Bắc Âu theo mùa lên pizza Napoli.
-Our vision|Vores vision|Tầm nhìn
-Become a neighbourhood pizzeria people return to as the seasons change.|Blive det lokale pizzeria, folk vender tilbage til, når sæsonerne skifter.|Trở thành quán pizza khu phố mà mọi người quay lại qua mỗi mùa.
-Opening hours and pickup|Åbningstider og afhentning|Giờ mở cửa và nhận món
-Vietnam local time|Lokal tid i Vietnam|Giờ địa phương Việt Nam
-The address and contact details will be added when a restaurant starts using this site.|Adresse og kontaktoplysninger tilføjes, når en restaurant tager siden i brug.|Địa chỉ và thông tin liên hệ sẽ được bổ sung khi nhà hàng sử dụng trang này.
-Payment|Betaling|Thanh toán
-Pay by card or cash at pickup. Online payment appears at checkout when available.|Betal med kort eller kontant ved afhentning. Onlinebetaling vises, når den er tilgængelig.|Thanh toán bằng thẻ hoặc tiền mặt khi nhận món. Thanh toán trực tuyến sẽ hiện nếu có.
-Allergens|Allergener|Chất gây dị ứng
-Contact the restaurant directly about allergens before placing an order.|Kontakt restauranten om allergener, inden du bestiller.|Liên hệ trực tiếp với nhà hàng về chất gây dị ứng trước khi đặt món.
-Sides|Tilbehør|Món ăn kèm
-Drinks|Drikke|Đồ uống
-Desserts|Desserter|Món tráng miệng
-Meal deals|Menuer|Combo
-Sparkling water|Danskvand|Nước khoáng có ga
-Market Salad|Markedssalat|Salad rau tươi
-Berry Panna Cotta|Panna cotta med bær|Panna cotta quả mọng
-San Marzano tomatoes, fior di latte and fresh basil.|San Marzano-tomater, fior di latte og frisk basilikum.|Cà chua San Marzano, phô mai fior di latte và húng quế tươi.
-Spicy salami, mozzarella, tomatoes and chilli oil.|Stærk salami, mozzarella, tomater og chiliolie.|Salami cay, mozzarella, cà chua và dầu ớt.
-Mushrooms, thyme, mozzarella and Parmesan.|Svampe, timian, mozzarella og parmesan.|Nấm, cỏ xạ hương, mozzarella và Parmesan.
-Prosciutto, rocket and Parmesan on a tomato base.|Parmaskinke, rucola og parmesan på tomatbund.|Prosciutto, rau rocket và Parmesan trên nền sốt cà chua.
-Warm focaccia with rosemary, sea salt and olive oil.|Lun focaccia med rosmarin, havsalt og olivenolie.|Focaccia ấm với hương thảo, muối biển và dầu ô liu.
-Creamy burrata with cherry tomatoes and basil.|Cremet burrata med cherrytomater og basilikum.|Burrata kem mịn với cà chua bi và húng quế.
-Italian lemon soda, 330 ml.|Italiensk citronbrus, 330 ml.|Soda chanh Ý, 330 ml.
-Sparkling mineral water, 330 ml.|Danskvand, 330 ml.|Nước khoáng có ga, 330 ml.
-Roasted courgette, peppers, fresh herbs and fior di latte.|Bagt squash, peberfrugt, urter og fior di latte.|Bí ngòi và ớt chuông nướng, rau thơm tươi và fior di latte.
-Rocket, cucumber, cherry tomatoes and lemon dressing.|Rucola, agurk, cherrytomater og citrondressing.|Rau rocket, dưa leo, cà chua bi và sốt chanh.
-Espresso-soaked sponge, mascarpone cream and cocoa.|Espressovædet kage, mascarponecreme og kakao.|Bánh thấm espresso, kem mascarpone và ca cao.
-Vanilla cream with a tart seasonal berry compote.|Vaniljecreme med syrlig kompot af sæsonens bær.|Kem vani với mứt quả mọng chua theo mùa.
-Add|Tilføj|Thêm
-Choose options|Vælg tilpasning|Tùy chọn
-Add to cart|Tilføj til kurv|Thêm vào giỏ
-Sold out|Udsolgt|Hết món
-Add {item}|Tilføj {item}|Thêm {item}
-Choose options for {item}|Vælg tilpasning til {item}|Chọn tùy chọn cho {item}
-{item} is sold out|{item} er udsolgt|{item} đã hết
-Add one {item}|Tilføj én {item}|Thêm một {item}
-Remove one {item}|Fjern én {item}|Bớt một {item}
-{item}: {count} in the cart.|{item}: {count} i kurven.|{item}: {count} trong giỏ.
-{item} removed.|{item} fjernet.|Đã bỏ {item}.
-Thanks for your order!|Tak for bestillingen!|Cảm ơn bạn đã đặt món!
-Thanks for your order|Tak for bestillingen|Cảm ơn bạn đã đặt món
-Order number|Ordrenummer|Mã đơn hàng
-Your order has been sent to the restaurant.|Din bestilling er sendt til restauranten.|Đơn hàng của bạn đã được gửi tới nhà hàng.
-Estimated pickup {time} Vietnam time.|Forventet afhentning kl. {time} vietnamesisk tid.|Dự kiến nhận món lúc {time} giờ Việt Nam.
-Pickup {time} Vietnam time|Afhentning kl. {time} vietnamesisk tid|Nhận món lúc {time} giờ Việt Nam
-Online orders are paused. Check back later.|Onlinebestilling er sat på pause. Prøv igen senere.|Đặt món trực tuyến đang tạm dừng. Vui lòng quay lại sau.
-Online ordering is closed. Check the opening hours below.|Onlinebestilling er lukket. Se åbningstiderne nedenfor.|Đã đóng đặt món trực tuyến. Xem giờ mở cửa bên dưới.
-Ordering has closed for today. There is not enough time to prepare another order.|Bestilling er lukket for i dag. Der er ikke tid til at tilberede flere ordrer.|Hôm nay đã ngừng nhận đơn. Bếp không còn đủ thời gian chuẩn bị thêm.
-Could not check ordering hours. Trying again shortly.|Kunne ikke hente åbningstider. Prøver igen om lidt.|Không kiểm tra được giờ đặt món. Sẽ sớm thử lại.
-We could not confirm the order. Try again.|Vi kunne ikke bekræfte ordren. Prøv igen.|Không thể xác nhận đơn. Vui lòng thử lại.
-Payment was cancelled. Your cart is ready for another attempt.|Betalingen blev afbrudt. Din kurv er klar til et nyt forsøg.|Thanh toán đã bị hủy. Giỏ hàng vẫn còn để bạn thử lại.
-The menu could not load. Reload the page to try again.|Menuen kunne ikke indlæses. Genindlæs siden for at prøve igen.|Không tải được thực đơn. Tải lại trang để thử lại.
-Monday|Mandag|Thứ Hai
-Tuesday|Tirsdag|Thứ Ba
-Wednesday|Onsdag|Thứ Tư
-Thursday|Torsdag|Thứ Năm
-Friday|Fredag|Thứ Sáu
-Saturday|Lørdag|Thứ Bảy
-Sunday|Søndag|Chủ Nhật
-Closed|Lukket|Đóng cửa
-Open|Åben|Mở cửa
-From|Fra|Từ
-To|Til|Đến
-Back to menu|Til menukortet|Quay lại thực đơn
-Admin|Administration|Quản trị
-Username|Brugernavn|Tên đăng nhập
-Password|Adgangskode|Mật khẩu
-Log in|Log ind|Đăng nhập
-Log out|Log ud|Đăng xuất
-Set up the admin account from the project folder with|Opret adminkontoen fra projektmappen med|Thiết lập tài khoản quản trị trong thư mục dự án bằng
-Orders|Bestillinger|Đơn hàng
-There are no orders yet.|Der er ingen bestillinger endnu.|Chưa có đơn hàng nào.
-Availability|Tilgængelighed|Tình trạng món
-Make available|Gør tilgængelig|Mở bán
-Mark sold out|Markér udsolgt|Đánh dấu hết món
-New|Ny|Mới
-Preparing|Under tilberedning|Đang chuẩn bị
-Ready|Klar|Sẵn sàng
-Picked up|Afhentet|Đã nhận
-Cancelled|Annulleret|Đã hủy
-Accept order|Modtag ordre|Nhận đơn
-Mark ready|Markér klar|Đánh dấu sẵn sàng
-Mark picked up|Markér afhentet|Đánh dấu đã nhận
-Cancel order|Annuller ordre|Hủy đơn
-Paid online|Betalt online|Đã thanh toán trực tuyến
-Pause orders|Sæt bestilling på pause|Tạm dừng nhận đơn
-Resume orders|Genoptag bestilling|Nhận đơn trở lại
-Orders paused|Bestilling sat på pause|Đã tạm dừng nhận đơn
-Schedule active|Åbningstider aktive|Đang áp dụng giờ mở cửa
-Save opening hours|Gem åbningstider|Lưu giờ mở cửa
-Preparation time (minutes)|Tilberedningstid (minutter)|Thời gian chuẩn bị (phút)
-Updates automatically every 4 seconds.|Opdateres automatisk hvert fjerde sekund.|Tự động cập nhật mỗi 4 giây.
-New orders: {orders}|Nye ordrer: {orders}|Đơn mới: {orders}
-Could not refresh orders. Reconnecting…|Kunne ikke opdatere ordrer. Forsøger igen…|Không cập nhật được đơn hàng. Đang kết nối lại…
-Enter a pickup preparation time between 5 and 180 minutes.|Angiv en tilberedningstid mellem 5 og 180 minutter.|Nhập thời gian chuẩn bị từ 5 đến 180 phút.
-Set a valid opening time and a later closing time for {day}.|Angiv en gyldig åbningstid og en senere lukketid for {day}.|Nhập giờ mở cửa hợp lệ và giờ đóng cửa muộn hơn cho {day}.
-Incorrect username or password.|Forkert brugernavn eller adgangskode.|Tên đăng nhập hoặc mật khẩu không đúng.
-Too many attempts. Try again shortly.|For mange forsøg. Prøv igen om lidt.|Quá nhiều lượt thử. Vui lòng thử lại sau.
-Check your contact details and cart.|Kontrollér dine kontaktoplysninger og kurven.|Kiểm tra thông tin liên hệ và giỏ hàng.
-An item sold out. Review your updated cart.|En vare er udsolgt. Se din opdaterede kurv.|Có món đã hết. Kiểm tra giỏ hàng đã cập nhật.
-Could not open checkout. Try again or pay at pickup.|Kunne ikke åbne betalingssiden. Prøv igen, eller betal ved afhentning.|Không mở được trang thanh toán. Thử lại hoặc thanh toán khi nhận món.
-Online payment is temporarily unavailable.|Onlinebetaling er midlertidigt utilgængelig.|Thanh toán trực tuyến tạm thời không khả dụng.
-This request already belongs to a different order.|Anmodningen tilhører allerede en anden ordre.|Yêu cầu này đã thuộc về đơn hàng khác.
-The order status has changed. Reload the admin page.|Ordrestatus er ændret. Genindlæs administrationen.|Trạng thái đơn đã thay đổi. Tải lại trang quản trị.
-You do not have access to this action.|Du har ikke adgang til denne handling.|Bạn không có quyền thực hiện thao tác này.
-Sign in to see orders.|Log ind for at se ordrer.|Đăng nhập để xem đơn hàng.
-Order confirmation|Ordrebekræftelse|Xác nhận đơn hàng
-We received your payment.|Vi har modtaget din betaling.|Chúng tôi đã nhận thanh toán.
-Payment is unconfirmed|Betalingen er ikke bekræftet|Thanh toán chưa được xác nhận
-Reload this page if you just paid.|Genindlæs siden, hvis du lige har betalt.|Tải lại trang nếu bạn vừa thanh toán.
-We could not verify payment|Vi kunne ikke bekræfte betalingen|Không thể xác minh thanh toán
-Try reloading this page.|Prøv at genindlæse siden.|Hãy thử tải lại trang.
-Page not found|Siden findes ikke|Không tìm thấy trang
-Page not found.|Siden findes ikke.|Không tìm thấy trang.
-The request was rejected.|Anmodningen blev afvist.|Yêu cầu bị từ chối.
-Invalid form.|Ugyldig formular.|Biểu mẫu không hợp lệ.
-Invalid ordering status.|Ugyldig bestillingsstatus.|Trạng thái nhận đơn không hợp lệ.
-Invalid menu item.|Ugyldig vare.|Món không hợp lệ.
-Webhook rejected.|Webhook afvist.|Webhook bị từ chối.
-Pizza & Drink|Pizza og drik|Pizza và đồ uống
-One regular pizza and a drink of your choice.|En almindelig pizza og en drik efter eget valg.|Một pizza cỡ thường và một đồ uống tùy chọn.
-Size|Størrelse|Kích cỡ
-Regular|Almindelig|Thường
-Large|Stor|Lớn
-Extra topping|Ekstra topping|Topping thêm
-No extra topping|Ingen ekstra topping|Không thêm topping
-Extra mozzarella|Ekstra mozzarella|Thêm mozzarella
-Extra mushrooms|Ekstra svampe|Thêm nấm
-Dressing|Dressing|Sốt trộn
-Mixed in|Blandet i|Trộn sẵn
-On the side|Ved siden af|Để riêng
-No dressing|Ingen dressing|Không dùng sốt
-Dip|Dip|Sốt chấm
-No dip|Ingen dip|Không sốt chấm
-Rosemary olive oil|Olivenolie med rosmarin|Dầu ô liu hương thảo
-Tomato dip|Tomatdip|Sốt cà chua
-Drink|Drik|Đồ uống
-Online card (demo)|Onlinekort (demo)|Thẻ trực tuyến (mô phỏng)
-QR payment (demo)|QR-betaling (demo)|Thanh toán QR (mô phỏng)
-Online card demo|Onlinekortbetaling (demo)|Mô phỏng thanh toán thẻ
-QR payment demo|QR-betaling (demo)|Mô phỏng thanh toán QR
-Demo only|Kun demo|Chỉ mô phỏng
-This is a simulation. No money will be transferred.|Dette er en simulering. Der trækkes ingen penge.|Đây là mô phỏng. Không có tiền được chuyển.
-Demo confirmed. No money was transferred.|Demobetaling bekræftet. Der er ikke overført penge.|Đã xác nhận mô phỏng. Không có tiền được chuyển.
-Order total|Ordretotal|Tổng tiền đơn hàng
-Simulate payment|Simulér betaling|Mô phỏng thanh toán
-Return to the cart|Tilbage til kurven|Quay lại giỏ hàng
-Card demo · No charge|Kortdemo · Intet træk|Thẻ mô phỏng · Không thu tiền
-QR demo · No charge|QR-demo · Intet træk|QR mô phỏng · Không thu tiền
-Opening payment…|Åbner betaling…|Đang mở thanh toán…
-Sending order…|Sender ordre…|Đang gửi đơn…
-We restored your previous order. Your latest changes were not sent.|Vi fandt din tidligere ordre. Dine seneste ændringer blev ikke sendt.|Chúng tôi đã khôi phục đơn trước đó. Các thay đổi mới nhất chưa được gửi.
-Use the original payment details to finish the pending checkout.|Brug de oprindelige betalingsvalg for at afslutte den afventende bestilling.|Dùng lựa chọn thanh toán ban đầu để hoàn tất đơn đang chờ.
-This demo payment was cancelled. Start a new checkout.|Demobetalingen blev afbrudt. Start en ny bestilling.|Thanh toán mô phỏng đã bị hủy. Hãy bắt đầu đặt món lại.
-Close options|Luk tilpasning|Đóng tùy chọn
-Menu & prices|Menu og priser|Thực đơn và giá
-Pickup & contact|Afhentning og kontakt|Nhận món và liên hệ
-Help|Hjælp|Trợ giúp
-Checking ordering hours…|Tjekker bestillingstider…|Đang kiểm tra giờ nhận đơn…
-Order pickup|Bestil til afhentning|Đặt món mang đi
-Nordic pizza, Naples technique.|Nordisk pizza, napolitansk håndværk.|Pizza Bắc Âu, kỹ thuật Napoli.
-View order|Se bestilling|Xem đơn hàng
-Footer navigation|Navigation i sidefoden|Điều hướng cuối trang
-When can I collect my order?|Hvornår kan jeg hente min bestilling?|Khi nào tôi có thể nhận món?
-Check the pickup estimate before checkout and the time on your confirmation.|Se den forventede afhentningstid før betaling og tidspunktet på din bekræftelse.|Xem giờ nhận món dự kiến trước khi thanh toán và giờ ghi trên xác nhận đơn hàng.
-How do I pay?|Hvordan betaler jeg?|Tôi thanh toán thế nào?
-Ordering terms|Bestillingsvilkår|Điều khoản đặt món
-Orders are for pickup. For questions about changing or cancelling an order, contact the restaurant with your order number.|Bestillinger afhentes hos restauranten. Kontakt restauranten med dit ordrenummer, hvis du har spørgsmål om ændring eller annullering.|Đơn hàng được nhận tại nhà hàng. Nếu có thắc mắc về việc thay đổi hoặc huỷ đơn, hãy liên hệ nhà hàng và cung cấp mã đơn hàng.
-Online ordering reopens {day} at {time} Vietnam time.|Onlinebestilling åbner igen {day} kl. {time} vietnamesisk tid.|Nhận đơn trực tuyến trở lại lúc {time} {day}, giờ Việt Nam.
-Signature pizza|Signaturpizza|Pizza đặc trưng
-Seasonal dessert|Sæsondessert|Món tráng miệng theo mùa
-Meal deal|Kombimenu|Combo
-From the kitchen|Køkkenet anbefaler|Bếp gợi ý
-Pizza for Two|Pizza for to|Pizza cho hai người
-Family Pizza Box|Familieboks med pizza|Hộp pizza gia đình
-Two regular pizzas and two drinks. Choose each pizza and drink.|To almindelige pizzaer og to drikkevarer. Vælg selv hver pizza og drikkevare.|Hai pizza cỡ thường và hai đồ uống. Chọn từng pizza và đồ uống.
-Three regular pizzas, rosemary focaccia and two drinks. Choose each pizza and drink.|Tre almindelige pizzaer, rosmarinfocaccia og to drikkevarer. Vælg selv hver pizza og drikkevare.|Ba pizza cỡ thường, bánh focaccia hương thảo và hai đồ uống. Chọn từng pizza và đồ uống.
-Serves 1|Til 1 person|Cho 1 người
-Serves 2|Til 2 personer|Cho 2 người
-Serves 3–4|Til 3–4 personer|Cho 3–4 người
-First pizza|Første pizza|Pizza thứ nhất
-Second pizza|Anden pizza|Pizza thứ hai
-Third pizza|Tredje pizza|Pizza thứ ba
-First drink|Første drikkevare|Đồ uống thứ nhất
-Second drink|Anden drikkevare|Đồ uống thứ hai
-From {price}|Fra {price}|Từ {price}
-Allergens vary by choice.|Allergener afhænger af dine valg.|Chất gây dị ứng thay đổi theo lựa chọn.
-Listed allergens: {allergens}|Angivne allergener: {allergens}|Chất gây dị ứng được liệt kê: {allergens}
-Allergen details unverified.|Allergenoplysninger er ikke verificeret.|Thông tin về chất gây dị ứng chưa được xác minh.
-Allergen details are based on demo recipes. Confirm ingredients and cross-contact with the kitchen before ordering.|Allergenoplysningerne er baseret på demoopskrifter. Spørg køkkenet om ingredienser og krydskontakt, før du bestiller.|Thông tin về chất gây dị ứng dựa trên công thức mẫu. Hỏi bếp về thành phần và nguy cơ tiếp xúc chéo trước khi đặt món.
-View allergen guide|Se allergenoversigt|Xem danh sách chất gây dị ứng
-Demo recipes. Confirm with the kitchen before ordering.|Demoopskrifter. Spørg køkkenet, før du bestiller.|Công thức mẫu. Vui lòng hỏi bếp trước khi đặt món.
-Wheat|Hvede|Lúa mì
-Milk|Mælk|Sữa
-Eggs|Æg|Trứng
-Pickup option|Afhentningsvalg|Cách chọn giờ nhận món
-As soon as possible|Hurtigst muligt|Sớm nhất có thể
-Schedule pickup|Vælg afhentningstid|Hẹn giờ nhận món
-Pickup date|Afhentningsdato|Ngày nhận món
-Pickup time|Afhentningstid|Giờ nhận món
-Pickup times are shown in Vietnam local time.|Afhentningstider vises i lokal tid i Vietnam.|Giờ nhận món được hiển thị theo giờ Việt Nam.
-Choose a time|Vælg klokkeslæt|Chọn giờ
-Review order|Gennemgå ordre|Kiểm tra đơn hàng
-Review your order|Gennemgå din ordre|Kiểm tra đơn hàng của bạn
-Edit order|Redigér ordre|Chỉnh sửa đơn hàng
-This pickup time is no longer available. Choose another time.|Afhentningstiden er ikke længere ledig. Vælg et andet tidspunkt.|Giờ nhận món này không còn khả dụng. Vui lòng chọn giờ khác.
-{time} Vietnam time|{time} vietnamesisk tid|{time} giờ Việt Nam
-Pickup details: {time} Vietnam time|Afhentning: {time} vietnamesisk tid|Nhận món: {time} giờ Việt Nam
-Kitchen closed now. You can schedule a pickup.|Køkkenet er lukket nu. Du kan vælge en senere afhentningstid.|Bếp đang đóng cửa. Bạn có thể hẹn giờ nhận món.
-At checkout, choose the earliest pickup or select an available date and time. Your confirmation shows the pickup time in Vietnam local time.|Vælg hurtigst mulig afhentning eller en ledig dato og tid ved bestilling. Din bekræftelse viser afhentningstiden i lokal tid i Vietnam.|Khi đặt món, chọn giờ nhận sớm nhất hoặc chọn ngày và giờ còn trống. Xác nhận hiển thị giờ nhận món theo giờ Việt Nam.
-How do I check my order status?|Hvordan følger jeg min ordre?|Làm sao để xem trạng thái đơn hàng?
-Open the receipt link from your order confirmation and select Refresh order status.|Åbn kvitteringslinket fra din ordrebekræftelse, og vælg Opdatér ordrestatus.|Mở liên kết biên nhận từ xác nhận đơn hàng và chọn Cập nhật trạng thái.
-Can I change or cancel an order?|Kan jeg ændre eller annullere en ordre?|Tôi có thể sửa hoặc huỷ đơn không?
-Before confirming, you can edit your order. After confirming, contact the restaurant with your order number.|Du kan ændre din ordre, inden du bekræfter. Kontakt restauranten med dit ordrenummer, hvis du allerede har bekræftet.|Bạn có thể chỉnh sửa trước khi xác nhận. Sau khi xác nhận, hãy liên hệ nhà hàng và cung cấp mã đơn.
-View receipt and track order|Se kvittering og følg ordren|Xem biên nhận và theo dõi đơn
-Order status|Ordrestatus|Trạng thái đơn
-Received|Modtaget|Đã tiếp nhận
-Ready for pickup|Klar til afhentning|Sẵn sàng nhận món
-Order not found|Ordren blev ikke fundet|Không tìm thấy đơn
-Save this link to check your order status later.|Gem linket, så du kan tjekke ordrestatus senere.|Lưu liên kết để kiểm tra trạng thái đơn sau.
-Refresh order status|Opdatér ordrestatus|Cập nhật trạng thái
-Hours and capacity|Åbningstider og kapacitet|Giờ mở cửa và công suất
-Menu editor|Redigér menukort|Chỉnh sửa thực đơn
-Admin navigation|Adminnavigation|Điều hướng quản trị
-Orders per 15 minutes|Ordrer pr. kvarter|Số đơn mỗi 15 phút
-Special opening hours|Særlige åbningstider|Giờ mở cửa đặc biệt
-Save regular hours and capacity|Gem normal åbningstid og kapacitet|Lưu giờ thông thường và công suất
-Use a special date to override the weekly hours. Existing orders keep their pickup time.|Brug en særlig dato til at ændre ugens normale åbningstid. Eksisterende ordrer beholder afhentningstiden.|Dùng ngày đặc biệt để thay đổi giờ mở cửa theo tuần. Đơn hiện có giữ nguyên giờ nhận.
-Closed all day|Lukket hele dagen|Đóng cửa cả ngày
-Save special date|Gem særlig dato|Lưu ngày đặc biệt
-Remove exception|Fjern særregel|Xóa ngoại lệ
-No special dates set.|Ingen særlige datoer.|Chưa có ngày đặc biệt.
-Enter a pickup capacity between 1 and 60 orders per 15 minutes.|Indtast en kapacitet på 1 til 60 ordrer pr. kvarter.|Nhập công suất từ 1 đến 60 đơn mỗi 15 phút.
-Choose a valid calendar date.|Vælg en gyldig dato.|Chọn ngày hợp lệ.
-Set a valid opening time and a later closing time for the special date.|Vælg en gyldig åbningstid og en senere lukketid for datoen.|Chọn giờ mở cửa hợp lệ và giờ đóng cửa muộn hơn cho ngày đặc biệt.
-Changes saved.|Ændringer gemt.|Đã lưu thay đổi.
-Show orders|Vis ordrer|Hiển thị đơn
-Search orders|Søg efter ordrer|Tìm đơn hàng
-Active orders|Aktive ordrer|Đơn đang xử lý
-All orders|Alle ordrer|Tất cả đơn
-Matching orders: {count}|Matchende ordrer: {count}|Số đơn phù hợp: {count}
-No orders match.|Ingen ordrer matcher.|Không có đơn phù hợp.
-Today's pickup slots are full. Choose a later date.|Dagens tider er fuldt booket. Vælg en senere dato.|Hôm nay đã hết giờ nhận món. Hãy chọn ngày khác.
-A menu price changed. Review your updated total.|En menupris blev ændret. Gennemgå din nye total.|Giá món ăn đã thay đổi. Vui lòng kiểm tra tổng tiền mới.
-This payment is no longer active. Start a new checkout.|Betalingen er udløbet. Start en ny bestilling.|Thanh toán không còn hiệu lực. Hãy bắt đầu lại.
-Upload a JPEG, PNG or WebP image up to 2 MB.|Upload JPEG, PNG eller WebP på højst 2 MB.|Tải ảnh JPEG, PNG hoặc WebP tối đa 2 MB.
-Could not read the image. Choose the file again.|Billedet kunne ikke læses. Vælg filen igen.|Không đọc được ảnh. Hãy chọn lại tệp.
-Book a table|Book et bord|Đặt bàn
-Table bookings|Bordbookinger|Đơn đặt bàn
-Booking details|Bookingoplysninger|Chi tiết đặt bàn
-Booking confirmed|Bookingen er bekræftet|Đã xác nhận đặt bàn
-Booking not found|Bookingen blev ikke fundet|Không tìm thấy đơn đặt bàn
-Booking reference|Bookingnummer|Mã đặt bàn
-Booking status|Bookingstatus|Trạng thái đặt bàn
-Refresh booking status|Opdatér bookingstatus|Cập nhật trạng thái đặt bàn
-Save this link to check your booking status later.|Gem linket, så du kan tjekke bookingstatus senere.|Lưu liên kết này để kiểm tra trạng thái đặt bàn sau.
-Guests|Gæster|Số khách
-Table time|Bordtid|Giờ đặt bàn
-See available times|Se ledige tider|Xem giờ còn trống
-Confirm booking|Bekræft bordbooking|Xác nhận đặt bàn
-Choose a date and party size, then book an available table time.|Vælg dato og antal gæster, og book derefter en ledig bordtid.|Chọn ngày và số khách, sau đó đặt giờ còn trống.
-Vietnam local time · 90-minute table booking|Lokal tid i Vietnam · Bordet er booket i 90 minutter|Giờ Việt Nam · Giữ bàn trong 90 phút
-Online table bookings are paused.|Online bordbooking er sat på pause.|Tạm dừng đặt bàn trực tuyến.
-No tables are available for this date and party size. Try another date.|Der er ingen ledige borde til denne dato og gruppestørrelse. Prøv en anden dato.|Không có bàn trống cho ngày và số khách này. Hãy chọn ngày khác.
-Please start a new booking.|Start en ny booking.|Vui lòng bắt đầu đặt bàn lại.
-Choose a valid date and party size.|Vælg en gyldig dato og et gyldigt antal gæster.|Chọn ngày và số khách hợp lệ.
-Enter your name and a valid phone number.|Indtast dit navn og et gyldigt telefonnummer.|Nhập tên và số điện thoại hợp lệ.
-This table time is no longer available. Choose another time.|Denne bordtid er ikke længere ledig. Vælg en anden tid.|Giờ đặt bàn này không còn trống. Hãy chọn giờ khác.
-How do I book a table?|Hvordan booker jeg et bord?|Tôi đặt bàn thế nào?
-Choose a date, number of guests and an available time. Save the confirmation link to see your booking status.|Vælg dato, antal gæster og en ledig tid. Gem bekræftelseslinket for at se bookingstatus.|Chọn ngày, số khách và giờ còn trống. Lưu liên kết xác nhận để xem trạng thái đặt bàn.
-Confirmed|Bekræftet|Đã xác nhận
-Seated|Ankommet|Đã đến
-Completed|Afsluttet|Hoàn tất
-No show|Udeblevet|Không đến
-Mark seated|Markér ankommet|Đánh dấu đã đến
-Cancel booking|Annullér booking|Huỷ đặt bàn
-Mark no show|Markér udeblevet|Đánh dấu không đến
-Complete booking|Afslut booking|Hoàn tất đặt bàn
-Active bookings|Aktive bookinger|Đơn đặt bàn đang hoạt động
-All bookings|Alle bookinger|Tất cả đơn đặt bàn
-No bookings match.|Ingen bookinger matcher.|Không có đơn đặt bàn phù hợp.
-Admin overview|Adminoversigt|Tổng quan quản trị
-Apply filters|Anvend filtre|Áp dụng bộ lọc
-Booking settings|Bookingindstillinger|Cài đặt đặt bàn
-Table times follow regular and special opening hours. Each reservation lasts 90 minutes.|Bordtider følger normale og særlige åbningstider. Hver booking varer 90 minutter.|Giờ đặt bàn theo giờ mở cửa thông thường và đặc biệt. Mỗi lượt giữ bàn kéo dài 90 phút.
-Accept online table bookings|Modtag online bordbookinger|Nhận đặt bàn trực tuyến
-Dining seats|Siddepladser|Số chỗ ngồi
-Maximum party size|Maks. antal gæster pr. booking|Số khách tối đa mỗi lượt
-Save booking settings|Gem bookingindstillinger|Lưu cài đặt đặt bàn
-Enter 1–300 seats and a maximum party size no greater than 20 or the seat capacity.|Indtast 1–300 pladser og en maksimal gruppestørrelse på højst 20 eller antallet af pladser.|Nhập 1–300 chỗ ngồi và số khách mỗi lượt tối đa 20, không vượt số chỗ.
-The booking status has changed. Reload the page.|Bookingstatus er ændret. Genindlæs siden.|Trạng thái đặt bàn đã thay đổi. Hãy tải lại trang.
-Visit & contact|Find os og kontakt|Địa chỉ và liên hệ
-Contact and location|Kontakt og beliggenhed|Liên hệ và địa chỉ
-Get directions|Få rutevejledning|Chỉ đường
-Call|Ring|Gọi
-Parking|Parkering|Chỗ đỗ xe
-Public transport|Offentlig transport|Phương tiện công cộng
-Restaurant address|Restaurantens adresse|Địa chỉ nhà hàng
-Map link|Kortlink|Liên kết bản đồ
-Phone number|Telefonnummer|Số điện thoại
-Parking in Danish|Parkering på dansk|Chỗ đỗ xe bằng tiếng Đan Mạch
-Public transport in Danish|Offentlig transport på dansk|Phương tiện công cộng bằng tiếng Đan Mạch
-Parking in Vietnamese|Parkering på vietnamesisk|Chỗ đỗ xe bằng tiếng Việt
-Public transport in Vietnamese|Offentlig transport på vietnamesisk|Phương tiện công cộng bằng tiếng Việt
-Add the details guests need to find the restaurant. Empty fields are hidden from guests.|Tilføj de oplysninger, gæsterne skal bruge for at finde restauranten. Tomme felter vises ikke for gæster.|Thêm thông tin để khách tìm được nhà hàng. Các trường trống sẽ được ẩn.
-Save contact details|Gem kontaktoplysninger|Lưu thông tin liên hệ
-One of the contact fields is too long.|Et af kontaktfelterne er for langt.|Một trường thông tin liên hệ vượt giới hạn.
-Enter a valid restaurant phone number.|Indtast et gyldigt telefonnummer til restauranten.|Nhập số điện thoại nhà hàng hợp lệ.
-Enter a complete map link starting with https:// or http://.|Indtast et fuldt kortlink, der starter med https:// eller http://.|Nhập liên kết bản đồ đầy đủ bắt đầu bằng https:// hoặc http://.
-Allergen approvals|Allergengodkendelser|Duyệt thông tin dị ứng
-Kitchen approved|Godkendt af køkkenet|Bếp đã duyệt
-Awaiting kitchen approval|Afventer køkkenets godkendelse|Đang chờ bếp duyệt
-Some choices await approval|Nogle tilvalg afventer godkendelse|Một số lựa chọn đang chờ duyệt
-Approved allergen list: {allergens}|Godkendt allergenliste: {allergens}|Danh sách chất gây dị ứng đã duyệt: {allergens}
-No allergens listed by the kitchen.|Køkkenet har ikke angivet allergener.|Bếp không liệt kê chất gây dị ứng nào.
-Allergens depend on your choices. Review them before adding.|Allergener afhænger af dine valg. Se oplysningerne, før du tilføjer retten.|Chất gây dị ứng tùy vào lựa chọn. Hãy kiểm tra trước khi thêm món.
-Ask the kitchen about ingredient changes and cross-contact before ordering.|Spørg køkkenet om ændringer i ingredienser og krydskontakt, før du bestiller.|Hỏi bếp về thay đổi thành phần và tiếp xúc chéo trước khi đặt món.
-Allergen information is marked as approved once the kitchen checks it. Ask the kitchen about ingredient changes and cross-contact before ordering.|Allergenoplysninger markeres som godkendte, når køkkenet har tjekket dem. Spørg køkkenet om ændringer i ingredienser og krydskontakt, før du bestiller.|Thông tin dị ứng được đánh dấu đã duyệt sau khi bếp kiểm tra. Hỏi bếp về thay đổi thành phần và tiếp xúc chéo trước khi đặt món.
-Only kitchen-approved information appears as verified on the menu.|Menukortet viser kun allergenoplysninger som godkendte, når køkkenet har godkendt dem.|Chỉ thông tin đã được bếp duyệt mới hiện là đã xác minh trên thực đơn.
-Recipe changes require a new allergen review.|Ændringer i opskriften kræver en ny allergengennemgang.|Thay đổi công thức cần kiểm tra dị ứng lại.
-Changes appear on the customer menu after reload. Recipe changes require a new allergen review.|Ændringer vises på menukortet efter genindlæsning. Ændringer i opskriften kræver en ny allergengennemgang.|Thay đổi sẽ xuất hiện sau khi tải lại thực đơn. Thay đổi công thức cần kiểm tra dị ứng lại.
-Dish or meal deal|Ret eller kombimenu|Món ăn hoặc combo
-Open allergen review|Åbn allergengennemgang|Mở kiểm tra dị ứng
-Base recipe|Grundopskrift|Công thức cơ bản
-Included components|Inkluderede dele|Món đi kèm
-Leave the list empty only if the kitchen has checked the recipe and has no allergens to list.|Lad kun listen være tom, hvis køkkenet har tjekket opskriften og ikke har allergener at angive.|Chỉ để trống danh sách nếu bếp đã kiểm tra công thức và không có chất gây dị ứng cần liệt kê.
-The kitchen has checked the ingredients and allergen information.|Køkkenet har tjekket ingredienserne og allergenoplysningerne.|Bếp đã kiểm tra thành phần và thông tin dị ứng.
-Approve allergens|Godkend allergener|Duyệt chất gây dị ứng
-Save as draft|Gem som kladde|Lưu bản nháp
-Confirm that the kitchen has checked this entry first.|Bekræft først, at køkkenet har tjekket oplysningerne.|Trước tiên hãy xác nhận bếp đã kiểm tra mục này.
-Choose whether to save a draft or approve the entry.|Vælg, om du vil gemme en kladde eller godkende oplysningerne.|Chọn lưu bản nháp hoặc duyệt mục này.
-The allergen information changed. Review the current entry again.|Allergenoplysningerne er ændret. Gennemgå det aktuelle indhold igen.|Thông tin dị ứng đã thay đổi. Hãy kiểm tra lại mục hiện tại.
-Photos, reviews and social links|Billeder, anmeldelser og sociale links|Ảnh, đánh giá và liên kết mạng xã hội
-Content navigation|Navigation til indhold|Điều hướng nội dung
-Restaurant photos|Billeder fra restauranten|Ảnh nhà hàng
-Guest reviews|Gæsteanmeldelser|Đánh giá của khách
-Social links|Sociale links|Liên kết mạng xã hội
-View original review|Se den originale anmeldelse|Xem đánh giá gốc
-Show on the website|Vis på hjemmesiden|Hiển thị trên trang web
-Photo description for screen readers|Billedbeskrivelse til skærmlæsere|Mô tả ảnh cho trình đọc màn hình
-Caption|Billedtekst|Chú thích
-Restaurant photo|Restaurantbillede|Ảnh nhà hàng
-JPEG, PNG or WebP. Large photos are resized when uploaded.|JPEG, PNG eller WebP. Store billeder skaleres ved upload.|JPEG, PNG hoặc WebP. Ảnh lớn được thu nhỏ khi tải lên.
-Save photo|Gem billede|Lưu ảnh
-Public reviewer name|Anmelderens offentlige navn|Tên công khai của người đánh giá
-Review text|Anmeldelsestekst|Nội dung đánh giá
-Original review link|Link til den originale anmeldelse|Liên kết đánh giá gốc
-Rating (optional)|Bedømmelse (valgfri)|Điểm đánh giá (không bắt buộc)
-No rating shown|Vis ingen bedømmelse|Không hiển thị điểm
-I confirm this is a genuine review and we can share it.|Jeg bekræfter, at anmeldelsen er ægte, og at vi må dele den.|Tôi xác nhận đây là đánh giá thật và nhà hàng được phép chia sẻ.
-Save review|Gem anmeldelse|Lưu đánh giá
-Add photo|Tilføj billede|Thêm ảnh
-Add review|Tilføj anmeldelse|Thêm đánh giá
-Use your own photos of the restaurant and its food. Dish images can also be edited in the menu editor.|Brug egne billeder af restauranten og maden. Billeder af retter kan også ændres i menuredigeringen.|Dùng ảnh của nhà hàng và món ăn của mình. Có thể sửa ảnh món ăn trong trình chỉnh sửa thực đơn.
-Share the original guest wording and link directly to the review.|Del gæstens originale tekst, og link direkte til anmeldelsen.|Chia sẻ nguyên văn của khách và liên kết trực tiếp đến đánh giá.
-Add the restaurant's official pages. Empty links stay hidden.|Tilføj restaurantens officielle sider. Tomme links vises ikke.|Thêm trang chính thức của nhà hàng. Liên kết trống sẽ được ẩn.
-Save social links|Gem sociale links|Lưu liên kết mạng xã hội
-Enter a complete HTTPS link.|Indtast et fuldt HTTPS-link.|Nhập liên kết HTTPS đầy đủ.
-Fill in the required fields and keep the text within the field limits.|Udfyld de krævede felter, og hold teksten inden for tegngrænsen.|Điền các trường bắt buộc và giữ nội dung trong giới hạn ký tự.
-Photo not found.|Billedet blev ikke fundet.|Không tìm thấy ảnh.
-Choose a restaurant photo to upload.|Vælg et restaurantbillede til upload.|Chọn ảnh nhà hàng để tải lên.
-Review not found.|Anmeldelsen blev ikke fundet.|Không tìm thấy đánh giá.
-Choose a rating from one to five or leave it blank.|Vælg en bedømmelse fra ét til fem, eller lad feltet stå tomt.|Chọn điểm từ một đến năm hoặc để trống.
-Confirm that the review is genuine and that you can share it.|Bekræft, at anmeldelsen er ægte, og at den må deles.|Xác nhận đánh giá là thật và được phép chia sẻ.
-Choose a JPEG, PNG or WebP photo up to 10 MB.|Vælg et JPEG-, PNG- eller WebP-billede på højst 10 MB.|Chọn ảnh JPEG, PNG hoặc WebP tối đa 10 MB.
-Published|Offentliggjort|Đã đăng
-Hidden|Skjult|Đã ẩn
-Gift cards|Gavekort|Thẻ quà tặng
-Buy a gift card|Køb et gavekort|Mua thẻ quà tặng
-Buy another gift card|Køb endnu et gavekort|Mua thêm thẻ quà tặng
-Gift card amount|Gavekortbeløb|Mệnh giá thẻ
-Simulate gift card purchase|Simulér gavekortkøb|Mô phỏng mua thẻ
-This purchase is simulated. No money is charged.|Købet er simuleret. Der trækkes ingen penge.|Đây là giao dịch mô phỏng. Không thu tiền.
-The gift card code will appear on the confirmation page. Write it down or save the confirmation link.|Gavekortkoden vises på bekræftelsen. Skriv den ned, eller gem linket.|Mã thẻ sẽ hiện trên trang xác nhận. Hãy ghi lại hoặc lưu liên kết xác nhận.
-Gift card ready|Gavekortet er klar|Thẻ quà tặng đã sẵn sàng
-Gift card code|Gavekortkode|Mã thẻ quà tặng
-Write down this code.|Skriv koden ned.|Hãy ghi lại mã này.
-Keep the code private or share it only with the recipient.|Hold koden privat, eller del den kun med modtageren.|Giữ mã riêng tư hoặc chỉ chia sẻ với người nhận.
-Original value|Oprindelig værdi|Giá trị ban đầu
-Remaining gift balance|Restsaldo på gavekortet|Số dư thẻ quà tặng
-Use the code at checkout or show it to staff. Save this link to check the balance later.|Brug koden ved betaling, eller vis den til personalet. Gem linket for at tjekke saldoen senere.|Dùng mã khi thanh toán hoặc đưa cho nhân viên. Lưu liên kết để xem số dư sau.
-Demo gift cards and balance history|Demogavekort og saldohistorik|Thẻ mô phỏng và lịch sử số dư
-Redeem a gift card|Indløs gavekort|Dùng thẻ quà tặng
-Amount in VND|Beløb i VND|Số tiền bằng VND
-Record redemption|Registrér indløsning|Ghi nhận sử dụng
-Find a gift card|Find et gavekort|Tìm thẻ quà tặng
-Check balance|Tjek saldo|Kiểm tra số dư
-Recent gift cards|Seneste gavekort|Thẻ gần đây
-No gift cards yet.|Der er endnu ingen gavekort.|Chưa có thẻ quà tặng.
-Gift card history|Gavekorthistorik|Lịch sử thẻ
-Gift card redemption recorded.|Gavekortindløsningen er registreret.|Đã ghi nhận sử dụng thẻ.
-Purchased|Købt|Đã mua
-Redeemed in admin|Indløst i admin|Đã dùng qua quản trị
-Used on an order|Brugt på en ordre|Đã dùng cho đơn hàng
-Returned after cancellation|Tilbageført efter annullering|Đã hoàn sau khi huỷ
-Amount|Beløb|Số tiền
-Balance before|Saldo før|Số dư trước
-Balance after|Saldo efter|Số dư sau
-Use a gift card|Brug et gavekort|Dùng thẻ quà tặng
-Any amount left to pay is due by cash or card at pickup.|Et eventuelt restbeløb betales kontant eller med kort ved afhentning.|Phần còn lại thanh toán bằng tiền mặt hoặc thẻ khi nhận món.
-Gift card applied|Indløst fra gavekort|Đã trừ từ thẻ
-Amount due at pickup|Til betaling ved afhentning|Số tiền phải trả khi nhận món
-Paid with gift card|Betalt med gavekort|Đã trả bằng thẻ quà tặng
-Gift credit returned|Gavekortbeløbet er tilbageført|Đã hoàn tiền về thẻ
-Choose a valid gift card amount.|Vælg et gyldigt gavekortbeløb.|Chọn mệnh giá thẻ hợp lệ.
-Gift card not found.|Gavekortet blev ikke fundet.|Không tìm thấy thẻ quà tặng.
-There is no gift credit available for this order.|Der er intet gavekortbeløb til rådighed for ordren.|Không còn số dư thẻ để dùng cho đơn này.
-The amount exceeds the remaining gift card balance.|Beløbet overstiger gavekortets restsaldo.|Số tiền vượt số dư thẻ.
-Start a new gift card redemption.|Start en ny gavekortindløsning.|Hãy bắt đầu lượt dùng thẻ mới.
-Enter a positive whole VND amount.|Indtast et positivt helt beløb i VND.|Nhập số tiền VND nguyên dương.
-Gift cards unavailable|Gavekort er ikke tilgængelige|Thẻ quà tặng không khả dụng
-Gift cards can be combined with cash or card at pickup.|Gavekort kan kombineres med kontant- eller kortbetaling ved afhentning.|Có thể kết hợp thẻ quà tặng với tiền mặt hoặc thẻ khi nhận món.
-Check the order total before applying a gift card.|Kontrollér ordrebeløbet, før du bruger gavekortet.|Kiểm tra tổng tiền đơn trước khi dùng thẻ.
-The gift card balance changed. Review your order again.|Gavekortets saldo er ændret. Gennemgå ordren igen.|Số dư thẻ đã thay đổi. Hãy kiểm tra đơn lại.
-Could not check the gift card. Try again.|Gavekortet kunne ikke kontrolleres. Prøv igen.|Không kiểm tra được thẻ. Hãy thử lại.
-Remember my checkout details|Husk mine bestillingsoplysninger|Ghi nhớ thông tin đặt món
-Save your name and a phone match for 90 days. Autofill works in this browser.|Gem dit navn og en kobling til dit telefonnummer i 90 dage. Automatisk udfyldning virker i denne browser.|Lưu tên và thông tin đối chiếu số điện thoại trong 90 ngày. Tự điền chỉ hoạt động trong trình duyệt này.
-Saved checkout details|Gemte bestillingsoplysninger|Thông tin đặt món đã lưu
-Forget saved details|Slet gemte oplysninger|Xóa thông tin đã lưu
-If you chose to remember your details, entering the same phone number fills in your name in this browser.|Hvis du har valgt at gemme dine oplysninger, udfyldes dit navn, når du indtaster samme telefonnummer i denne browser.|Nếu đã chọn lưu thông tin, khi nhập cùng số điện thoại trên trình duyệt này, tên của bạn sẽ được tự điền.
-Name filled in from your saved checkout details.|Navnet er udfyldt fra dine gemte bestillingsoplysninger.|Tên đã được điền từ thông tin đặt món đã lưu.
-Saved checkout details removed.|De gemte bestillingsoplysninger er slettet.|Đã xóa thông tin đặt món đã lưu.
-Could not remove saved details. Try again.|Oplysningerne kunne ikke slettes. Prøv igen.|Không thể xóa thông tin đã lưu. Hãy thử lại.
+Menu|Menukort|Thực đơn|Speisekarte|Menu
+Category|Kategori|Danh mục|Kategorie|Catégorie
+Category name|Kategorinavn|Tên danh mục|Kategoriename|Nom de la catégorie
+Add category|Tilføj kategori|Thêm danh mục|Kategorie hinzufügen|Ajouter une catégorie
+Add dish|Tilføj ret|Thêm món|Gericht hinzufügen|Ajouter un plat
+Choose a category|Vælg en kategori|Chọn danh mục|Kategorie auswählen|Choisir une catégorie
+Choose a category from the menu.|Vælg en af menukortets kategorier.|Chọn một danh mục trong thực đơn.|Wählen Sie eine Kategorie aus der Speisekarte.|Choisissez une catégorie du menu.
+Enter a category name with up to 50 characters.|Angiv et kategorinavn på højst 50 tegn.|Nhập tên danh mục tối đa 50 ký tự.|Geben Sie einen Kategorienamen mit bis zu 50 Zeichen ein.|Saisissez un nom de catégorie de 50 caractères maximum.
+A category with this name already exists.|Der findes allerede en kategori med det navn.|Danh mục này đã tồn tại.|Eine Kategorie mit diesem Namen ist bereits vorhanden.|Une catégorie porte déjà ce nom.
+No dishes in this category yet.|Der er endnu ingen retter i kategorien.|Danh mục này chưa có món.|Diese Kategorie enthält noch keine Gerichte.|Cette catégorie ne contient encore aucun plat.
+Open the add-dish form again before saving.|Åbn formularen til at tilføje retter igen, før du gemmer.|Mở lại biểu mẫu thêm món trước khi lưu.|Öffnen Sie das Formular zum Hinzufügen erneut, bevor Sie speichern.|Rouvrez le formulaire d’ajout avant d’enregistrer.
+Admin login|Adminlogin|Đăng nhập quản trị|Anmeldung für Mitarbeitende|Connexion du personnel
+Removable ingredients|Ingredienser kunden kan fravælge|Nguyên liệu khách có thể bỏ|Zutaten zum Abwählen|Ingrédients que le client peut retirer
+Ingredient removals|Fravalgte ingredienser|Nguyên liệu cần bỏ|Zutaten weglassen|Ingrédients à retirer
+Separate up to eight ingredients with commas. Leave blank to disable ingredient removals for this dish.|Adskil op til otte ingredienser med komma. Lad feltet stå tomt for at slå fravalg fra for denne ret.|Nhập tối đa tám nguyên liệu, cách nhau bằng dấu phẩy. Để trống nếu khách không thể bỏ nguyên liệu của món này.|Trennen Sie bis zu acht Zutaten mit Kommas. Lassen Sie das Feld leer, um das Abwählen für dieses Gericht zu deaktivieren.|Séparez jusqu’à huit ingrédients par des virgules. Laissez le champ vide pour désactiver les retraits pour ce plat.
+Enter up to eight ingredients, with 40 characters per ingredient.|Angiv op til otte ingredienser med højst 40 tegn pr. ingrediens.|Nhập tối đa tám nguyên liệu, mỗi nguyên liệu tối đa 40 ký tự.|Geben Sie bis zu acht Zutaten mit jeweils höchstens 40 Zeichen ein.|Saisissez jusqu’à huit ingrédients, de 40 caractères maximum chacun.
+Ingredient options changed. Review your cart before ordering.|Ingrediensvalgene er blevet ændret. Gennemgå din kurv, inden du bestiller.|Tùy chọn nguyên liệu đã thay đổi. Hãy kiểm tra giỏ hàng trước khi đặt món.|Die Zutatenoptionen haben sich geändert. Prüfen Sie Ihren Warenkorb vor der Bestellung.|Les options d’ingrédients ont changé. Vérifiez votre panier avant de commander.
+No {ingredient}|Uden {ingredient}|Không {ingredient}|Ohne {ingredient}|Sans {ingredient}
+Cart|Kurv|Giỏ hàng|Warenkorb|Panier
+Cart and checkout|Kurv og bestilling|Giỏ hàng và đặt món|Warenkorb und Kasse|Panier et paiement
+Checkout|Bestilling|Đặt món|Zur Kasse|Commander
+Close menu|Luk menu|Đóng thực đơn|Menü schließen|Fermer le menu
+Site navigation|Navigation|Điều hướng|Hauptnavigation|Navigation principale
+Language|Sprog|Ngôn ngữ|Sprache|Langue
+Skip to the menu|Gå til menukortet|Đi tới thực đơn|Zur Speisekarte springen|Aller au menu
+Order for pickup|Bestil til afhentning|Đặt món mang đi|Zum Abholen bestellen|Commander à emporter
+Nordic Napels · Order for pickup|Nordic Napels · Bestil til afhentning|Nordic Napels · Đặt món mang đi|Nordic Napels · Zum Abholen bestellen|Nordic Napels · Commander à emporter
+Browse the Nordic Napels menu and order pizza for pickup.|Se menuen hos Nordic Napels, og bestil pizza til afhentning.|Xem thực đơn Nordic Napels và đặt pizza mang đi.|Entdecken Sie die Speisekarte und bestellen Sie Pizza zum Abholen.|Découvrez le menu de Nordic Napels et commandez une pizza à emporter.
+Nordic-inspired pizzeria · Pickup|Nordisk inspireret pizzeria · Afhentning|Pizza cảm hứng Bắc Âu · Mang đi|Nordisch inspirierte Pizzeria · Abholung|Pizzeria d’inspiration nordique · À emporter
+Nordic pizza,|Nordisk pizza,|Pizza Bắc Âu,|Nordische Pizza,|Pizza nordique,
+Naples technique.|napolitansk håndværk.|kỹ thuật Napoli.|neapolitanisches Handwerk.|savoir-faire napolitain.
+Neapolitan-style pizza with produce that follows the Nordic seasons.|Napolitansk pizza med råvarer, der følger de nordiske sæsoner.|Pizza kiểu Napoli với nguyên liệu theo mùa Bắc Âu.|Neapolitanische Pizza mit saisonalen Zutaten aus dem Norden.|Pizza napolitaine aux produits nordiques de saison.
+Browse the menu|Se menukortet|Xem thực đơn|Speisekarte ansehen|Voir le menu
+Enable JavaScript in your browser to place an order.|Slå JavaScript til i din browser for at bestille.|Bật JavaScript trong trình duyệt để đặt món.|Aktivieren Sie JavaScript, um zu bestellen.|Activez JavaScript pour commander.
+Choose what you like and collect your order from us.|Vælg dine retter, og hent ordren hos os.|Chọn món yêu thích và đến nhận đơn.|Wählen Sie Ihre Gerichte und holen Sie Ihre Bestellung bei uns ab.|Choisissez vos plats et venez chercher votre commande.
+Menu categories|Menukategorier|Danh mục món ăn|Kategorien der Speisekarte|Catégories du menu
+Loading the menu…|Henter menuen…|Đang tải thực đơn…|Speisekarte wird geladen…|Chargement du menu…
+Your order|Din bestilling|Đơn hàng của bạn|Ihre Bestellung|Votre commande
+Pickup|Afhentning|Nhận món|Abholung|Retrait
+Add an item from the menu.|Tilføj en ret fra menuen.|Thêm món từ thực đơn.|Fügen Sie ein Gericht aus der Speisekarte hinzu.|Ajoutez un plat du menu.
+Total|I alt|Tổng cộng|Gesamt|Total
+Go to checkout|Gå til bestilling|Tiến hành đặt món|Zur Kasse|Passer commande
+Name|Navn|Tên|Name|Nom
+Phone|Telefon|Số điện thoại|Telefon|Téléphone
+Note for the kitchen|Besked til køkkenet|Ghi chú cho bếp|Hinweis für die Küche|Note pour la cuisine
+(optional)|(valgfri)|(không bắt buộc)|(optional)|(facultatif)
+Payment method|Betalingsmetode|Hình thức thanh toán|Zahlungsart|Mode de paiement
+Card at pickup|Kort ved afhentning|Thẻ khi nhận món|Karte bei Abholung|Carte au retrait
+Cash at pickup|Kontant ved afhentning|Tiền mặt khi nhận món|Bar bei Abholung|Espèces au retrait
+Pay online by card|Betal online med kort|Thanh toán thẻ trực tuyến|Online per Karte bezahlen|Payer en ligne par carte
+Place order|Send bestilling|Đặt món|Bestellung aufgeben|Valider la commande
+Continue to payment|Fortsæt til betaling|Tiếp tục thanh toán|Weiter zur Zahlung|Passer au paiement
+We use your name and phone number to handle your order.|Vi bruger dit navn og telefonnummer til at håndtere din ordre.|Chúng tôi dùng tên và số điện thoại của bạn để xử lý đơn hàng.|Wir verwenden Ihren Namen und Ihre Telefonnummer zur Bearbeitung Ihrer Bestellung.|Votre nom et votre numéro de téléphone servent à traiter votre commande.
+About us|Om os|Về chúng tôi|Über uns|À propos
+About Nordic Napels|Om Nordic Napels|Về Nordic Napels|Über Nordic Napels|À propos de Nordic Napels
+Nordic Napels is a Nordic-inspired pizzeria about two things: Neapolitan dough and Nordic produce. Familiar pizzas sit alongside seasonal choices such as Nordic Garden and Berry Panna Cotta.|Nordic Napels forener napolitansk pizzadej med nordiske råvarer. Klassiske pizzaer får selskab af sæsonretter som Nordic Garden og panna cotta med bær.|Nordic Napels kết hợp bột pizza Napoli với nguyên liệu Bắc Âu. Bên cạnh các món pizza quen thuộc là món theo mùa như Nordic Garden và panna cotta quả mọng.|Nordic Napels verbindet neapolitanischen Pizzateig mit nordischen Zutaten. Neben Klassikern gibt es saisonale Gerichte wie Nordic Garden und Beeren-Panna-cotta.|Nordic Napels associe pâte napolitaine et produits nordiques. Les classiques côtoient des spécialités de saison comme la Nordic Garden et la panna cotta aux fruits rouges.
+Our mission|Vores mission|Sứ mệnh|Unsere Mission|Notre mission
+Make seasonal Nordic produce the first thing you taste on a Neapolitan pizza.|Lad nordiske sæsonråvarer sætte smagen på en napolitansk pizza.|Đưa hương vị nguyên liệu Bắc Âu theo mùa lên pizza Napoli.|Saisonale nordische Zutaten sollen den ersten Bissen einer neapolitanischen Pizza prägen.|Mettre les produits nordiques de saison à l’honneur dès la première bouchée d’une pizza napolitaine.
+Our vision|Vores vision|Tầm nhìn|Unsere Vision|Notre vision
+Become a neighbourhood pizzeria people return to as the seasons change.|Blive det lokale pizzeria, folk vender tilbage til, når sæsonerne skifter.|Trở thành quán pizza khu phố mà mọi người quay lại qua mỗi mùa.|Eine Pizzeria im Viertel werden, in die man zu jeder Jahreszeit gerne zurückkehrt.|Devenir la pizzeria de quartier où l’on aime revenir au fil des saisons.
+Opening hours and pickup|Åbningstider og afhentning|Giờ mở cửa và nhận món|Öffnungszeiten und Abholung|Horaires et retrait
+Vietnam local time|Lokal tid i Vietnam|Giờ địa phương Việt Nam|Ortszeit in Vietnam|Heure locale au Vietnam
+The address and contact details will be added when a restaurant starts using this site.|Adresse og kontaktoplysninger tilføjes, når en restaurant tager siden i brug.|Địa chỉ và thông tin liên hệ sẽ được bổ sung khi nhà hàng sử dụng trang này.|Adresse und Kontaktdaten folgen, sobald ein Restaurant diese Website nutzt.|L’adresse et les coordonnées seront ajoutées lorsqu’un restaurant utilisera ce site.
+Payment|Betaling|Thanh toán|Zahlung|Paiement
+Pay by card or cash at pickup. Online payment appears at checkout when available.|Betal med kort eller kontant ved afhentning. Onlinebetaling vises, når den er tilgængelig.|Thanh toán bằng thẻ hoặc tiền mặt khi nhận món. Thanh toán trực tuyến sẽ hiện nếu có.|Zahlen Sie bei Abholung bar oder per Karte. Wenn verfügbar, wird die Onlinezahlung an der Kasse angeboten.|Payez par carte ou en espèces au retrait. Le paiement en ligne est proposé à la commande lorsqu’il est disponible.
+Allergens|Allergener|Chất gây dị ứng|Allergene|Allergènes
+Contact the restaurant directly about allergens before placing an order.|Kontakt restauranten om allergener, inden du bestiller.|Liên hệ trực tiếp với nhà hàng về chất gây dị ứng trước khi đặt món.|Fragen Sie vor der Bestellung direkt beim Restaurant nach Allergenen.|Contactez le restaurant au sujet des allergènes avant de commander.
+Sides|Tilbehør|Món ăn kèm|Beilagen|Accompagnements
+Drinks|Drikke|Đồ uống|Getränke|Boissons
+Desserts|Desserter|Món tráng miệng|Desserts|Desserts
+Meal deals|Menuer|Combo|Menüs|Formules
+Sparkling water|Danskvand|Nước khoáng có ga|Sprudelwasser|Eau pétillante
+Market Salad|Markedssalat|Salad rau tươi|Marktsalat|Salade du marché
+Berry Panna Cotta|Panna cotta med bær|Panna cotta quả mọng|Beeren-Panna-cotta|Panna cotta aux fruits rouges
+San Marzano tomatoes, fior di latte and fresh basil.|San Marzano-tomater, fior di latte og frisk basilikum.|Cà chua San Marzano, phô mai fior di latte và húng quế tươi.|San-Marzano-Tomaten, Fior di Latte und frisches Basilikum.|Tomates San Marzano, fior di latte et basilic frais.
+Spicy salami, mozzarella, tomatoes and chilli oil.|Stærk salami, mozzarella, tomater og chiliolie.|Salami cay, mozzarella, cà chua và dầu ớt.|Scharfe Salami, Mozzarella, Tomaten und Chiliöl.|Salami piquant, mozzarella, tomates et huile pimentée.
+Mushrooms, thyme, mozzarella and Parmesan.|Svampe, timian, mozzarella og parmesan.|Nấm, cỏ xạ hương, mozzarella và Parmesan.|Pilze, Thymian, Mozzarella und Parmesan.|Champignons, thym, mozzarella et parmesan.
+Prosciutto, rocket and Parmesan on a tomato base.|Parmaskinke, rucola og parmesan på tomatbund.|Prosciutto, rau rocket và Parmesan trên nền sốt cà chua.|Prosciutto, Rucola und Parmesan auf Tomatensauce.|Jambon cru, roquette et parmesan sur une base de tomate.
+Warm focaccia with rosemary, sea salt and olive oil.|Lun focaccia med rosmarin, havsalt og olivenolie.|Focaccia ấm với hương thảo, muối biển và dầu ô liu.|Warme Focaccia mit Rosmarin, Meersalz und Olivenöl.|Focaccia chaude au romarin, au sel marin et à l’huile d’olive.
+Creamy burrata with cherry tomatoes and basil.|Cremet burrata med cherrytomater og basilikum.|Burrata kem mịn với cà chua bi và húng quế.|Cremige Burrata mit Kirschtomaten und Basilikum.|Burrata crémeuse, tomates cerises et basilic.
+Italian lemon soda, 330 ml.|Italiensk citronbrus, 330 ml.|Soda chanh Ý, 330 ml.|Italienische Zitronenlimonade, 330 ml.|Soda italien au citron, 330 ml.
+Sparkling mineral water, 330 ml.|Danskvand, 330 ml.|Nước khoáng có ga, 330 ml.|Mineralwasser mit Kohlensäure, 330 ml.|Eau minérale gazeuse, 330 ml.
+Roasted courgette, peppers, fresh herbs and fior di latte.|Bagt squash, peberfrugt, urter og fior di latte.|Bí ngòi và ớt chuông nướng, rau thơm tươi và fior di latte.|Geröstete Zucchini, Paprika, frische Kräuter und Fior di Latte.|Courgettes rôties, poivrons, herbes fraîches et fior di latte.
+Rocket, cucumber, cherry tomatoes and lemon dressing.|Rucola, agurk, cherrytomater og citrondressing.|Rau rocket, dưa leo, cà chua bi và sốt chanh.|Rucola, Gurke, Kirschtomaten und Zitronendressing.|Roquette, concombre, tomates cerises et vinaigrette au citron.
+Espresso-soaked sponge, mascarpone cream and cocoa.|Espressovædet kage, mascarponecreme og kakao.|Bánh thấm espresso, kem mascarpone và ca cao.|Mit Espresso getränkter Biskuit, Mascarponecreme und Kakao.|Biscuit imbibé d’espresso, crème au mascarpone et cacao.
+Vanilla cream with a tart seasonal berry compote.|Vaniljecreme med syrlig kompot af sæsonens bær.|Kem vani với mứt quả mọng chua theo mùa.|Vanillecreme mit säuerlichem Kompott aus saisonalen Beeren.|Crème vanillée et compotée acidulée de fruits rouges de saison.
+Add|Tilføj|Thêm|Hinzufügen|Ajouter
+Choose options|Vælg tilpasning|Tùy chọn|Optionen wählen|Personnaliser
+Add to cart|Tilføj til kurv|Thêm vào giỏ|In den Warenkorb|Ajouter au panier
+Sold out|Udsolgt|Hết món|Ausverkauft|Épuisé
+Add {item}|Tilføj {item}|Thêm {item}|{item} hinzufügen|Ajouter {item}
+Choose options for {item}|Vælg tilpasning til {item}|Chọn tùy chọn cho {item}|Optionen für {item} wählen|Personnaliser {item}
+{item} is sold out|{item} er udsolgt|{item} đã hết|{item} ist ausverkauft|{item} est épuisé
+Add one {item}|Tilføj én {item}|Thêm một {item}|Eine Portion {item} hinzufügen|Ajouter une portion de {item}
+Remove one {item}|Fjern én {item}|Bớt một {item}|Eine Portion {item} entfernen|Retirer une portion de {item}
+{item}: {count} in the cart.|{item}: {count} i kurven.|{item}: {count} trong giỏ.|{item}: {count} im Warenkorb.|{item} : {count} dans le panier.
+{item} removed.|{item} fjernet.|Đã bỏ {item}.|{item} entfernt.|{item} retiré.
+Thanks for your order!|Tak for bestillingen!|Cảm ơn bạn đã đặt món!|Vielen Dank für Ihre Bestellung!|Merci pour votre commande !
+Thanks for your order|Tak for bestillingen|Cảm ơn bạn đã đặt món|Vielen Dank für Ihre Bestellung|Merci pour votre commande
+Order number|Ordrenummer|Mã đơn hàng|Bestellnummer|Numéro de commande
+Your order has been sent to the restaurant.|Din bestilling er sendt til restauranten.|Đơn hàng của bạn đã được gửi tới nhà hàng.|Ihre Bestellung wurde an das Restaurant gesendet.|Votre commande a été transmise au restaurant.
+Estimated pickup {time} Vietnam time.|Forventet afhentning kl. {time} vietnamesisk tid.|Dự kiến nhận món lúc {time} giờ Việt Nam.|Voraussichtliche Abholung um {time} (Ortszeit Vietnam).|Retrait estimé à {time}, heure du Vietnam.
+Pickup {time} Vietnam time|Afhentning kl. {time} vietnamesisk tid|Nhận món lúc {time} giờ Việt Nam|Abholung um {time} (Ortszeit Vietnam)|Retrait à {time}, heure du Vietnam
+Online orders are paused. Check back later.|Onlinebestilling er sat på pause. Prøv igen senere.|Đặt món trực tuyến đang tạm dừng. Vui lòng quay lại sau.|Onlinebestellungen sind pausiert. Versuchen Sie es später erneut.|Les commandes en ligne sont suspendues. Revenez plus tard.
+Online ordering is closed. Check the opening hours below.|Onlinebestilling er lukket. Se åbningstiderne nedenfor.|Đã đóng đặt món trực tuyến. Xem giờ mở cửa bên dưới.|Onlinebestellungen sind derzeit geschlossen. Beachten Sie die Öffnungszeiten unten.|Les commandes en ligne sont fermées. Consultez les horaires ci-dessous.
+Ordering has closed for today. There is not enough time to prepare another order.|Bestilling er lukket for i dag. Der er ikke tid til at tilberede flere ordrer.|Hôm nay đã ngừng nhận đơn. Bếp không còn đủ thời gian chuẩn bị thêm.|Für heute nehmen wir keine weitere Bestellung an. Die Vorbereitungszeit reicht nicht mehr aus.|Les commandes sont closes pour aujourd’hui. Il ne reste plus assez de temps pour préparer une commande.
+Could not check ordering hours. Trying again shortly.|Kunne ikke hente åbningstider. Prøver igen om lidt.|Không kiểm tra được giờ đặt món. Sẽ sớm thử lại.|Bestellzeiten konnten nicht geprüft werden. Wir versuchen es erneut.|Impossible de vérifier les horaires de commande. Nouvel essai dans un instant.
+We could not confirm the order. Try again.|Vi kunne ikke bekræfte ordren. Prøv igen.|Không thể xác nhận đơn. Vui lòng thử lại.|Die Bestellung konnte nicht bestätigt werden. Versuchen Sie es erneut.|Impossible de confirmer la commande. Réessayez.
+Payment was cancelled. Your cart is ready for another attempt.|Betalingen blev afbrudt. Din kurv er klar til et nyt forsøg.|Thanh toán đã bị hủy. Giỏ hàng vẫn còn để bạn thử lại.|Die Zahlung wurde abgebrochen. Ihr Warenkorb ist für einen neuen Versuch bereit.|Le paiement a été annulé. Votre panier est prêt pour une nouvelle tentative.
+The menu could not load. Reload the page to try again.|Menuen kunne ikke indlæses. Genindlæs siden for at prøve igen.|Không tải được thực đơn. Tải lại trang để thử lại.|Die Speisekarte konnte nicht geladen werden. Laden Sie die Seite erneut.|Impossible de charger le menu. Rechargez la page.
+Monday|Mandag|Thứ Hai|Montag|Lundi
+Tuesday|Tirsdag|Thứ Ba|Dienstag|Mardi
+Wednesday|Onsdag|Thứ Tư|Mittwoch|Mercredi
+Thursday|Torsdag|Thứ Năm|Donnerstag|Jeudi
+Friday|Fredag|Thứ Sáu|Freitag|Vendredi
+Saturday|Lørdag|Thứ Bảy|Samstag|Samedi
+Sunday|Søndag|Chủ Nhật|Sonntag|Dimanche
+Closed|Lukket|Đóng cửa|Geschlossen|Fermé
+Open|Åben|Mở cửa|Geöffnet|Ouvert
+From|Fra|Từ|Von|De
+To|Til|Đến|Bis|À
+Back to menu|Til menukortet|Quay lại thực đơn|Zurück zur Speisekarte|Retour au menu
+Admin|Administration|Quản trị|Verwaltung|Administration
+Username|Brugernavn|Tên đăng nhập|Benutzername|Identifiant
+Password|Adgangskode|Mật khẩu|Passwort|Mot de passe
+Log in|Log ind|Đăng nhập|Anmelden|Se connecter
+Log out|Log ud|Đăng xuất|Abmelden|Se déconnecter
+Set up the admin account from the project folder with|Opret adminkontoen fra projektmappen med|Thiết lập tài khoản quản trị trong thư mục dự án bằng|Administratorkonto im Projektordner einrichten mit|Configurez le compte administrateur depuis le dossier du projet avec
+Orders|Bestillinger|Đơn hàng|Bestellungen|Commandes
+There are no orders yet.|Der er ingen bestillinger endnu.|Chưa có đơn hàng nào.|Noch keine Bestellungen.|Aucune commande pour le moment.
+Availability|Tilgængelighed|Tình trạng món|Verfügbarkeit|Disponibilité
+Make available|Gør tilgængelig|Mở bán|Verfügbar machen|Rendre disponible
+Mark sold out|Markér udsolgt|Đánh dấu hết món|Als ausverkauft markieren|Marquer comme épuisé
+New|Ny|Mới|Neu|Nouvelle
+Preparing|Under tilberedning|Đang chuẩn bị|In Zubereitung|En préparation
+Ready|Klar|Sẵn sàng|Bereit|Prête
+Picked up|Afhentet|Đã nhận|Abgeholt|Retirée
+Cancelled|Annulleret|Đã hủy|Storniert|Annulée
+Accept order|Modtag ordre|Nhận đơn|Bestellung annehmen|Accepter la commande
+Mark ready|Markér klar|Đánh dấu sẵn sàng|Als bereit markieren|Marquer comme prête
+Mark picked up|Markér afhentet|Đánh dấu đã nhận|Als abgeholt markieren|Marquer comme retirée
+Cancel order|Annuller ordre|Hủy đơn|Bestellung stornieren|Annuler la commande
+Paid online|Betalt online|Đã thanh toán trực tuyến|Online bezahlt|Payée en ligne
+Pause orders|Sæt bestilling på pause|Tạm dừng nhận đơn|Bestellungen pausieren|Suspendre les commandes
+Resume orders|Genoptag bestilling|Nhận đơn trở lại|Bestellungen wieder aufnehmen|Reprendre les commandes
+Orders paused|Bestilling sat på pause|Đã tạm dừng nhận đơn|Bestellungen pausiert|Commandes suspendues
+Schedule active|Åbningstider aktive|Đang áp dụng giờ mở cửa|Zeitplan aktiv|Planning actif
+Save opening hours|Gem åbningstider|Lưu giờ mở cửa|Öffnungszeiten speichern|Enregistrer les horaires
+Preparation time (minutes)|Tilberedningstid (minutter)|Thời gian chuẩn bị (phút)|Zubereitungszeit (Minuten)|Temps de préparation (minutes)
+Updates automatically every 4 seconds.|Opdateres automatisk hvert fjerde sekund.|Tự động cập nhật mỗi 4 giây.|Aktualisiert sich alle 4 Sekunden.|Actualisation automatique toutes les 4 secondes.
+New orders: {orders}|Nye ordrer: {orders}|Đơn mới: {orders}|Neue Bestellungen: {orders}|Nouvelles commandes : {orders}
+Could not refresh orders. Reconnecting…|Kunne ikke opdatere ordrer. Forsøger igen…|Không cập nhật được đơn hàng. Đang kết nối lại…|Bestellungen konnten nicht aktualisiert werden. Verbindung wird wiederhergestellt…|Impossible d’actualiser les commandes. Reconnexion…
+Enter a pickup preparation time between 5 and 180 minutes.|Angiv en tilberedningstid mellem 5 og 180 minutter.|Nhập thời gian chuẩn bị từ 5 đến 180 phút.|Geben Sie eine Zubereitungszeit zwischen 5 und 180 Minuten ein.|Indiquez un temps de préparation compris entre 5 et 180 minutes.
+Set a valid opening time and a later closing time for {day}.|Angiv en gyldig åbningstid og en senere lukketid for {day}.|Nhập giờ mở cửa hợp lệ và giờ đóng cửa muộn hơn cho {day}.|Geben Sie für {day} eine gültige Öffnungszeit und eine spätere Schließzeit an.|Indiquez une heure d’ouverture valide et une heure de fermeture ultérieure pour {day}.
+Incorrect username or password.|Forkert brugernavn eller adgangskode.|Tên đăng nhập hoặc mật khẩu không đúng.|Benutzername oder Passwort ist falsch.|Identifiant ou mot de passe incorrect.
+Too many attempts. Try again shortly.|For mange forsøg. Prøv igen om lidt.|Quá nhiều lượt thử. Vui lòng thử lại sau.|Zu viele Versuche. Versuchen Sie es später erneut.|Trop de tentatives. Réessayez dans un instant.
+Check your contact details and cart.|Kontrollér dine kontaktoplysninger og kurven.|Kiểm tra thông tin liên hệ và giỏ hàng.|Prüfen Sie Ihre Kontaktdaten und Ihren Warenkorb.|Vérifiez vos coordonnées et votre panier.
+An item sold out. Review your updated cart.|En vare er udsolgt. Se din opdaterede kurv.|Có món đã hết. Kiểm tra giỏ hàng đã cập nhật.|Ein Artikel ist ausverkauft. Prüfen Sie Ihren aktualisierten Warenkorb.|Un article est épuisé. Vérifiez votre panier mis à jour.
+Could not open checkout. Try again or pay at pickup.|Kunne ikke åbne betalingssiden. Prøv igen, eller betal ved afhentning.|Không mở được trang thanh toán. Thử lại hoặc thanh toán khi nhận món.|Die Kasse konnte nicht geöffnet werden. Versuchen Sie es erneut oder zahlen Sie bei Abholung.|Impossible d’ouvrir la page de paiement. Réessayez ou payez au retrait.
+Online payment is temporarily unavailable.|Onlinebetaling er midlertidigt utilgængelig.|Thanh toán trực tuyến tạm thời không khả dụng.|Onlinezahlung vorübergehend nicht verfügbar.|Le paiement en ligne est temporairement indisponible.
+This request already belongs to a different order.|Anmodningen tilhører allerede en anden ordre.|Yêu cầu này đã thuộc về đơn hàng khác.|Diese Anfrage gehört bereits zu einer anderen Bestellung.|Cette demande correspond déjà à une autre commande.
+The order status has changed. Reload the admin page.|Ordrestatus er ændret. Genindlæs administrationen.|Trạng thái đơn đã thay đổi. Tải lại trang quản trị.|Der Bestellstatus hat sich geändert. Laden Sie die Verwaltungsseite neu.|Le statut de la commande a changé. Rechargez la page d’administration.
+You do not have access to this action.|Du har ikke adgang til denne handling.|Bạn không có quyền thực hiện thao tác này.|Sie haben keine Berechtigung für diese Aktion.|Vous n’êtes pas autorisé à effectuer cette action.
+Sign in to see orders.|Log ind for at se ordrer.|Đăng nhập để xem đơn hàng.|Melden Sie sich an, um Bestellungen zu sehen.|Connectez-vous pour consulter les commandes.
+Order confirmation|Ordrebekræftelse|Xác nhận đơn hàng|Bestellbestätigung|Confirmation de commande
+We received your payment.|Vi har modtaget din betaling.|Chúng tôi đã nhận thanh toán.|Wir haben Ihre Zahlung erhalten.|Votre paiement a été reçu.
+Payment is unconfirmed|Betalingen er ikke bekræftet|Thanh toán chưa được xác nhận|Zahlung noch nicht bestätigt|Paiement non confirmé
+Reload this page if you just paid.|Genindlæs siden, hvis du lige har betalt.|Tải lại trang nếu bạn vừa thanh toán.|Laden Sie die Seite neu, wenn Sie gerade bezahlt haben.|Rechargez cette page si vous venez de payer.
+We could not verify payment|Vi kunne ikke bekræfte betalingen|Không thể xác minh thanh toán|Die Zahlung konnte nicht bestätigt werden|Impossible de vérifier le paiement
+Try reloading this page.|Prøv at genindlæse siden.|Hãy thử tải lại trang.|Laden Sie diese Seite erneut.|Essayez de recharger cette page.
+Page not found|Siden findes ikke|Không tìm thấy trang|Seite nicht gefunden|Page introuvable
+Page not found.|Siden findes ikke.|Không tìm thấy trang.|Seite nicht gefunden.|Page introuvable.
+The request was rejected.|Anmodningen blev afvist.|Yêu cầu bị từ chối.|Die Anfrage wurde abgelehnt.|La demande a été refusée.
+Invalid form.|Ugyldig formular.|Biểu mẫu không hợp lệ.|Ungültiges Formular.|Formulaire non valide.
+Invalid ordering status.|Ugyldig bestillingsstatus.|Trạng thái nhận đơn không hợp lệ.|Ungültiger Bestellstatus.|Statut de commande non valide.
+Invalid menu item.|Ugyldig vare.|Món không hợp lệ.|Ungültiger Menüeintrag.|Article du menu non valide.
+Webhook rejected.|Webhook afvist.|Webhook bị từ chối.|Webhook abgelehnt.|Webhook refusé.
+Pizza & Drink|Pizza og drik|Pizza và đồ uống|Pizza & Getränk|Pizza et boisson
+One regular pizza and a drink of your choice.|En almindelig pizza og en drik efter eget valg.|Một pizza cỡ thường và một đồ uống tùy chọn.|Eine normale Pizza und ein Getränk nach Wahl.|Une pizza classique et une boisson au choix.
+Size|Størrelse|Kích cỡ|Größe|Taille
+Regular|Almindelig|Thường|Normal|Classique
+Large|Stor|Lớn|Groß|Grande
+Extra topping|Ekstra topping|Topping thêm|Extra-Belag|Garniture supplémentaire
+No extra topping|Ingen ekstra topping|Không thêm topping|Kein Extra-Belag|Sans supplément
+Extra mozzarella|Ekstra mozzarella|Thêm mozzarella|Extra-Mozzarella|Supplément mozzarella
+Extra mushrooms|Ekstra svampe|Thêm nấm|Extra-Pilze|Supplément champignons
+Dressing|Dressing|Sốt trộn|Dressing|Sauce
+Mixed in|Blandet i|Trộn sẵn|Untergemischt|Mélangée
+On the side|Ved siden af|Để riêng|Separat|À part
+No dressing|Ingen dressing|Không dùng sốt|Ohne Dressing|Sans sauce
+Dip|Dip|Sốt chấm|Dip|Sauce à tremper
+No dip|Ingen dip|Không sốt chấm|Ohne Dip|Sans sauce
+Rosemary olive oil|Olivenolie med rosmarin|Dầu ô liu hương thảo|Rosmarin-Olivenöl|Huile d’olive au romarin
+Tomato dip|Tomatdip|Sốt cà chua|Tomatendip|Sauce tomate
+Drink|Drik|Đồ uống|Getränk|Boisson
+Online card (demo)|Onlinekort (demo)|Thẻ trực tuyến (mô phỏng)|Online-Kartenzahlung (Demo)|Carte en ligne (démo)
+QR payment (demo)|QR-betaling (demo)|Thanh toán QR (mô phỏng)|QR-Zahlung (Demo)|Paiement QR (démo)
+Online card demo|Onlinekortbetaling (demo)|Mô phỏng thanh toán thẻ|Online-Kartenzahlung als Demo|Démo de paiement par carte
+QR payment demo|QR-betaling (demo)|Mô phỏng thanh toán QR|QR-Zahlung als Demo|Démo de paiement QR
+Demo only|Kun demo|Chỉ mô phỏng|Nur Demo|Démo uniquement
+This is a simulation. No money will be transferred.|Dette er en simulering. Der trækkes ingen penge.|Đây là mô phỏng. Không có tiền được chuyển.|Dies ist eine Simulation. Es wird kein Geld überwiesen.|Ceci est une simulation. Aucun argent ne sera transféré.
+Demo confirmed. No money was transferred.|Demobetaling bekræftet. Der er ikke overført penge.|Đã xác nhận mô phỏng. Không có tiền được chuyển.|Demo bestätigt. Es wurde kein Geld überwiesen.|Simulation confirmée. Aucun argent n’a été transféré.
+Order total|Ordretotal|Tổng tiền đơn hàng|Bestellsumme|Total de la commande
+Simulate payment|Simulér betaling|Mô phỏng thanh toán|Zahlung simulieren|Simuler le paiement
+Return to the cart|Tilbage til kurven|Quay lại giỏ hàng|Zurück zum Warenkorb|Retour au panier
+Card demo · No charge|Kortdemo · Intet træk|Thẻ mô phỏng · Không thu tiền|Kartendemo · Keine Abbuchung|Démo carte · Aucun débit
+QR demo · No charge|QR-demo · Intet træk|QR mô phỏng · Không thu tiền|QR-Demo · Keine Abbuchung|Démo QR · Aucun débit
+Opening payment…|Åbner betaling…|Đang mở thanh toán…|Zahlung wird geöffnet…|Ouverture du paiement…
+Sending order…|Sender ordre…|Đang gửi đơn…|Bestellung wird gesendet…|Envoi de la commande…
+We restored your previous order. Your latest changes were not sent.|Vi fandt din tidligere ordre. Dine seneste ændringer blev ikke sendt.|Chúng tôi đã khôi phục đơn trước đó. Các thay đổi mới nhất chưa được gửi.|Ihre frühere Bestellung wurde wiederhergestellt. Die letzten Änderungen wurden nicht übermittelt.|Votre commande précédente a été restaurée. Les dernières modifications n’ont pas été envoyées.
+Use the original payment details to finish the pending checkout.|Brug de oprindelige betalingsvalg for at afslutte den afventende bestilling.|Dùng lựa chọn thanh toán ban đầu để hoàn tất đơn đang chờ.|Verwenden Sie die ursprünglichen Zahlungsdaten, um die offene Bestellung abzuschließen.|Utilisez les informations de paiement initiales pour terminer la commande en attente.
+This demo payment was cancelled. Start a new checkout.|Demobetalingen blev afbrudt. Start en ny bestilling.|Thanh toán mô phỏng đã bị hủy. Hãy bắt đầu đặt món lại.|Die Demozahlung wurde abgebrochen. Beginnen Sie eine neue Bestellung.|Le paiement de démonstration a été annulé. Recommencez la commande.
+Close options|Luk tilpasning|Đóng tùy chọn|Optionen schließen|Fermer les options
+Menu & prices|Menu og priser|Thực đơn và giá|Speisekarte und Preise|Menu et prix
+Pickup & contact|Afhentning og kontakt|Nhận món và liên hệ|Abholung und Kontakt|Retrait et contact
+Help|Hjælp|Trợ giúp|Hilfe|Aide
+Checking ordering hours…|Tjekker bestillingstider…|Đang kiểm tra giờ nhận đơn…|Bestellzeiten werden geprüft…|Vérification des horaires de commande…
+Order pickup|Bestil til afhentning|Đặt món mang đi|Abholung bestellen|Commander à emporter
+Nordic pizza, Naples technique.|Nordisk pizza, napolitansk håndværk.|Pizza Bắc Âu, kỹ thuật Napoli.|Nordische Pizza, neapolitanisches Handwerk.|Pizza nordique, savoir-faire napolitain.
+View order|Se bestilling|Xem đơn hàng|Bestellung ansehen|Voir la commande
+Footer navigation|Navigation i sidefoden|Điều hướng cuối trang|Fußzeilennavigation|Navigation de pied de page
+When can I collect my order?|Hvornår kan jeg hente min bestilling?|Khi nào tôi có thể nhận món?|Wann kann ich meine Bestellung abholen?|Quand puis-je retirer ma commande ?
+Check the pickup estimate before checkout and the time on your confirmation.|Se den forventede afhentningstid før betaling og tidspunktet på din bekræftelse.|Xem giờ nhận món dự kiến trước khi thanh toán và giờ ghi trên xác nhận đơn hàng.|Prüfen Sie die Abholschätzung vor der Bestellung und die Zeit auf Ihrer Bestätigung.|Consultez l’heure estimée avant de commander, puis l’heure indiquée sur votre confirmation.
+How do I pay?|Hvordan betaler jeg?|Tôi thanh toán thế nào?|Wie bezahle ich?|Comment payer ?
+Ordering terms|Bestillingsvilkår|Điều khoản đặt món|Bestellbedingungen|Conditions de commande
+Orders are for pickup. For questions about changing or cancelling an order, contact the restaurant with your order number.|Bestillinger afhentes hos restauranten. Kontakt restauranten med dit ordrenummer, hvis du har spørgsmål om ændring eller annullering.|Đơn hàng được nhận tại nhà hàng. Nếu có thắc mắc về việc thay đổi hoặc huỷ đơn, hãy liên hệ nhà hàng và cung cấp mã đơn hàng.|Bestellungen sind zur Abholung. Wenden Sie sich bei Änderungen oder Stornierungen mit Ihrer Bestellnummer an das Restaurant.|Les commandes sont à emporter. Pour modifier ou annuler une commande, contactez le restaurant avec votre numéro de commande.
+Online ordering reopens {day} at {time} Vietnam time.|Onlinebestilling åbner igen {day} kl. {time} vietnamesisk tid.|Nhận đơn trực tuyến trở lại lúc {time} {day}, giờ Việt Nam.|Onlinebestellungen sind wieder ab {day}, {time} Uhr (Ortszeit Vietnam) möglich.|Les commandes en ligne reprennent {day} à {time}, heure du Vietnam.
+Signature pizza|Signaturpizza|Pizza đặc trưng|Pizza des Hauses|Pizza signature
+Seasonal dessert|Sæsondessert|Món tráng miệng theo mùa|Saisondessert|Dessert de saison
+Meal deal|Kombimenu|Combo|Menüangebot|Formule
+From the kitchen|Køkkenet anbefaler|Bếp gợi ý|Aus der Küche|Côté cuisine
+Pizza for Two|Pizza for to|Pizza cho hai người|Pizza für zwei|Pizza pour deux
+Family Pizza Box|Familieboks med pizza|Hộp pizza gia đình|Familien-Pizzabox|Formule pizza familiale
+Two regular pizzas and two drinks. Choose each pizza and drink.|To almindelige pizzaer og to drikkevarer. Vælg selv hver pizza og drikkevare.|Hai pizza cỡ thường và hai đồ uống. Chọn từng pizza và đồ uống.|Zwei normale Pizzen und zwei Getränke nach Wahl.|Deux pizzas classiques et deux boissons au choix.
+Three regular pizzas, rosemary focaccia and two drinks. Choose each pizza and drink.|Tre almindelige pizzaer, rosmarinfocaccia og to drikkevarer. Vælg selv hver pizza og drikkevare.|Ba pizza cỡ thường, bánh focaccia hương thảo và hai đồ uống. Chọn từng pizza và đồ uống.|Drei normale Pizzen, Rosmarin-Focaccia und zwei Getränke nach Wahl.|Trois pizzas classiques, une focaccia au romarin et deux boissons au choix.
+Serves 1|Til 1 person|Cho 1 người|Für 1 Person|Pour 1 personne
+Serves 2|Til 2 personer|Cho 2 người|Für 2 Personen|Pour 2 personnes
+Serves 3–4|Til 3–4 personer|Cho 3–4 người|Für 3–4 Personen|Pour 3 à 4 personnes
+First pizza|Første pizza|Pizza thứ nhất|Erste Pizza|Première pizza
+Second pizza|Anden pizza|Pizza thứ hai|Zweite Pizza|Deuxième pizza
+Third pizza|Tredje pizza|Pizza thứ ba|Dritte Pizza|Troisième pizza
+First drink|Første drikkevare|Đồ uống thứ nhất|Erstes Getränk|Première boisson
+Second drink|Anden drikkevare|Đồ uống thứ hai|Zweites Getränk|Deuxième boisson
+From {price}|Fra {price}|Từ {price}|Ab {price}|À partir de {price}
+Allergens vary by choice.|Allergener afhænger af dine valg.|Chất gây dị ứng thay đổi theo lựa chọn.|Die Allergene hängen von der gewählten Option ab.|Les allergènes varient selon les options.
+Listed allergens: {allergens}|Angivne allergener: {allergens}|Chất gây dị ứng được liệt kê: {allergens}|Aufgeführte Allergene: {allergens}|Allergènes indiqués : {allergens}
+Allergen details unverified.|Allergenoplysninger er ikke verificeret.|Thông tin về chất gây dị ứng chưa được xác minh.|Allergenangaben nicht geprüft.|Informations sur les allergènes non vérifiées.
+Allergen details are based on demo recipes. Confirm ingredients and cross-contact with the kitchen before ordering.|Allergenoplysningerne er baseret på demoopskrifter. Spørg køkkenet om ingredienser og krydskontakt, før du bestiller.|Thông tin về chất gây dị ứng dựa trên công thức mẫu. Hỏi bếp về thành phần và nguy cơ tiếp xúc chéo trước khi đặt món.|Die Angaben beruhen auf Demorezepten. Fragen Sie vor der Bestellung bei der Küche nach Zutaten und Kreuzkontakt.|Ces informations proviennent de recettes de démonstration. Consultez la cuisine au sujet des ingrédients et des contacts croisés avant de commander.
+View allergen guide|Se allergenoversigt|Xem danh sách chất gây dị ứng|Allergenübersicht ansehen|Voir le guide des allergènes
+Demo recipes. Confirm with the kitchen before ordering.|Demoopskrifter. Spørg køkkenet, før du bestiller.|Công thức mẫu. Vui lòng hỏi bếp trước khi đặt món.|Demorezepte. Fragen Sie vor der Bestellung beim Küchenteam nach.|Recettes de démonstration. Consultez la cuisine avant de commander.
+Wheat|Hvede|Lúa mì|Weizen|Blé
+Milk|Mælk|Sữa|Milch|Lait
+Eggs|Æg|Trứng|Eier|Œufs
+Pickup option|Afhentningsvalg|Cách chọn giờ nhận món|Abholoption|Option de retrait
+As soon as possible|Hurtigst muligt|Sớm nhất có thể|So bald wie möglich|Dès que possible
+Schedule pickup|Vælg afhentningstid|Hẹn giờ nhận món|Abholung planen|Planifier le retrait
+Pickup date|Afhentningsdato|Ngày nhận món|Abholdatum|Date de retrait
+Pickup time|Afhentningstid|Giờ nhận món|Abholzeit|Heure de retrait
+Pickup times are shown in Vietnam local time.|Afhentningstider vises i lokal tid i Vietnam.|Giờ nhận món được hiển thị theo giờ Việt Nam.|Abholzeiten werden in vietnamesischer Ortszeit angegeben.|Les heures de retrait sont indiquées en heure locale du Vietnam.
+Choose a time|Vælg klokkeslæt|Chọn giờ|Uhrzeit wählen|Choisir une heure
+Review order|Gennemgå ordre|Kiểm tra đơn hàng|Bestellung prüfen|Vérifier la commande
+Review your order|Gennemgå din ordre|Kiểm tra đơn hàng của bạn|Prüfen Sie Ihre Bestellung|Vérifiez votre commande
+Edit order|Redigér ordre|Chỉnh sửa đơn hàng|Bestellung bearbeiten|Modifier la commande
+This pickup time is no longer available. Choose another time.|Afhentningstiden er ikke længere ledig. Vælg et andet tidspunkt.|Giờ nhận món này không còn khả dụng. Vui lòng chọn giờ khác.|Diese Abholzeit ist nicht mehr verfügbar. Wählen Sie eine andere Zeit.|Ce créneau de retrait n’est plus disponible. Choisissez une autre heure.
+{time} Vietnam time|{time} vietnamesisk tid|{time} giờ Việt Nam|{time} Uhr (Ortszeit Vietnam)|{time}, heure du Vietnam
+Pickup details: {time} Vietnam time|Afhentning: {time} vietnamesisk tid|Nhận món: {time} giờ Việt Nam|Abholung: {time} Uhr (Ortszeit Vietnam)|Retrait : {time}, heure du Vietnam
+Kitchen closed now. You can schedule a pickup.|Køkkenet er lukket nu. Du kan vælge en senere afhentningstid.|Bếp đang đóng cửa. Bạn có thể hẹn giờ nhận món.|Die Küche ist derzeit geschlossen. Sie können eine Abholung planen.|La cuisine est actuellement fermée. Vous pouvez planifier un retrait.
+At checkout, choose the earliest pickup or select an available date and time. Your confirmation shows the pickup time in Vietnam local time.|Vælg hurtigst mulig afhentning eller en ledig dato og tid ved bestilling. Din bekræftelse viser afhentningstiden i lokal tid i Vietnam.|Khi đặt món, chọn giờ nhận sớm nhất hoặc chọn ngày và giờ còn trống. Xác nhận hiển thị giờ nhận món theo giờ Việt Nam.|Wählen Sie beim Bestellen die früheste Abholung oder einen verfügbaren Termin. Ihre Bestätigung zeigt die Ortszeit in Vietnam.|Choisissez le retrait au plus tôt ou un créneau disponible. La confirmation indique l’heure locale du Vietnam.
+How do I check my order status?|Hvordan følger jeg min ordre?|Làm sao để xem trạng thái đơn hàng?|Wie verfolge ich meine Bestellung?|Comment suivre ma commande ?
+Open the receipt link from your order confirmation and select Refresh order status.|Åbn kvitteringslinket fra din ordrebekræftelse, og vælg Opdatér ordrestatus.|Mở liên kết biên nhận từ xác nhận đơn hàng và chọn Cập nhật trạng thái.|Öffnen Sie den Beleglink in Ihrer Bestätigung und wählen Sie „Bestellstatus aktualisieren“.|Ouvrez le reçu depuis votre confirmation et sélectionnez « Actualiser le statut ».
+Can I change or cancel an order?|Kan jeg ændre eller annullere en ordre?|Tôi có thể sửa hoặc huỷ đơn không?|Kann ich meine Bestellung ändern oder stornieren?|Puis-je modifier ou annuler ma commande ?
+Before confirming, you can edit your order. After confirming, contact the restaurant with your order number.|Du kan ændre din ordre, inden du bekræfter. Kontakt restauranten med dit ordrenummer, hvis du allerede har bekræftet.|Bạn có thể chỉnh sửa trước khi xác nhận. Sau khi xác nhận, hãy liên hệ nhà hàng và cung cấp mã đơn.|Sie können Ihre Bestellung vor der Bestätigung bearbeiten. Danach wenden Sie sich mit Ihrer Bestellnummer an das Restaurant.|Vous pouvez modifier votre commande avant de la confirmer. Ensuite, contactez le restaurant avec votre numéro de commande.
+View receipt and track order|Se kvittering og følg ordren|Xem biên nhận và theo dõi đơn|Beleg anzeigen und Bestellung verfolgen|Voir le reçu et suivre la commande
+Order status|Ordrestatus|Trạng thái đơn|Bestellstatus|Statut de la commande
+Received|Modtaget|Đã tiếp nhận|Eingegangen|Reçue
+Ready for pickup|Klar til afhentning|Sẵn sàng nhận món|Bereit zur Abholung|Prête au retrait
+Order not found|Ordren blev ikke fundet|Không tìm thấy đơn|Bestellung nicht gefunden|Commande introuvable
+Save this link to check your order status later.|Gem linket, så du kan tjekke ordrestatus senere.|Lưu liên kết để kiểm tra trạng thái đơn sau.|Speichern Sie diesen Link, um den Bestellstatus später zu prüfen.|Enregistrez ce lien pour consulter le statut plus tard.
+Refresh order status|Opdatér ordrestatus|Cập nhật trạng thái|Bestellstatus aktualisieren|Actualiser le statut
+Hours and capacity|Åbningstider og kapacitet|Giờ mở cửa và công suất|Öffnungszeiten und Kapazität|Horaires et capacité
+Menu editor|Redigér menukort|Chỉnh sửa thực đơn|Speisekarte bearbeiten|Éditeur du menu
+Admin navigation|Adminnavigation|Điều hướng quản trị|Verwaltungsnavigation|Navigation d’administration
+Orders per 15 minutes|Ordrer pr. kvarter|Số đơn mỗi 15 phút|Bestellungen pro 15 Minuten|Commandes par tranche de 15 minutes
+Special opening hours|Særlige åbningstider|Giờ mở cửa đặc biệt|Sonderöffnungszeiten|Horaires exceptionnels
+Save regular hours and capacity|Gem normal åbningstid og kapacitet|Lưu giờ thông thường và công suất|Öffnungszeiten und Kapazität speichern|Enregistrer les horaires et la capacité
+Use a special date to override the weekly hours. Existing orders keep their pickup time.|Brug en særlig dato til at ændre ugens normale åbningstid. Eksisterende ordrer beholder afhentningstiden.|Dùng ngày đặc biệt để thay đổi giờ mở cửa theo tuần. Đơn hiện có giữ nguyên giờ nhận.|Mit einem Sonderdatum können Sie die Wochenzeiten überschreiben. Bestehende Bestellungen behalten ihre Abholzeit.|Choisissez une date exceptionnelle pour remplacer les horaires habituels. Les commandes en cours gardent leur heure de retrait.
+Closed all day|Lukket hele dagen|Đóng cửa cả ngày|Ganztägig geschlossen|Fermé toute la journée
+Save special date|Gem særlig dato|Lưu ngày đặc biệt|Sonderdatum speichern|Enregistrer ce jour
+Remove exception|Fjern særregel|Xóa ngoại lệ|Ausnahme entfernen|Supprimer l’exception
+No special dates set.|Ingen særlige datoer.|Chưa có ngày đặc biệt.|Keine Sondertermine eingestellt.|Aucune date exceptionnelle.
+Enter a pickup capacity between 1 and 60 orders per 15 minutes.|Indtast en kapacitet på 1 til 60 ordrer pr. kvarter.|Nhập công suất từ 1 đến 60 đơn mỗi 15 phút.|Geben Sie eine Kapazität zwischen 1 und 60 Bestellungen pro 15 Minuten ein.|Indiquez une capacité de 1 à 60 commandes par tranche de 15 minutes.
+Choose a valid calendar date.|Vælg en gyldig dato.|Chọn ngày hợp lệ.|Wählen Sie ein gültiges Datum.|Choisissez une date valide.
+Set a valid opening time and a later closing time for the special date.|Vælg en gyldig åbningstid og en senere lukketid for datoen.|Chọn giờ mở cửa hợp lệ và giờ đóng cửa muộn hơn cho ngày đặc biệt.|Geben Sie für das Sonderdatum eine gültige Öffnungszeit und eine spätere Schließzeit an.|Pour la date exceptionnelle, indiquez une heure d’ouverture valide et une heure de fermeture ultérieure.
+Changes saved.|Ændringer gemt.|Đã lưu thay đổi.|Änderungen gespeichert.|Modifications enregistrées.
+Show orders|Vis ordrer|Hiển thị đơn|Bestellungen anzeigen|Afficher les commandes
+Search orders|Søg efter ordrer|Tìm đơn hàng|Bestellungen suchen|Rechercher des commandes
+Active orders|Aktive ordrer|Đơn đang xử lý|Aktive Bestellungen|Commandes en cours
+All orders|Alle ordrer|Tất cả đơn|Alle Bestellungen|Toutes les commandes
+Matching orders: {count}|Matchende ordrer: {count}|Số đơn phù hợp: {count}|Passende Bestellungen: {count}|Commandes correspondantes : {count}
+No orders match.|Ingen ordrer matcher.|Không có đơn phù hợp.|Keine passenden Bestellungen.|Aucune commande correspondante.
+Today's pickup slots are full. Choose a later date.|Dagens tider er fuldt booket. Vælg en senere dato.|Hôm nay đã hết giờ nhận món. Hãy chọn ngày khác.|Alle Abholtermine für heute sind belegt. Wählen Sie ein späteres Datum.|Les créneaux de retrait sont complets aujourd’hui. Choisissez une autre date.
+A menu price changed. Review your updated total.|En menupris blev ændret. Gennemgå din nye total.|Giá món ăn đã thay đổi. Vui lòng kiểm tra tổng tiền mới.|Ein Preis hat sich geändert. Prüfen Sie die aktualisierte Summe.|Un prix a changé. Vérifiez votre total mis à jour.
+This payment is no longer active. Start a new checkout.|Betalingen er udløbet. Start en ny bestilling.|Thanh toán không còn hiệu lực. Hãy bắt đầu lại.|Diese Zahlung ist nicht mehr aktiv. Beginnen Sie eine neue Bestellung.|Ce paiement n’est plus actif. Recommencez la commande.
+Upload a JPEG, PNG or WebP image up to 2 MB.|Upload JPEG, PNG eller WebP på højst 2 MB.|Tải ảnh JPEG, PNG hoặc WebP tối đa 2 MB.|Laden Sie ein JPEG-, PNG- oder WebP-Bild bis 2 MB hoch.|Importez une image JPEG, PNG ou WebP de 2 Mo maximum.
+Could not read the image. Choose the file again.|Billedet kunne ikke læses. Vælg filen igen.|Không đọc được ảnh. Hãy chọn lại tệp.|Das Bild konnte nicht gelesen werden. Wählen Sie die Datei erneut.|Impossible de lire l’image. Sélectionnez de nouveau le fichier.
+Book a table|Book et bord|Đặt bàn|Tisch reservieren|Réserver une table
+Table bookings|Bordbookinger|Đơn đặt bàn|Tischreservierungen|Réservations
+Booking details|Bookingoplysninger|Chi tiết đặt bàn|Reservierungsdetails|Détails de la réservation
+Booking confirmed|Bookingen er bekræftet|Đã xác nhận đặt bàn|Reservierung bestätigt|Réservation confirmée
+Booking not found|Bookingen blev ikke fundet|Không tìm thấy đơn đặt bàn|Reservierung nicht gefunden|Réservation introuvable
+Booking reference|Bookingnummer|Mã đặt bàn|Reservierungsnummer|Numéro de réservation
+Booking status|Bookingstatus|Trạng thái đặt bàn|Reservierungsstatus|Statut de la réservation
+Refresh booking status|Opdatér bookingstatus|Cập nhật trạng thái đặt bàn|Reservierungsstatus aktualisieren|Actualiser la réservation
+Save this link to check your booking status later.|Gem linket, så du kan tjekke bookingstatus senere.|Lưu liên kết này để kiểm tra trạng thái đặt bàn sau.|Speichern Sie diesen Link, um den Reservierungsstatus später zu prüfen.|Enregistrez ce lien pour consulter votre réservation plus tard.
+Guests|Gæster|Số khách|Gäste|Personnes
+Table time|Bordtid|Giờ đặt bàn|Uhrzeit|Heure de réservation
+See available times|Se ledige tider|Xem giờ còn trống|Verfügbare Zeiten ansehen|Voir les créneaux
+Confirm booking|Bekræft bordbooking|Xác nhận đặt bàn|Reservierung bestätigen|Confirmer la réservation
+Choose a date and party size, then book an available table time.|Vælg dato og antal gæster, og book derefter en ledig bordtid.|Chọn ngày và số khách, sau đó đặt giờ còn trống.|Wählen Sie ein Datum, die Gästezahl und eine verfügbare Uhrzeit.|Choisissez une date, le nombre de personnes et un créneau disponible.
+Vietnam local time · 90-minute table booking|Lokal tid i Vietnam · Bordet er booket i 90 minutter|Giờ Việt Nam · Giữ bàn trong 90 phút|Ortszeit Vietnam · Tischreservierung für 90 Minuten|Heure du Vietnam · Table réservée pour 90 minutes
+Online table bookings are paused.|Online bordbooking er sat på pause.|Tạm dừng đặt bàn trực tuyến.|Online-Tischreservierungen sind pausiert.|Les réservations en ligne sont suspendues.
+No tables are available for this date and party size. Try another date.|Der er ingen ledige borde til denne dato og gruppestørrelse. Prøv en anden dato.|Không có bàn trống cho ngày và số khách này. Hãy chọn ngày khác.|Für dieses Datum und diese Gruppengröße gibt es keinen freien Tisch. Wählen Sie ein anderes Datum.|Aucune table disponible pour cette date et cette taille de groupe. Choisissez une autre date.
+Please start a new booking.|Start en ny booking.|Vui lòng bắt đầu đặt bàn lại.|Beginnen Sie eine neue Reservierung.|Commencez une nouvelle réservation.
+Choose a valid date and party size.|Vælg en gyldig dato og et gyldigt antal gæster.|Chọn ngày và số khách hợp lệ.|Wählen Sie ein gültiges Datum und eine gültige Gästezahl.|Choisissez une date et un nombre de personnes valides.
+Enter your name and a valid phone number.|Indtast dit navn og et gyldigt telefonnummer.|Nhập tên và số điện thoại hợp lệ.|Geben Sie Ihren Namen und eine gültige Telefonnummer ein.|Saisissez votre nom et un numéro de téléphone valide.
+This table time is no longer available. Choose another time.|Denne bordtid er ikke længere ledig. Vælg en anden tid.|Giờ đặt bàn này không còn trống. Hãy chọn giờ khác.|Dieser Tischtermin ist nicht mehr verfügbar. Wählen Sie eine andere Uhrzeit.|Ce créneau n’est plus disponible. Choisissez une autre heure.
+How do I book a table?|Hvordan booker jeg et bord?|Tôi đặt bàn thế nào?|Wie reserviere ich einen Tisch?|Comment réserver une table ?
+Choose a date, number of guests and an available time. Save the confirmation link to see your booking status.|Vælg dato, antal gæster og en ledig tid. Gem bekræftelseslinket for at se bookingstatus.|Chọn ngày, số khách và giờ còn trống. Lưu liên kết xác nhận để xem trạng thái đặt bàn.|Wählen Sie ein Datum, die Gästezahl und einen verfügbaren Termin. Speichern Sie den Bestätigungslink, um den Status zu prüfen.|Choisissez une date, le nombre de personnes et un créneau. Enregistrez le lien de confirmation pour suivre votre réservation.
+Confirmed|Bekræftet|Đã xác nhận|Bestätigt|Confirmée
+Seated|Ankommet|Đã đến|Am Tisch|Installée
+Completed|Afsluttet|Hoàn tất|Abgeschlossen|Terminée
+No show|Udeblevet|Không đến|Nicht erschienen|Absence
+Mark seated|Markér ankommet|Đánh dấu đã đến|Als platziert markieren|Marquer comme installée
+Cancel booking|Annullér booking|Huỷ đặt bàn|Reservierung stornieren|Annuler la réservation
+Mark no show|Markér udeblevet|Đánh dấu không đến|Als nicht erschienen markieren|Marquer comme absente
+Complete booking|Afslut booking|Hoàn tất đặt bàn|Reservierung abschließen|Terminer la réservation
+Active bookings|Aktive bookinger|Đơn đặt bàn đang hoạt động|Aktive Reservierungen|Réservations en cours
+All bookings|Alle bookinger|Tất cả đơn đặt bàn|Alle Reservierungen|Toutes les réservations
+No bookings match.|Ingen bookinger matcher.|Không có đơn đặt bàn phù hợp.|Keine passenden Reservierungen.|Aucune réservation correspondante.
+Admin overview|Adminoversigt|Tổng quan quản trị|Verwaltungsübersicht|Tableau d’administration
+Apply filters|Anvend filtre|Áp dụng bộ lọc|Filter anwenden|Appliquer les filtres
+Booking settings|Bookingindstillinger|Cài đặt đặt bàn|Reservierungseinstellungen|Paramètres de réservation
+Table times follow regular and special opening hours. Each reservation lasts 90 minutes.|Bordtider følger normale og særlige åbningstider. Hver booking varer 90 minutter.|Giờ đặt bàn theo giờ mở cửa thông thường và đặc biệt. Mỗi lượt giữ bàn kéo dài 90 phút.|Reservierungen richten sich nach den normalen und besonderen Öffnungszeiten. Jede Reservierung dauert 90 Minuten.|Les créneaux suivent les horaires habituels et exceptionnels. Chaque réservation dure 90 minutes.
+Accept online table bookings|Modtag online bordbookinger|Nhận đặt bàn trực tuyến|Online-Tischreservierungen annehmen|Accepter les réservations en ligne
+Dining seats|Siddepladser|Số chỗ ngồi|Sitzplätze|Places assises
+Maximum party size|Maks. antal gæster pr. booking|Số khách tối đa mỗi lượt|Maximale Gruppengröße|Taille maximale du groupe
+Save booking settings|Gem bookingindstillinger|Lưu cài đặt đặt bàn|Reservierungseinstellungen speichern|Enregistrer les paramètres de réservation
+Enter 1–300 seats and a maximum party size no greater than 20 or the seat capacity.|Indtast 1–300 pladser og en maksimal gruppestørrelse på højst 20 eller antallet af pladser.|Nhập 1–300 chỗ ngồi và số khách mỗi lượt tối đa 20, không vượt số chỗ.|Geben Sie 1 bis 300 Sitzplätze ein. Die maximale Gruppengröße darf weder 20 noch die Sitzplatzanzahl überschreiten.|Indiquez de 1 à 300 places. La taille maximale du groupe ne peut dépasser ni 20 ni le nombre de places.
+The booking status has changed. Reload the page.|Bookingstatus er ændret. Genindlæs siden.|Trạng thái đặt bàn đã thay đổi. Hãy tải lại trang.|Der Reservierungsstatus hat sich geändert. Laden Sie die Seite neu.|Le statut de la réservation a changé. Rechargez la page.
+Visit & contact|Find os og kontakt|Địa chỉ và liên hệ|Besuch und Kontakt|Accès et contact
+Contact and location|Kontakt og beliggenhed|Liên hệ và địa chỉ|Kontakt und Anfahrt|Contact et accès
+Get directions|Få rutevejledning|Chỉ đường|Route planen|Itinéraire
+Call|Ring|Gọi|Anrufen|Appeler
+Parking|Parkering|Chỗ đỗ xe|Parken|Stationnement
+Public transport|Offentlig transport|Phương tiện công cộng|Öffentliche Verkehrsmittel|Transports en commun
+Restaurant address|Restaurantens adresse|Địa chỉ nhà hàng|Restaurantadresse|Adresse du restaurant
+Map link|Kortlink|Liên kết bản đồ|Kartenlink|Lien vers la carte
+Phone number|Telefonnummer|Số điện thoại|Telefonnummer|Numéro de téléphone
+Parking in Danish|Parkering på dansk|Chỗ đỗ xe bằng tiếng Đan Mạch|Parkhinweis auf Dänisch|Stationnement en danois
+Public transport in Danish|Offentlig transport på dansk|Phương tiện công cộng bằng tiếng Đan Mạch|Nahverkehr auf Dänisch|Transports en danois
+Parking in Vietnamese|Parkering på vietnamesisk|Chỗ đỗ xe bằng tiếng Việt|Parkhinweis auf Vietnamesisch|Stationnement en vietnamien
+Public transport in Vietnamese|Offentlig transport på vietnamesisk|Phương tiện công cộng bằng tiếng Việt|Nahverkehr auf Vietnamesisch|Transports en vietnamien
+Add the details guests need to find the restaurant. Empty fields are hidden from guests.|Tilføj de oplysninger, gæsterne skal bruge for at finde restauranten. Tomme felter vises ikke for gæster.|Thêm thông tin để khách tìm được nhà hàng. Các trường trống sẽ được ẩn.|Ergänzen Sie die Angaben zur Anfahrt. Leere Felder werden Gästen nicht angezeigt.|Ajoutez les informations d’accès au restaurant. Les champs vides restent masqués.
+Save contact details|Gem kontaktoplysninger|Lưu thông tin liên hệ|Kontaktdaten speichern|Enregistrer les coordonnées
+One of the contact fields is too long.|Et af kontaktfelterne er for langt.|Một trường thông tin liên hệ vượt giới hạn.|Eines der Kontaktfelder ist zu lang.|L’un des champs de contact est trop long.
+Enter a valid restaurant phone number.|Indtast et gyldigt telefonnummer til restauranten.|Nhập số điện thoại nhà hàng hợp lệ.|Geben Sie eine gültige Telefonnummer für das Restaurant ein.|Saisissez un numéro de téléphone valide pour le restaurant.
+Enter a complete map link starting with https:// or http://.|Indtast et fuldt kortlink, der starter med https:// eller http://.|Nhập liên kết bản đồ đầy đủ bắt đầu bằng https:// hoặc http://.|Geben Sie einen vollständigen Kartenlink mit https:// oder http:// ein.|Saisissez un lien cartographique complet commençant par https:// ou http://.
+Allergen approvals|Allergengodkendelser|Duyệt thông tin dị ứng|Allergenfreigaben|Validation des allergènes
+Kitchen approved|Godkendt af køkkenet|Bếp đã duyệt|Von der Küche geprüft|Vérifié par la cuisine
+Awaiting kitchen approval|Afventer køkkenets godkendelse|Đang chờ bếp duyệt|Prüfung durch die Küche ausstehend|Validation de la cuisine en attente
+Some choices await approval|Nogle tilvalg afventer godkendelse|Một số lựa chọn đang chờ duyệt|Einige Optionen sind noch nicht geprüft|Certaines options sont en attente de validation
+Approved allergen list: {allergens}|Godkendt allergenliste: {allergens}|Danh sách chất gây dị ứng đã duyệt: {allergens}|Geprüfte Allergenliste: {allergens}|Liste validée des allergènes : {allergens}
+No allergens listed by the kitchen.|Køkkenet har ikke angivet allergener.|Bếp không liệt kê chất gây dị ứng nào.|Die Küche hat keine Allergene aufgeführt.|La cuisine n’a indiqué aucun allergène.
+Allergens depend on your choices. Review them before adding.|Allergener afhænger af dine valg. Se oplysningerne, før du tilføjer retten.|Chất gây dị ứng tùy vào lựa chọn. Hãy kiểm tra trước khi thêm món.|Die Allergene hängen von Ihrer Auswahl ab. Prüfen Sie sie vor dem Hinzufügen.|Les allergènes dépendent des options choisies. Vérifiez-les avant l’ajout.
+Ask the kitchen about ingredient changes and cross-contact before ordering.|Spørg køkkenet om ændringer i ingredienser og krydskontakt, før du bestiller.|Hỏi bếp về thay đổi thành phần và tiếp xúc chéo trước khi đặt món.|Fragen Sie die Küche vor der Bestellung zu Änderungen und möglichen Kreuzkontakten.|Avant de commander, consultez la cuisine au sujet des modifications et des contacts croisés.
+Allergen information is marked as approved once the kitchen checks it. Ask the kitchen about ingredient changes and cross-contact before ordering.|Allergenoplysninger markeres som godkendte, når køkkenet har tjekket dem. Spørg køkkenet om ændringer i ingredienser og krydskontakt, før du bestiller.|Thông tin dị ứng được đánh dấu đã duyệt sau khi bếp kiểm tra. Hỏi bếp về thay đổi thành phần và tiếp xúc chéo trước khi đặt món.|Allergenangaben werden nach Prüfung durch die Küche freigegeben. Fragen Sie vor der Bestellung nach Änderungen und Kreuzkontakten.|Les informations sont validées après vérification par la cuisine. Avant de commander, renseignez-vous sur les modifications et les contacts croisés.
+Only kitchen-approved information appears as verified on the menu.|Menukortet viser kun allergenoplysninger som godkendte, når køkkenet har godkendt dem.|Chỉ thông tin đã được bếp duyệt mới hiện là đã xác minh trên thực đơn.|Nur von der Küche geprüfte Angaben werden als bestätigt angezeigt.|Seules les informations vérifiées par la cuisine sont signalées comme validées.
+Recipe changes require a new allergen review.|Ændringer i opskriften kræver en ny allergengennemgang.|Thay đổi công thức cần kiểm tra dị ứng lại.|Rezeptänderungen erfordern eine neue Allergenprüfung.|Toute modification de recette nécessite une nouvelle vérification des allergènes.
+Changes appear on the customer menu after reload. Recipe changes require a new allergen review.|Ændringer vises på menukortet efter genindlæsning. Ændringer i opskriften kræver en ny allergengennemgang.|Thay đổi sẽ xuất hiện sau khi tải lại thực đơn. Thay đổi công thức cần kiểm tra dị ứng lại.|Änderungen erscheinen nach dem Neuladen der Speisekarte. Rezeptänderungen erfordern eine neue Allergenprüfung.|Les modifications apparaissent après rechargement du menu. Toute modification de recette nécessite une nouvelle vérification des allergènes.
+Dish or meal deal|Ret eller kombimenu|Món ăn hoặc combo|Gericht oder Menü|Plat ou formule
+Open allergen review|Åbn allergengennemgang|Mở kiểm tra dị ứng|Allergenprüfung öffnen|Ouvrir la fiche allergènes
+Base recipe|Grundopskrift|Công thức cơ bản|Grundrezept|Recette de base
+Included components|Inkluderede dele|Món đi kèm|Enthaltene Bestandteile|Éléments inclus
+Leave the list empty only if the kitchen has checked the recipe and has no allergens to list.|Lad kun listen være tom, hvis køkkenet har tjekket opskriften og ikke har allergener at angive.|Chỉ để trống danh sách nếu bếp đã kiểm tra công thức và không có chất gây dị ứng cần liệt kê.|Lassen Sie die Liste nur leer, wenn die Küche das Rezept geprüft und keine Allergene festgestellt hat.|Ne laissez la liste vide que si la cuisine a vérifié la recette et n’a identifié aucun allergène à indiquer.
+The kitchen has checked the ingredients and allergen information.|Køkkenet har tjekket ingredienserne og allergenoplysningerne.|Bếp đã kiểm tra thành phần và thông tin dị ứng.|Die Küche hat Zutaten und Allergeninformationen geprüft.|La cuisine a vérifié les ingrédients et les informations sur les allergènes.
+Approve allergens|Godkend allergener|Duyệt chất gây dị ứng|Allergene freigeben|Valider les allergènes
+Save as draft|Gem som kladde|Lưu bản nháp|Als Entwurf speichern|Enregistrer comme brouillon
+Confirm that the kitchen has checked this entry first.|Bekræft først, at køkkenet har tjekket oplysningerne.|Trước tiên hãy xác nhận bếp đã kiểm tra mục này.|Bestätigen Sie zuerst, dass die Küche diesen Eintrag geprüft hat.|Confirmez d’abord que la cuisine a vérifié cette entrée.
+Choose whether to save a draft or approve the entry.|Vælg, om du vil gemme en kladde eller godkende oplysningerne.|Chọn lưu bản nháp hoặc duyệt mục này.|Speichern Sie den Eintrag als Entwurf oder geben Sie ihn frei.|Enregistrez l’entrée comme brouillon ou validez-la.
+The allergen information changed. Review the current entry again.|Allergenoplysningerne er ændret. Gennemgå det aktuelle indhold igen.|Thông tin dị ứng đã thay đổi. Hãy kiểm tra lại mục hiện tại.|Die Allergeninformationen wurden geändert. Prüfen Sie den aktuellen Eintrag erneut.|Les informations ont changé. Vérifiez de nouveau l’entrée actuelle.
+Photos, reviews and social links|Billeder, anmeldelser og sociale links|Ảnh, đánh giá và liên kết mạng xã hội|Fotos, Bewertungen und soziale Links|Photos, avis et réseaux sociaux
+Content navigation|Navigation til indhold|Điều hướng nội dung|Inhaltsnavigation|Navigation du contenu
+Restaurant photos|Billeder fra restauranten|Ảnh nhà hàng|Restaurantfotos|Photos du restaurant
+Guest reviews|Gæsteanmeldelser|Đánh giá của khách|Gästebewertungen|Avis des clients
+Social links|Sociale links|Liên kết mạng xã hội|Soziale Netzwerke|Réseaux sociaux
+View original review|Se den originale anmeldelse|Xem đánh giá gốc|Originalbewertung ansehen|Voir l’avis original
+Show on the website|Vis på hjemmesiden|Hiển thị trên trang web|Auf der Website anzeigen|Afficher sur le site
+Photo description for screen readers|Billedbeskrivelse til skærmlæsere|Mô tả ảnh cho trình đọc màn hình|Bildbeschreibung für Screenreader|Description de l’image pour les lecteurs d’écran
+Caption|Billedtekst|Chú thích|Bildunterschrift|Légende
+Restaurant photo|Restaurantbillede|Ảnh nhà hàng|Restaurantfoto|Photo du restaurant
+JPEG, PNG or WebP. Large photos are resized when uploaded.|JPEG, PNG eller WebP. Store billeder skaleres ved upload.|JPEG, PNG hoặc WebP. Ảnh lớn được thu nhỏ khi tải lên.|JPEG, PNG oder WebP. Große Fotos werden beim Hochladen verkleinert.|JPEG, PNG ou WebP. Les grandes images sont redimensionnées à l’importation.
+Save photo|Gem billede|Lưu ảnh|Foto speichern|Enregistrer la photo
+Public reviewer name|Anmelderens offentlige navn|Tên công khai của người đánh giá|Öffentlicher Name des Rezensenten|Nom public de l’auteur
+Review text|Anmeldelsestekst|Nội dung đánh giá|Bewertungstext|Texte de l’avis
+Original review link|Link til den originale anmeldelse|Liên kết đánh giá gốc|Link zur Originalbewertung|Lien vers l’avis original
+Rating (optional)|Bedømmelse (valgfri)|Điểm đánh giá (không bắt buộc)|Bewertung (optional)|Note (facultatif)
+No rating shown|Vis ingen bedømmelse|Không hiển thị điểm|Keine Bewertung angezeigt|Aucune note affichée
+I confirm this is a genuine review and we can share it.|Jeg bekræfter, at anmeldelsen er ægte, og at vi må dele den.|Tôi xác nhận đây là đánh giá thật và nhà hàng được phép chia sẻ.|Ich bestätige, dass die Bewertung echt ist und wir sie veröffentlichen dürfen.|Je confirme que l’avis est authentique et que nous pouvons le publier.
+Save review|Gem anmeldelse|Lưu đánh giá|Bewertung speichern|Enregistrer l’avis
+Add photo|Tilføj billede|Thêm ảnh|Foto hinzufügen|Ajouter une photo
+Add review|Tilføj anmeldelse|Thêm đánh giá|Bewertung hinzufügen|Ajouter un avis
+Use your own photos of the restaurant and its food. Dish images can also be edited in the menu editor.|Brug egne billeder af restauranten og maden. Billeder af retter kan også ændres i menuredigeringen.|Dùng ảnh của nhà hàng và món ăn của mình. Có thể sửa ảnh món ăn trong trình chỉnh sửa thực đơn.|Verwenden Sie eigene Fotos des Restaurants und der Speisen. Gerichtebilder lassen sich auch in der Speisekarte bearbeiten.|Utilisez vos propres photos du restaurant et des plats. Les images des plats peuvent aussi être modifiées dans l’éditeur du menu.
+Share the original guest wording and link directly to the review.|Del gæstens originale tekst, og link direkte til anmeldelsen.|Chia sẻ nguyên văn của khách và liên kết trực tiếp đến đánh giá.|Übernehmen Sie den Originaltext und verlinken Sie die Bewertung direkt.|Publiez les mots du client et ajoutez un lien direct vers l’avis.
+Add the restaurant's official pages. Empty links stay hidden.|Tilføj restaurantens officielle sider. Tomme links vises ikke.|Thêm trang chính thức của nhà hàng. Liên kết trống sẽ được ẩn.|Fügen Sie die offiziellen Seiten des Restaurants hinzu. Leere Links bleiben ausgeblendet.|Ajoutez les pages officielles du restaurant. Les liens vides restent masqués.
+Save social links|Gem sociale links|Lưu liên kết mạng xã hội|Links zu sozialen Netzwerken speichern|Enregistrer les liens sociaux
+Enter a complete HTTPS link.|Indtast et fuldt HTTPS-link.|Nhập liên kết HTTPS đầy đủ.|Geben Sie einen vollständigen HTTPS-Link ein.|Saisissez un lien HTTPS complet.
+Fill in the required fields and keep the text within the field limits.|Udfyld de krævede felter, og hold teksten inden for tegngrænsen.|Điền các trường bắt buộc và giữ nội dung trong giới hạn ký tự.|Füllen Sie die Pflichtfelder aus und beachten Sie die Zeichenlimits.|Remplissez les champs obligatoires en respectant leurs limites.
+Photo not found.|Billedet blev ikke fundet.|Không tìm thấy ảnh.|Foto nicht gefunden.|Photo introuvable.
+Choose a restaurant photo to upload.|Vælg et restaurantbillede til upload.|Chọn ảnh nhà hàng để tải lên.|Wählen Sie ein Restaurantfoto zum Hochladen.|Choisissez une photo du restaurant à importer.
+Review not found.|Anmeldelsen blev ikke fundet.|Không tìm thấy đánh giá.|Bewertung nicht gefunden.|Avis introuvable.
+Choose a rating from one to five or leave it blank.|Vælg en bedømmelse fra ét til fem, eller lad feltet stå tomt.|Chọn điểm từ một đến năm hoặc để trống.|Wählen Sie eine Bewertung von eins bis fünf oder lassen Sie das Feld leer.|Choisissez une note de un à cinq ou laissez le champ vide.
+Confirm that the review is genuine and that you can share it.|Bekræft, at anmeldelsen er ægte, og at den må deles.|Xác nhận đánh giá là thật và được phép chia sẻ.|Bestätigen Sie, dass die Bewertung echt ist und geteilt werden darf.|Confirmez que l’avis est authentique et que vous pouvez le publier.
+Choose a JPEG, PNG or WebP photo up to 10 MB.|Vælg et JPEG-, PNG- eller WebP-billede på højst 10 MB.|Chọn ảnh JPEG, PNG hoặc WebP tối đa 10 MB.|Wählen Sie ein JPEG-, PNG- oder WebP-Foto bis 10 MB.|Choisissez une photo JPEG, PNG ou WebP de 10 Mo maximum.
+Published|Offentliggjort|Đã đăng|Veröffentlicht|Publié
+Hidden|Skjult|Đã ẩn|Ausgeblendet|Masqué
+Gift cards|Gavekort|Thẻ quà tặng|Geschenkgutscheine|Cartes cadeaux
+Buy a gift card|Køb et gavekort|Mua thẻ quà tặng|Geschenkgutschein kaufen|Acheter une carte cadeau
+Buy another gift card|Køb endnu et gavekort|Mua thêm thẻ quà tặng|Weiteren Geschenkgutschein kaufen|Acheter une autre carte cadeau
+Gift card amount|Gavekortbeløb|Mệnh giá thẻ|Gutscheinbetrag|Montant de la carte cadeau
+Simulate gift card purchase|Simulér gavekortkøb|Mô phỏng mua thẻ|Gutscheinkauf simulieren|Simuler l’achat de la carte cadeau
+This purchase is simulated. No money is charged.|Købet er simuleret. Der trækkes ingen penge.|Đây là giao dịch mô phỏng. Không thu tiền.|Dies ist ein simulierter Kauf. Es wird nichts abgebucht.|Cet achat est simulé. Aucun montant ne sera débité.
+The gift card code will appear on the confirmation page. Write it down or save the confirmation link.|Gavekortkoden vises på bekræftelsen. Skriv den ned, eller gem linket.|Mã thẻ sẽ hiện trên trang xác nhận. Hãy ghi lại hoặc lưu liên kết xác nhận.|Der Gutscheincode erscheint auf der Bestätigungsseite. Schreiben Sie ihn auf oder speichern Sie den Link.|Le code apparaît sur la page de confirmation. Notez-le ou enregistrez le lien.
+Gift card ready|Gavekortet er klar|Thẻ quà tặng đã sẵn sàng|Geschenkgutschein bereit|Votre carte cadeau est prête
+Gift card code|Gavekortkode|Mã thẻ quà tặng|Gutscheincode|Code de la carte cadeau
+Write down this code.|Skriv koden ned.|Hãy ghi lại mã này.|Schreiben Sie diesen Code auf.|Notez ce code.
+Keep the code private or share it only with the recipient.|Hold koden privat, eller del den kun med modtageren.|Giữ mã riêng tư hoặc chỉ chia sẻ với người nhận.|Halten Sie den Code geheim oder teilen Sie ihn nur mit dem Empfänger.|Gardez le code confidentiel ou partagez-le uniquement avec le destinataire.
+Original value|Oprindelig værdi|Giá trị ban đầu|Ursprünglicher Wert|Valeur initiale
+Remaining gift balance|Restsaldo på gavekortet|Số dư thẻ quà tặng|Restguthaben|Solde restant
+Use the code at checkout or show it to staff. Save this link to check the balance later.|Brug koden ved betaling, eller vis den til personalet. Gem linket for at tjekke saldoen senere.|Dùng mã khi thanh toán hoặc đưa cho nhân viên. Lưu liên kết để xem số dư sau.|Verwenden Sie den Code an der Kasse oder zeigen Sie ihn dem Personal. Speichern Sie diesen Link für eine spätere Guthabenabfrage.|Utilisez le code lors de la commande ou présentez-le au personnel. Enregistrez ce lien pour consulter le solde.
+Demo gift cards and balance history|Demogavekort og saldohistorik|Thẻ mô phỏng và lịch sử số dư|Demo-Gutscheine und Guthabenverlauf|Cartes cadeaux de démonstration et historique des soldes
+Redeem a gift card|Indløs gavekort|Dùng thẻ quà tặng|Geschenkgutschein einlösen|Utiliser une carte cadeau
+Amount in VND|Beløb i VND|Số tiền bằng VND|Betrag in VND|Montant en VND
+Record redemption|Registrér indløsning|Ghi nhận sử dụng|Einlösung erfassen|Enregistrer l’utilisation
+Find a gift card|Find et gavekort|Tìm thẻ quà tặng|Geschenkgutschein suchen|Rechercher une carte cadeau
+Check balance|Tjek saldo|Kiểm tra số dư|Guthaben prüfen|Vérifier le solde
+Recent gift cards|Seneste gavekort|Thẻ gần đây|Aktuelle Geschenkgutscheine|Cartes cadeaux récentes
+No gift cards yet.|Der er endnu ingen gavekort.|Chưa có thẻ quà tặng.|Noch keine Geschenkgutscheine.|Aucune carte cadeau pour le moment.
+Gift card history|Gavekorthistorik|Lịch sử thẻ|Gutscheinverlauf|Historique de la carte cadeau
+Gift card redemption recorded.|Gavekortindløsningen er registreret.|Đã ghi nhận sử dụng thẻ.|Einlösung gespeichert.|Utilisation de la carte cadeau enregistrée.
+Purchased|Købt|Đã mua|Gekauft|Achetée
+Redeemed in admin|Indløst i admin|Đã dùng qua quản trị|In der Verwaltung eingelöst|Utilisée en administration
+Used on an order|Brugt på en ordre|Đã dùng cho đơn hàng|Für eine Bestellung eingelöst|Utilisée pour une commande
+Returned after cancellation|Tilbageført efter annullering|Đã hoàn sau khi huỷ|Nach Stornierung erstattet|Restitué après annulation
+Amount|Beløb|Số tiền|Betrag|Montant
+Balance before|Saldo før|Số dư trước|Guthaben vorher|Solde avant
+Balance after|Saldo efter|Số dư sau|Guthaben nachher|Solde après
+Use a gift card|Brug et gavekort|Dùng thẻ quà tặng|Geschenkgutschein verwenden|Utiliser une carte cadeau
+Any amount left to pay is due by cash or card at pickup.|Et eventuelt restbeløb betales kontant eller med kort ved afhentning.|Phần còn lại thanh toán bằng tiền mặt hoặc thẻ khi nhận món.|Restbeträge zahlen Sie bar oder per Karte bei Abholung.|Le reste est à payer par carte ou en espèces au retrait.
+Gift card applied|Indløst fra gavekort|Đã trừ từ thẻ|Geschenkgutschein angewendet|Carte cadeau appliquée
+Amount due at pickup|Til betaling ved afhentning|Số tiền phải trả khi nhận món|Bei Abholung fälliger Betrag|Montant dû au retrait
+Paid with gift card|Betalt med gavekort|Đã trả bằng thẻ quà tặng|Mit Geschenkgutschein bezahlt|Payé par carte cadeau
+Gift credit returned|Gavekortbeløbet er tilbageført|Đã hoàn tiền về thẻ|Guthaben erstattet|Crédit restitué
+Choose a valid gift card amount.|Vælg et gyldigt gavekortbeløb.|Chọn mệnh giá thẻ hợp lệ.|Wählen Sie einen gültigen Gutscheinbetrag.|Choisissez un montant valide pour la carte cadeau.
+Gift card not found.|Gavekortet blev ikke fundet.|Không tìm thấy thẻ quà tặng.|Geschenkgutschein nicht gefunden.|Carte cadeau introuvable.
+There is no gift credit available for this order.|Der er intet gavekortbeløb til rådighed for ordren.|Không còn số dư thẻ để dùng cho đơn này.|Für diese Bestellung ist kein Gutscheinguthaben verfügbar.|Aucun crédit de carte cadeau disponible pour cette commande.
+The amount exceeds the remaining gift card balance.|Beløbet overstiger gavekortets restsaldo.|Số tiền vượt số dư thẻ.|Der Betrag übersteigt das Restguthaben.|Le montant dépasse le solde restant.
+Start a new gift card redemption.|Start en ny gavekortindløsning.|Hãy bắt đầu lượt dùng thẻ mới.|Starten Sie eine neue Gutscheineinlösung.|Commencez une nouvelle utilisation de carte cadeau.
+Enter a positive whole VND amount.|Indtast et positivt helt beløb i VND.|Nhập số tiền VND nguyên dương.|Geben Sie einen positiven, ganzzahligen VND-Betrag ein.|Saisissez un montant entier positif en VND.
+Gift cards unavailable|Gavekort er ikke tilgængelige|Thẻ quà tặng không khả dụng|Geschenkgutscheine nicht verfügbar|Cartes cadeaux indisponibles
+Gift cards can be combined with cash or card at pickup.|Gavekort kan kombineres med kontant- eller kortbetaling ved afhentning.|Có thể kết hợp thẻ quà tặng với tiền mặt hoặc thẻ khi nhận món.|Geschenkgutscheine lassen sich bei Abholung mit Bar- oder Kartenzahlung kombinieren.|Une carte cadeau peut être complétée par un paiement par carte ou en espèces au retrait.
+Check the order total before applying a gift card.|Kontrollér ordrebeløbet, før du bruger gavekortet.|Kiểm tra tổng tiền đơn trước khi dùng thẻ.|Prüfen Sie die Bestellsumme, bevor Sie den Gutschein anwenden.|Vérifiez le total avant d’appliquer la carte cadeau.
+The gift card balance changed. Review your order again.|Gavekortets saldo er ændret. Gennemgå ordren igen.|Số dư thẻ đã thay đổi. Hãy kiểm tra đơn lại.|Das Gutscheinguthaben hat sich geändert. Prüfen Sie Ihre Bestellung erneut.|Le solde de la carte cadeau a changé. Vérifiez à nouveau votre commande.
+Could not check the gift card. Try again.|Gavekortet kunne ikke kontrolleres. Prøv igen.|Không kiểm tra được thẻ. Hãy thử lại.|Der Gutscheincode konnte nicht geprüft werden. Versuchen Sie es erneut.|Impossible de vérifier la carte cadeau. Réessayez.
+Remember my checkout details|Husk mine bestillingsoplysninger|Ghi nhớ thông tin đặt món|Meine Bestelldaten speichern|Mémoriser mes coordonnées
+Save your name and a phone match for 90 days. Autofill works in this browser.|Gem dit navn og en kobling til dit telefonnummer i 90 dage. Automatisk udfyldning virker i denne browser.|Lưu tên và thông tin đối chiếu số điện thoại trong 90 ngày. Tự điền chỉ hoạt động trong trình duyệt này.|Speichert Ihren Namen und einen Telefonnummernabgleich für 90 Tage in diesem Browser.|Enregistre votre nom et un repère lié à votre téléphone pendant 90 jours. La saisie automatique fonctionne dans ce navigateur.
+Saved checkout details|Gemte bestillingsoplysninger|Thông tin đặt món đã lưu|Gespeicherte Bestelldaten|Coordonnées enregistrées
+Forget saved details|Slet gemte oplysninger|Xóa thông tin đã lưu|Gespeicherte Daten löschen|Effacer les coordonnées
+If you chose to remember your details, entering the same phone number fills in your name in this browser.|Hvis du har valgt at gemme dine oplysninger, udfyldes dit navn, når du indtaster samme telefonnummer i denne browser.|Nếu đã chọn lưu thông tin, khi nhập cùng số điện thoại trên trình duyệt này, tên của bạn sẽ được tự điền.|Wenn Sie Ihre Daten gespeichert haben, füllt dieselbe Telefonnummer in diesem Browser Ihren Namen aus.|Si vous avez mémorisé vos coordonnées, le même numéro de téléphone renseigne votre nom dans ce navigateur.
+Name filled in from your saved checkout details.|Navnet er udfyldt fra dine gemte bestillingsoplysninger.|Tên đã được điền từ thông tin đặt món đã lưu.|Name aus gespeicherten Bestelldaten übernommen.|Nom renseigné à partir de vos coordonnées enregistrées.
+Saved checkout details removed.|De gemte bestillingsoplysninger er slettet.|Đã xóa thông tin đặt món đã lưu.|Gespeicherte Bestelldaten gelöscht.|Coordonnées enregistrées supprimées.
+Could not remove saved details. Try again.|Oplysningerne kunne ikke slettes. Prøv igen.|Không thể xóa thông tin đã lưu. Hãy thử lại.|Die gespeicherten Daten konnten nicht gelöscht werden. Versuchen Sie es erneut.|Impossible de supprimer vos coordonnées. Réessayez.
+Marinara|Marinara|Marinara|Marinara|Marinara
+San Marzano tomatoes, sliced garlic, oregano and extra-virgin olive oil.|San Marzano-tomater, skåret hvidløg, oregano og ekstra jomfruolivenolie.|Cà chua San Marzano, tỏi lát, lá oregano và dầu ô liu nguyên chất.|San-Marzano-Tomaten, Knoblauchscheiben, Oregano und natives Olivenöl extra.|Tomates San Marzano, ail émincé, origan et huile d’olive extra vierge.
+Potato & Leek|Kartoffel og porre|Pizza khoai tây và tỏi tây|Kartoffel & Lauch|Pomme de terre et poireau
+Thin potatoes, roasted leek, fior di latte and fresh dill.|Tynde kartoffelskiver, bagt porre, fior di latte og frisk dild.|Khoai tây lát mỏng, tỏi tây nướng, phô mai fior di latte và thì là tươi.|Dünne Kartoffelscheiben, gerösteter Lauch, Fior di Latte und frischer Dill.|Fines pommes de terre, poireau rôti, fior di latte et aneth frais.
+Salsiccia & Fennel|Salsiccia og fennikel|Pizza xúc xích thì là|Salsiccia & Fenchel|Salsiccia et fenouil
+Italian fennel sausage, roasted peppers, tomato and fior di latte.|Italiensk fennikelpølse, bagte peberfrugter, tomat og fior di latte.|Xúc xích Ý vị thì là, ớt chuông nướng, cà chua và phô mai fior di latte.|Italienische Fenchelwurst, geröstete Paprika, Tomaten und Fior di Latte.|Saucisse italienne au fenouil, poivrons rôtis, tomate et fior di latte.
+Quattro Formaggi|Quattro Formaggi|Pizza bốn loại phô mai|Quattro Formaggi|Quattro Formaggi
+Fior di latte, Gorgonzola, Parmesan and smoked provolone.|Fior di latte, gorgonzola, parmesan og røget provolone.|Phô mai fior di latte, Gorgonzola, Parmesan và provolone hun khói.|Fior di Latte, Gorgonzola, Parmesan und geräucherter Provolone.|Fior di latte, gorgonzola, parmesan et provolone fumé.
+Smoked Chicken & Mushroom|Røget kylling og svampe|Pizza gà hun khói và nấm|Geräuchertes Hähnchen & Pilze|Poulet fumé et champignons
+Smoked chicken, mushrooms, mozzarella and thyme cream.|Røget kylling, svampe, mozzarella og timiancreme.|Gà hun khói, nấm, mozzarella và sốt kem cỏ xạ hương.|Geräuchertes Hähnchen, Pilze, Mozzarella und Thymiancreme.|Poulet fumé, champignons, mozzarella et crème au thym.
+Warm Marinated Olives|Lune marinerede oliven|Ô liu ướp ấm|Warme marinierte Oliven|Olives marinées chaudes
+Green and black olives warmed with lemon peel, garlic and rosemary.|Grønne og sorte oliven lunet med citronskal, hvidløg og rosmarin.|Ô liu xanh và đen làm ấm cùng vỏ chanh, tỏi và hương thảo.|Warme grüne und schwarze Oliven mit Zitronenschale, Knoblauch und Rosmarin.|Olives vertes et noires réchauffées avec zeste de citron, ail et romarin.
+Mushroom Arancini|Arancini med svampe|Cơm viên chiên nhân nấm|Pilz-Arancini|Arancini aux champignons
+Three crisp risotto bites with mushrooms, mozzarella and tomato dip.|Tre sprøde risottokugler med svampe, mozzarella og tomatdip.|Ba viên risotto giòn với nấm, mozzarella và sốt cà chua.|Drei knusprige Risottobällchen mit Pilzen, Mozzarella und Tomatendip.|Trois bouchées croustillantes de risotto, champignons, mozzarella et sauce tomate.
+Roasted Broccoli|Bagt broccoli|Bông cải xanh nướng|Gerösteter Brokkoli|Brocoli rôti
+Oven-roasted broccoli with lemon, chilli and toasted almonds.|Ovnbagt broccoli med citron, chili og ristede mandler.|Bông cải xanh nướng lò với chanh, ớt và hạnh nhân rang.|Ofen-Brokkoli mit Zitrone, Chili und gerösteten Mandeln.|Brocoli rôti au four, citron, piment et amandes grillées.
+Chicken Caesar Salad|Caesarsalat med kylling|Salad Caesar gà|Caesar-Salat mit Hähnchen|Salade César au poulet
+Romaine, roasted chicken, Parmesan, croutons and Caesar dressing.|Romainesalat, stegt kylling, parmesan, croutoner og caesardressing.|Xà lách romaine, gà nướng, Parmesan, bánh mì giòn và sốt Caesar.|Römersalat, gebratenes Hähnchen, Parmesan, Croûtons und Caesar-Dressing.|Romaine, poulet rôti, parmesan, croûtons et sauce César.
+Penne Arrabbiata|Penne Arrabbiata|Penne Arrabbiata|Penne Arrabbiata|Penne Arrabbiata
+Penne in a slow-cooked tomato, garlic and chilli sauce.|Penne i langtidskogt sauce med tomat, hvidløg og chili.|Mì penne với sốt cà chua, tỏi và ớt nấu chậm.|Penne mit langsam gekochter Tomaten-Knoblauch-Chili-Sauce.|Penne en sauce mijotée aux tomates, à l’ail et au piment.
+Tagliatelle with Beef Ragù|Tagliatelle med okseragù|Tagliatelle sốt bò hầm|Tagliatelle mit Rinderragout|Tagliatelles au ragù de bœuf
+Tagliatelle with slow-braised beef and Parmesan.|Tagliatelle med langtidsbraiseret oksekød og parmesan.|Mì tagliatelle với thịt bò hầm chậm và phô mai Parmesan.|Tagliatelle mit geschmortem Rindfleisch und Parmesan.|Tagliatelles au bœuf mijoté et au parmesan.
+Spinach & Ricotta Ravioli|Ravioli med spinat og ricotta|Ravioli rau bina và ricotta|Spinat-Ricotta-Ravioli|Raviolis aux épinards et à la ricotta
+Ravioli filled with spinach and ricotta in brown butter and sage.|Ravioli med spinat og ricotta i brunet smør og salvie.|Mì ravioli nhân rau bina và ricotta với bơ nâu và lá xô thơm.|Ravioli mit Spinat und Ricotta in brauner Butter mit Salbei.|Raviolis aux épinards et à la ricotta, beurre noisette et sauge.
+Still Water|Kildevand|Nước khoáng không ga|Stilles Wasser|Eau plate
+Chilled mineral water, 350 ml.|Afkølet mineralvand uden brus, 350 ml.|Nước khoáng ướp lạnh, 350 ml.|Gekühltes Mineralwasser, 350 ml.|Eau minérale fraîche, 350 ml.
+Cola|Cola|Cola|Cola|Cola
+Soda|Sodavand|Nước ngọt|Limonade|Soda
+Leave out|Udelad|Bỏ nguyên liệu|Weglassen|À retirer
+Allergy information|Allergioplysninger|Thông tin dị ứng|Allergeninformationen|Informations sur les allergènes
+Contact the kitchen before ordering if you have a food allergy.|Kontakt køkkenet inden bestilling, hvis du har fødevareallergi.|Hãy liên hệ với bếp trước khi đặt món nếu bạn bị dị ứng thực phẩm.|Kontaktieren Sie bei einer Lebensmittelallergie vor der Bestellung die Küche.|Si vous avez une allergie alimentaire, contactez la cuisine avant de commander.
+The kitchen has not completed its allergen review.|Køkkenet har endnu ikke gennemgået alle allergenoplysninger.|Bếp chưa hoàn tất việc kiểm tra thông tin dị ứng.|Die Küche hat die Allergenprüfung noch nicht abgeschlossen.|La cuisine n’a pas terminé la vérification des allergènes.
+Basil|Basilikum|Húng quế|Basilikum|Basilic
+No basil|Uden basilikum|Không húng quế|Ohne Basilikum|Sans basilic
+Rocket|Rucola|Rau rocket|Rucola|Roquette
+No rocket|Uden rucola|Không rau rocket|Ohne Rucola|Sans roquette
+Cherry tomatoes|Cherrytomater|Cà chua bi|Kirschtomaten|Tomates cerises
+No cherry tomatoes|Uden cherrytomater|Không cà chua bi|Ohne Kirschtomaten|Sans tomates cerises
+Cucumber|Agurk|Dưa leo|Gurke|Concombre
+No cucumber|Uden agurk|Không dưa leo|Ohne Gurke|Sans concombre
+Romaine lettuce|Romainesalat|Xà lách Romaine|Römersalat|Laitue romaine
+No romaine lettuce|Uden romainesalat|Không xà lách Romaine|Ohne Römersalat|Sans laitue romaine
+Croutons|Croutoner|Bánh mì nướng giòn|Croûtons|Croûtons
+No croutons|Uden croutoner|Không bánh mì nướng giòn|Ohne Croûtons|Sans croûtons
+Chilled soft drink, 330 ml.|Kold sodavand, 330 ml.|Nước ngọt ướp lạnh, 330 ml.|Gekühltes Erfrischungsgetränk, 330 ml.|Boisson gazeuse fraîche, 330 ml.
+Cola Zero|Cola Zero|Cola không đường|Cola Zero|Cola Zero
+Orange soda|Appelsinvand|Nước ngọt vị cam|Orangenlimonade|Soda à l’orange
+Lemon-lime soda|Citron-lime-sodavand|Nước ngọt vị chanh|Zitronen-Limetten-Limonade|Soda citron-citron vert
+Chilled cola, 330 ml.|Kold cola, 330 ml.|Cola ướp lạnh, 330 ml.|Gekühlte Cola, 330 ml.|Cola frais, 330 ml.
+Cà Phê Sữa Đá|Cà Phê Sữa Đá|Cà phê sữa đá|Cà Phê Sữa Đá|Cà Phê Sữa Đá
+Vietnamese iced coffee with robusta and condensed milk.|Vietnamesisk iskaffe med robusta og kondenseret mælk.|Cà phê robusta pha với sữa đặc và đá.|Vietnamesischer Eiskaffee mit Robusta und Kondensmilch.|Café glacé vietnamien au robusta et au lait concentré.
+Peach Lemongrass Iced Tea|Iste med fersken og citrongræs|Trà đào sả|Pfirsich-Zitronengras-Eistee|Thé glacé à la pêche et à la citronnelle
+Black tea with peach, fresh lemongrass and ice.|Sort te med fersken, frisk citrongræs og is.|Trà đen với đào, sả tươi và đá.|Schwarztee mit Pfirsich, frischem Zitronengras und Eis.|Thé noir, pêche, citronnelle fraîche et glaçons.
+Elderflower & Lemon Soda|Hyldeblomstbrus med citron|Soda hoa cơm cháy và chanh|Holunderblüten-Zitronenlimonade|Soda à la fleur de sureau et au citron
+Elderflower cordial, fresh lemon and sparkling water.|Hyldeblomstsaft, frisk citron og danskvand.|Siro hoa cơm cháy, chanh tươi và nước có ga.|Holunderblütensirup, frische Zitrone und Sprudelwasser.|Sirop de fleur de sureau, citron frais et eau pétillante.
+Italian Gelato|Italiensk gelato|Kem gelato Ý|Italienisches Gelato|Gelato italienne
+Two scoops. Choose vanilla or dark chocolate.|To kugler. Vælg vanilje eller mørk chokolade.|Hai viên kem. Chọn va-ni hoặc sô-cô-la đen.|Zwei Kugeln. Wählen Sie Vanille oder dunkle Schokolade.|Deux boules. Au choix : vanille ou chocolat noir.
+Mango & Lime Sorbet|Mango- og limesorbet|Sorbet xoài và chanh xanh|Mango-Limetten-Sorbet|Sorbet mangue et citron vert
+Two scoops of mango sorbet with fresh lime.|To kugler mangosorbet med frisk lime.|Hai viên sorbet xoài với chanh xanh tươi.|Zwei Kugeln Mangosorbet mit frischer Limette.|Deux boules de sorbet à la mangue et au citron vert frais.
+Warm Chocolate Brownie|Lun chokoladebrownie|Brownie sô-cô-la nóng|Warmer Schokoladenbrownie|Brownie chaud au chocolat
+Warm dark chocolate brownie with vanilla gelato.|Lun brownie med mørk chokolade og vaniljegelato.|Brownie sô-cô-la đen nóng với kem gelato va-ni.|Warmer Brownie aus dunkler Schokolade mit Vanille-Gelato.|Brownie chaud au chocolat noir et gelato à la vanille.
+Lemon Olive Oil Cake|Citronkage med olivenolie|Bánh chanh dầu ô liu|Zitronen-Olivenöl-Kuchen|Gâteau au citron et à l’huile d’olive
+Lemon cake baked with olive oil and served with berry compote.|Citronkage bagt med olivenolie, serveret med bærkompot.|Bánh chanh nướng với dầu ô liu, dùng cùng mứt quả mọng.|Zitronenkuchen mit Olivenöl und Beerenkompott.|Gâteau au citron cuit à l’huile d’olive, servi avec une compotée de fruits rouges.
+Pasta|Pasta|Mì Ý|Pasta|Pâtes
+Search the menu|Søg i menukortet|Tìm trong thực đơn|Speisekarte durchsuchen|Rechercher dans le menu
+Matching dishes: {count}|Matchende retter: {count}|Số món phù hợp: {count}|Passende Gerichte: {count}|Plats correspondants : {count}
+No dishes match your search.|Ingen retter matcher din søgning.|Không tìm thấy món phù hợp.|Keine Gerichte gefunden.|Aucun plat ne correspond à votre recherche.
+No Parmesan|Uden parmesan|Không Parmesan|Ohne Parmesan|Sans parmesan
+Add Parmesan|Tilføj parmesan|Thêm Parmesan|Parmesan hinzufügen|Ajouter du parmesan
+Flavour|Smag|Hương vị|Geschmacksrichtung|Parfum
+Vanilla|Vanilje|Va-ni|Vanille|Vanille
+Dark chocolate|Mørk chokolade|Sô-cô-la đen|Dunkle Schokolade|Chocolat noir
+Track your order|Følg din bestilling|Theo dõi đơn hàng|Bestellung verfolgen|Suivre votre commande
+Demo order · Status advances automatically|Demoordre · Status opdateres automatisk|Đơn mô phỏng · Trạng thái tự cập nhật|Demobestellung · Status aktualisiert sich automatisch|Commande démo · Le statut évolue automatiquement
+Estimated time until pickup|Forventet tid til afhentning|Thời gian dự kiến đến lúc nhận món|Geschätzte Zeit bis zur Abholung|Temps estimé avant le retrait
+Order progress|Ordreforløb|Tiến trình đơn hàng|Bestellfortschritt|Suivi de la commande
+Could not refresh the order. Trying again shortly.|Ordren kunne ikke opdateres. Prøver igen om lidt.|Không thể cập nhật đơn hàng. Sẽ thử lại sau.|Der Bestellstatus konnte nicht aktualisiert werden. Wir versuchen es erneut.|Impossible d’actualiser la commande. Nouvel essai dans un instant.
+Home|||Startseite|Accueil
+Save dish|||Gericht speichern|Enregistrer le plat
+Dish name|||Name des Gerichts|Nom du plat
+Description|||Beschreibung|Description
+Optional translations|||Optionale Übersetzungen|Traductions facultatives
+Price in VND|||Preis in VND|Prix en VND
+Allergens (comma-separated)|||Allergene (durch Kommas getrennt)|Allergènes (séparés par des virgules)
+Replace image|||Bild ersetzen|Remplacer l’image
+Restore the original image|||Originalbild wiederherstellen|Rétablir l’image d’origine
+JPEG, PNG or WebP, up to 2 MB.|||JPEG, PNG oder WebP bis 2 MB.|JPEG, PNG ou WebP, jusqu’à 2 Mo.
+Enter a valid dish name and description.|||Geben Sie einen gültigen Namen und eine Beschreibung ein.|Saisissez un nom de plat et une description valides.
+Enter a whole VND price from 0 to 99,999,999.|||Geben Sie einen ganzzahligen VND-Preis zwischen 0 und 99.999.999 ein.|Saisissez un prix entier en VND entre 0 et 99 999 999.
+Burrata|||Burrata|Burrata
+
+Back to admin|Tilbage til admin|Quay lại quản trị|Zurück zur Verwaltung|Retour à l’administration
+Date|Dato|Ngày|Datum|Date
+Floor plan time|Tidspunkt på plantegningen|Giờ xem sơ đồ|Uhrzeit des Raumplans|Heure du plan
+Dining room floor plan|Plantegning af restauranten|Sơ đồ phòng ăn|Raumplan des Restaurants|Plan de la salle
+Table status at the selected time|Bordenes status på det valgte tidspunkt|Tình trạng bàn tại giờ đã chọn|Tischstatus zur gewählten Uhrzeit|État des tables à l’heure choisie
+Reservations|Reservationer|Đặt bàn|Reservierungen|Réservations
+Table|Bord|Bàn|Tisch|Table
+Tables|Borde|Bàn|Tische|Tables
+seats|pladser|chỗ|Plätze|places
+Booked|Booket|Đã đặt|Reserviert|Réservée
+Free|Ledigt|Còn trống|Frei|Libre
+Windows|Vinduer|Cửa sổ|Fenster|Fenêtres
+Kitchen|Køkken|Bếp|Küche|Cuisine
+Entrance|Indgang|Lối vào|Eingang|Entrée
+Restaurant tables|Restaurantens borde|Bàn trong nhà hàng|Tische des Restaurants|Tables du restaurant
+Active reservations without an assigned table|Aktive reservationer uden tildelt bord|Đặt bàn đang hoạt động chưa có số bàn|Aktive Reservierungen ohne Tischzuweisung|Réservations actives sans table attribuée
+Table not assigned|Bord ikke tildelt|Chưa gán bàn|Kein Tisch zugewiesen|Table non attribuée
+Demo booking|Demobooking|Đặt bàn mẫu|Demoreservierung|Réservation de démonstration
+Load demo bookings|Indlæs demobookinger|Tải đặt bàn mẫu|Demoreservierungen laden|Charger les réservations de démonstration
+Clear demo bookings|Fjern demobookinger|Xóa đặt bàn mẫu|Demoreservierungen entfernen|Effacer les réservations de démonstration
+Demo bookings loaded.|Demobookinger indlæst.|Đã tải đặt bàn mẫu.|Demoreservierungen geladen.|Réservations de démonstration chargées.
+Demo bookings are already available.|Demobookingerne er allerede tilgængelige.|Đặt bàn mẫu đã có sẵn.|Demoreservierungen sind bereits vorhanden.|Les réservations de démonstration sont déjà disponibles.
+Demo bookings cleared.|Demobookinger fjernet.|Đã xóa đặt bàn mẫu.|Demoreservierungen entfernt.|Réservations de démonstration effacées.
+No suitable service times for demo bookings.|Ingen åbningstider passer til demobookingerne.|Không có giờ phục vụ phù hợp cho đặt bàn mẫu.|Keine passenden Servicezeiten für Demoreservierungen.|Aucun créneau adapté aux réservations de démonstration.
+Enter 1–24 seats and a maximum party size no greater than 20 or the seat capacity.|Angiv 1–24 siddepladser og en gruppestørrelse på højst 20 og højst antallet af siddepladser.|Nhập 1–24 chỗ và số khách tối đa không quá 20 hoặc số chỗ.|Geben Sie 1 bis 24 Plätze ein. Die Gruppengröße darf weder 20 noch die Zahl der Plätze überschreiten.|Indiquez de 1 à 24 places. La taille du groupe ne peut dépasser 20 ni le nombre de places.
+Simulated review|Simuleret gennemgang|Kiểm tra mô phỏng|Simulierte Prüfung|Vérification simulée
+Simulation only. Kitchen approval is recorded separately.|Kun til simulering. Køkkenets godkendelse registreres særskilt.|Chỉ mô phỏng. Xác nhận của bếp được ghi riêng.|Nur Simulation. Die Freigabe durch die Küche wird separat erfasst.|Simulation uniquement. La validation de la cuisine est enregistrée séparément.
+Load simulated reviews|Indlæs simulerede gennemgange|Tải kiểm tra mô phỏng|Simulierte Prüfungen laden|Charger les vérifications simulées
+Example allergen list|Eksempel på allergenliste|Danh sách chất gây dị ứng mẫu|Beispiel für eine Allergenliste|Exemple de liste d’allergènes
+Example allergen list: {allergens}|Eksempel på allergenliste: {allergens}|Danh sách chất gây dị ứng mẫu: {allergens}|Beispiel für eine Allergenliste: {allergens}|Exemple de liste d’allergènes : {allergens}
+No allergens entered for this example.|Ingen allergener angivet i eksemplet.|Ví dụ này chưa nhập chất gây dị ứng.|Für dieses Beispiel sind keine Allergene eingetragen.|Aucun allergène saisi pour cet exemple.
+Almonds|Mandler|Hạnh nhân|Mandeln|Amandes
+Fish|Fisk|Cá|Fisch|Poisson
+Mustard|Sennep|Mù tạt|Senf|Moutarde
+
+Move a booking|Flyt en booking|Chuyển bàn đặt|Reservierung verschieben|Déplacer une réservation
+Move booking|Flyt booking|Chuyển bàn đặt|Reservierung verschieben|Déplacer la réservation
+Drag a booking using its handle.|Træk en booking i håndtaget.|Kéo đặt bàn bằng tay nắm trên sơ đồ.|Ziehen Sie eine Reservierung am Griff.|Faites glisser une réservation à l’aide de sa poignée.
+Drop on a highlighted table.|Slip på et fremhævet bord.|Thả vào bàn được làm nổi bật.|Lassen Sie die Reservierung auf einem hervorgehobenen Tisch los.|Déposez la réservation sur une table mise en évidence.
+Booking move cancelled.|Flytning annulleret.|Đã hủy chuyển bàn.|Verschieben abgebrochen.|Déplacement annulé.
+Moving booking…|Flytter booking…|Đang chuyển bàn…|Reservierung wird verschoben…|Déplacement de la réservation…
+Move on floor plan|Flyt på plantegningen|Chuyển trên sơ đồ|Im Raumplan verschieben|Déplacer sur le plan
+Cancel move|Annuller flytning|Hủy chuyển bàn|Verschieben abbrechen|Annuler le déplacement
+Select booking|Vælg booking|Chọn đặt bàn|Reservierung auswählen|Choisir la réservation
+Select a reserved or seated table to choose a booking.|Vælg et reserveret bord eller et bord med gæster for at vælge bookingen.|Chọn bàn đã đặt hoặc có khách để chọn đặt bàn.|Wählen Sie einen reservierten oder besetzten Tisch, um die Reservierung auszuwählen.|Sélectionnez une table réservée ou occupée pour choisir la réservation.
+Choose a highlighted table. Availability is checked for the full reservation.|Vælg et fremhævet bord. Tilgængeligheden tjekkes for hele bookingen.|Chọn bàn được làm nổi bật. Hệ thống kiểm tra bàn trống trong toàn bộ thời gian đặt.|Wählen Sie einen hervorgehobenen Tisch. Die Verfügbarkeit wird für die gesamte Reservierung geprüft.|Choisissez une table mise en évidence. La disponibilité est vérifiée sur toute la durée de la réservation.
+No tables are available for the full reservation.|Ingen borde er ledige i hele bookingperioden.|Không có bàn nào trống trong toàn bộ thời gian đặt.|Für die gesamte Reservierung ist kein Tisch verfügbar.|Aucune table n’est disponible sur toute la durée de la réservation.
+Current table|Nuværende bord|Bàn hiện tại|Aktueller Tisch|Table actuelle
+Too small|For lille|Không đủ chỗ|Zu klein|Trop petite
+Unavailable for this period|Optaget i perioden|Bận trong thời gian đặt|In diesem Zeitraum nicht verfügbar|Indisponible sur cette période
+No available table group|Ingen ledig bordkombination|Không có nhóm bàn trống|Keine Tischkombination verfügbar|Aucun groupe de tables disponible
+Move here|Flyt hertil|Chuyển đến đây|Hierher verschieben|Déplacer ici
+Move to tables|Flyt til bordene|Chuyển đến các bàn|Verschieben zu Tischen|Déplacer vers les tables
+Booking moved.|Bookingen er flyttet.|Đã chuyển bàn đặt.|Reservierung verschoben.|Réservation déplacée.
+This booking changed. Select it again before moving it.|Bookingen er ændret. Vælg den igen, før du flytter den.|Đặt bàn đã thay đổi. Hãy chọn lại trước khi chuyển.|Die Reservierung hat sich geändert. Wählen Sie sie vor dem Verschieben erneut aus.|La réservation a changé. Sélectionnez-la de nouveau avant de la déplacer.
+This table choice is unavailable for the full booking. Choose another table.|Det valgte bord er ikke ledigt i hele bookingperioden. Vælg et andet bord.|Bàn đã chọn không trống trong toàn bộ thời gian đặt. Hãy chọn bàn khác.|Der gewählte Tisch ist nicht während der gesamten Reservierung verfügbar. Wählen Sie einen anderen Tisch.|La table choisie est indisponible sur une partie de la réservation. Choisissez une autre table.

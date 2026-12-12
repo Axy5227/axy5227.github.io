@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Browse the Nordic Napels menu and order pizza for pickup.">
   <title>Nordic Napels · Order for pickup</title>
+  <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
 </head>
@@ -29,17 +30,24 @@
       <a href="#help">Help</a>
     </nav>
     <div class="drawer-languages" id="language-options" aria-label="Language">
-      <a href="?lang=en" lang="en" title="English"><span>English</span></a>
-      <a href="?lang=da" lang="da" title="Dansk"><span>Dansk</span></a>
-      <a href="?lang=vi" lang="vi" title="Tiếng Việt"><span>Tiếng Việt</span></a>
+      <a href="?lang=en" lang="en" title="English" aria-label="English"></a>
+      <a href="?lang=da" lang="da" title="Dansk" aria-label="Dansk"></a>
+      <a href="?lang=vi" lang="vi" title="Tiếng Việt" aria-label="Tiếng Việt"></a>
+      <a href="?lang=de" lang="de" title="Deutsch" aria-label="Deutsch"></a>
+      <a href="?lang=fr" lang="fr" title="Français" aria-label="Français"></a>
     </div>
+    <a class="drawer-admin" href="/admin">Admin login</a>
   </dialog>
   <dialog id="dish-dialog" aria-labelledby="dish-title">
     <header><h2 id="dish-title"></h2><form method="dialog"><button class="secondary drawer-close" aria-label="Close options">×</button></form></header>
     <p id="dish-description" class="dish-dialog-description"></p>
     <form id="dish-form">
-      <div class="dish-allergen-panel"><p id="dish-allergens" class="dish-allergens" role="status"></p><p class="allergen-disclaimer">Ask the kitchen about ingredient changes and cross-contact before ordering.</p><a href="#allergens" id="dish-allergen-link">View allergen guide</a></div>
       <div id="dish-options"></div>
+      <details class="dish-allergen-panel"><summary>Allergy information</summary>
+        <p id="dish-allergens" class="dish-allergens" role="status"></p>
+        <p id="dish-demo-allergens" class="dish-demo-allergens" hidden></p>
+        <p class="allergen-disclaimer"><a href="#besoeg" id="dish-contact-link">Contact the kitchen before ordering if you have a food allergy.</a></p>
+      </details>
       <div class="total"><span>Total</span><strong id="dish-total" role="status"></strong></div>
       <button>Add to cart</button>
     </form>
@@ -70,6 +78,10 @@
           <h2 id="menu-title">Menu</h2>
           <p>Choose what you like and collect your order from us.</p>
         </div>
+        <div class="menu-tools">
+          <label class="menu-search"><span>Search the menu</span><input id="menu-search" type="search"></label>
+        </div>
+        <p id="menu-search-status" class="field-help" role="status" hidden></p>
         <nav id="categories" class="categories" aria-label="Menu categories"></nav>
         <section id="menu-highlights" class="menu-highlights" aria-labelledby="highlights-title" hidden>
           <h3 id="highlights-title">From the kitchen</h3>
@@ -148,9 +160,7 @@
         <h3 class="visit-hours-title">Opening hours and pickup</h3>
         <p class="field-help">Vietnam local time</p><dl id="shop-hours" class="shop-hours"></dl>
         <div id="special-hours" hidden><h3>Special opening hours</h3><dl id="special-hours-list" class="shop-hours"></dl></div></div>
-      <div><h3>Payment</h3><p>Pay by card or cash at pickup. Online payment appears at checkout when available.</p><h3 id="allergens">Allergens</h3>
-        <p>Allergen information is marked as approved once the kitchen checks it. Ask the kitchen about ingredient changes and cross-contact before ordering.</p>
-        <details class="allergen-guide"><summary>View allergen guide</summary><dl id="allergen-guide"></dl></details></div>
+      <div><h3>Payment</h3><p>Pay by card or cash at pickup. Online payment appears at checkout when available.</p></div>
     </section>
     <section id="help" class="help">
       <div class="wrap">
@@ -173,7 +183,7 @@
   <footer class="site-foot">
     <div class="wrap">
       <a class="brand" href="/">Nordic <span>Napels</span></a>
-      <nav aria-label="Footer navigation"><a href="#besoeg">Pickup &amp; contact</a><a href="#allergens">Allergens</a><a href="#ordering-terms">Ordering terms</a><a href="#saved-checkout">Saved checkout details</a><!-- gift-link --><!-- restaurant-social-links --></nav>
+      <nav aria-label="Footer navigation"><a href="#besoeg">Pickup &amp; contact</a><a href="#ordering-terms">Ordering terms</a><a href="#saved-checkout">Saved checkout details</a><!-- gift-link --><!-- restaurant-social-links --></nav>
     </div>
   </footer>
 </body>

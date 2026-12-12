@@ -12,7 +12,10 @@ from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-from app import RestaurantServer, database, initialize
+from app import MENU, RestaurantServer, database, initialize
+import allergens
+import bookings
+import booking_floor
 from operations import LOCAL_ZONE
 
 
@@ -71,6 +74,74 @@ class BookingTests(unittest.TestCase):
             self.assertEqual(response.url, original)
         with database(self.path) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM bookings").fetchone()[0], 1)
+
+    def test_demo_seed_and_floor_plan_keep_assignments_distinct(self):
+        with database(self.path) as db:
+            db.execute("UPDATE booking_settings SET seats = 24, max_party = 8")
+            added, plan_time = bookings.seed_demo(db)
+            self.assertGreater(added, 12)
+            self.assertEqual(bookings.seed_demo(db)[0], 0)
+            rows = db.execute("SELECT * FROM bookings WHERE is_demo = 1 ORDER BY starts_at").fetchall()
+            for index, booking in enumerate(rows):
+                tables = set(booking["table_numbers"].split(","))
+                self.assertTrue(booking["table_numbers"])
+                for other in rows[index+1:]:
+                    if other["starts_at"] >= booking["ends_at"]:
+                        break
+                    self.assertTrue(tables.isdisjoint(other["table_numbers"].split(",")))
+            page = bookings.management_view(db, "csrf", {"date": plan_time.date().isoformat(),
+                                                         "time": plan_time.strftime("%H:%M")}, demo=True)
+            self.assertIn('data-state="confirmed"', page)
+            self.assertIn('href="#booking-', page)
+
+    def test_demo_allergens_do_not_count_as_kitchen_approvals(self):
+        with database(self.path) as db:
+            allergens.seed_demo(db, MENU)
+            real = allergens.load(db)
+            samples = allergens.demo_reviews(db, real)
+            dish = MENU["margherita"]
+            self.assertEqual(allergens.own_recipe(dish, real), (set(), False))
+            self.assertEqual(allergens.own_recipe(dish, samples), ({"Wheat", "Milk"}, True))
+            page = allergens.admin_view(db, MENU, "csrf", "margherita", demo=True)
+            self.assertIn("Simulated review", page)
+            self.assertIn("Awaiting kitchen approval", page)
+            self.assertNotIn("Simulated review", allergens.admin_view(db, MENU, "csrf", "margherita"))
+
+    def test_staff_move_checks_the_whole_interval_and_capacity(self):
+        at = datetime(2026, 12, 10, 12, tzinfo=LOCAL_ZONE)
+        with database(self.path) as db:
+            token = bookings.insert_booking(db, "move-source", at, 4, "Test group", "", (2,))
+            bookings.insert_booking(db, "move-overlap", at.replace(minute=30), 4, "Later group", "", (3,))
+            bookings.insert_booking(db, "move-next", at.replace(hour=13, minute=30), 4, "Next group", "", (5,))
+            source = db.execute("SELECT * FROM bookings WHERE token = ?", (token,)).fetchone()
+            move = {"reference": source["reference"], "assigned": "2"}
+            targets = booking_floor.move_targets(db, source)
+            self.assertEqual(targets[1], ((), "Too small"))
+            self.assertEqual(targets[3], ((), "Unavailable for this period"))
+            self.assertEqual(targets[5], ((5,), ""))
+            for table in ("1", "3"):
+                with self.assertRaisesRegex(ValueError, "unavailable"):
+                    bookings.move_booking(db, {**move, "tables": table})
+            bookings.move_booking(db, {**move, "tables": "5"})
+            with self.assertRaisesRegex(ValueError, "changed"):
+                bookings.move_booking(db, {**move, "tables": "6"})
+            changed = db.execute("SELECT * FROM bookings WHERE token = ?", (token,)).fetchone()
+            self.assertEqual(changed["table_numbers"], "5")
+            self.assertEqual(changed["starts_at"], source["starts_at"])
+            self.assertEqual(changed["ends_at"], source["ends_at"])
+
+    def test_staff_can_move_a_large_booking_to_a_connected_group(self):
+        at = datetime(2026, 12, 10, 18, tzinfo=LOCAL_ZONE)
+        with database(self.path) as db:
+            token = bookings.insert_booking(db, "move-large", at, 10, "Large group", "", (3, 6))
+            row = db.execute("SELECT * FROM bookings WHERE token = ?", (token,)).fetchone()
+            group, _ = booking_floor.move_targets(db, row)[1]
+            self.assertIn(1, group)
+            self.assertTrue(booking_floor.connected(group))
+            self.assertGreaterEqual(sum(booking_floor.SEATS[number] for number in group), row["guests"])
+            value = ",".join(map(str, group))
+            bookings.move_booking(db, {"reference": row["reference"], "assigned": "3,6", "tables": value})
+            self.assertEqual(db.execute("SELECT table_numbers FROM bookings WHERE token = ?", (token,)).fetchone()[0], value)
 
     def test_capacity_covers_overlapping_times_and_releases_cancelled_bookings(self):
         def submit(values):

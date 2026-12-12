@@ -6,13 +6,14 @@ import json
 from pathlib import Path
 import re
 
-LANGUAGES = {"en": "English", "da": "Dansk", "vi": "Tiếng Việt"}
+LANGUAGES = {"en": "English", "da": "Dansk", "vi": "Tiếng Việt", "de": "Deutsch", "fr": "Français"}
 STRINGS = {language: {} for language in LANGUAGES}
 for line in Path(__file__).with_name("translations.txt").read_text(encoding="utf-8").splitlines():
     if line.strip() and not line.startswith("#"):
-        english, danish, vietnamese = line.split("|")
-        STRINGS["da"][english] = danish
-        STRINGS["vi"][english] = vietnamese
+        english, *translations = line.split("|")
+        for language, text in zip(("da", "vi", "de", "fr"), translations):
+            if text:
+                STRINGS[language][english] = text
 
 
 def translate(value, language):

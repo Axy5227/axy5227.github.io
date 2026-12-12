@@ -72,3 +72,5 @@ Ved start med --demo-payments kan gæsten købe et simuleret gavekort under /gif
 ## Frivillig genbestilling
 
 Ved checkout kan kunden vælge at huske sit navn. Først efter bekræftet bestilling gemmes navnet og en browserbundet kontrolværdi for telefonnummeret i SQLite. En tilfældig HttpOnly-cookie forbinder profilen med browseren. Profilen udløber efter 90 dage og kan fjernes under *Saved checkout details*. Navn og telefon på selve ordren bruges fortsat til ordrebehandling.
+
+De 21 ekstra menupunkter bruger fotorealistiske ImageGen-illustrationer, gemt som individuelle WebP-filer i dish-photos. Gæsten henter billeder efter behov. Et retbillede, der uploades i admin, har forrang.

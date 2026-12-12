@@ -179,7 +179,7 @@ def admin_view(db, csrf, selected="", saved=False, error=""):
     note = '<p class="confirmation" role="status">Gift card redemption recorded.</p>' if saved else ""
     alert = f'<p class="error" role="alert">{escape(error)}</p>' if error else ""
     form_token = f'<input type="hidden" name="csrf" value="{escape(csrf, quote=True)}">'
-    return f"""<section class="gift-admin"><div class="staff-heading"><h1>Gift cards</h1><a href="/admin">Admin overview</a></div>
+    return f"""<section class="gift-admin"><div class="staff-heading"><h1>Gift cards</h1></div>
       <p class="field-help">Demo gift cards and balance history</p>{note}{alert}
       <div class="gift-admin-grid">
         <section class="panel availability">
