@@ -157,6 +157,7 @@ button.secondary:disabled { border-color: var(--line); background: var(--soft-gr
 .order-gift-summary { padding: .4rem .6rem; background: var(--soft-gray); border-radius: 6px; }
 .hero-actions a:focus-visible { outline-color: var(--naples-yellow); }
 .hero h1 { font-size: clamp(2.25rem, 6.4vw, 5rem); letter-spacing: -.065em; margin: .35rem 0 .85rem; }
+html[lang="vi"] .hero h1 { line-height: 1.13; letter-spacing: -.035em; }
 .hero p:not(.hero-label) { max-width: 27ch; margin-bottom: 1.35rem; }
 .ordering { display: grid; grid-template-columns: minmax(0, 1fr) 365px; align-items: start; gap: clamp(1.6rem, 5vw, 4rem); padding-block: 3rem 4rem; }
 .section-head p { color: var(--muted); margin-top: .45rem; }
@@ -394,6 +395,16 @@ textarea { resize: vertical; }
 .dish-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
 #special-hours h3 { margin-top: .8rem; }
 .login { max-width: 530px; margin-inline: auto; }
+.classroom-notice { background: var(--soft-gray); color: var(--forest); text-align: center; margin: 0; padding: .45rem 1rem; font-size: .88rem; }
+.login-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .72fr); gap: 1rem; align-items: start; max-width: 780px; margin-inline: auto; }
+.login-layout .login { width: 100%; }
+.demo-login { background: var(--soft-gray); border: 1px solid var(--line); padding: 1.25rem; border-radius: 12px; }
+.staff .demo-login h2 { font-size: 1.2rem; margin: 0 0 .75rem; }
+.demo-login dl { display: grid; gap: .55rem; margin: 0 0 .75rem; }
+.demo-login dt { font-weight: 600; }
+.demo-login dd { margin: 0; }
+.demo-login p { color: var(--muted); font-size: .9rem; }
+@media (max-width: 600px) { .login-layout { grid-template-columns: 1fr; } }
 .login h1 { font-size: 2.2rem; }
 .login form, .login p { margin-top: 1rem; }
 .order-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 1rem; margin-top: 1rem; }
