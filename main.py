@@ -81,6 +81,16 @@ CLOUD_PREFIX = "/~/+"
 SITE_HOME = "/site"
 SITE_ATTRIBUTES = re.compile(r"""(\s(?:href|src|action)=["'])(/(?!/)[^"']*)""", re.IGNORECASE)
 COOKIE_PATH = re.compile(r"(?<=; Path=)/")
+# Streamlit Cloud's proxy drops almost all cookies, so the admin session travels
+# in the address instead: /s/<token>/admin. The proxy turns it back into the
+# cookie the restaurant server expects.
+SESSION_COOKIE = "restaurant_admin"
+SESSION_PATH = re.compile(rb"^/s/([A-Za-z0-9_-]{20,128})(/.*)$")
+ADMIN_COOKIE = re.compile(r"^restaurant_admin=([^;]*)")
+
+
+def session_prefix(base, token):
+    return f"{base}/s/{token}" if token else base
 
 
 def external_path(url, prefix):
@@ -109,7 +119,12 @@ def prefixed_json(payload, prefix):
     return payload
 
 
-def restaurant_response(upstream, method, prefix):
+def restaurant_response(upstream, method, base, token):
+    for key, value in upstream.getheaders():
+        match = ADMIN_COOKIE.match(value) if key.lower() == "set-cookie" else None
+        if match:
+            token = match[1] if re.fullmatch(r"[A-Za-z0-9_-]{20,128}", match[1]) else ""
+    prefix = session_prefix(base, token)
     content = upstream.read()
     mime = upstream.headers.get_content_type()
     if mime == "text/html" and content:
@@ -117,7 +132,12 @@ def restaurant_response(upstream, method, prefix):
     if mime == "application/json" and content:
         content = json.dumps(prefixed_json(json.loads(content), prefix), ensure_ascii=False).encode("utf-8")
 
-    response = Response(b"" if method == "HEAD" else content, upstream.status)
+    status = upstream.status
+    if base and mime == "text/html" and status >= 400:
+        # Streamlit Cloud replaces error pages with "Internal server error.",
+        # which would hide messages such as a wrong password.
+        status = 200
+    response = Response(b"" if method == "HEAD" else content, status)
     response.raw_headers = [(b"content-length", str(len(content)).encode("ascii"))]
     for key, value in upstream.getheaders():
         name = key.lower()
@@ -125,19 +145,19 @@ def restaurant_response(upstream, method, prefix):
             continue
         if name == "location":
             value = external_path(value, prefix)
-        if prefix and name == "set-cookie":
-            value = COOKIE_PATH.sub(prefix + "/", value, count=1)
+        if base and name == "set-cookie":
+            value = COOKIE_PATH.sub(base + "/", value, count=1)
         if name == "content-security-policy":
             value = value.replace("frame-ancestors 'none'", "frame-ancestors 'self'")
         response.raw_headers.append((name.encode("ascii"), value.encode("latin-1")))
     return response
 
 
-def serve_restaurant(port, method, target, headers, body, prefix):
+def serve_restaurant(port, method, target, headers, body, base, token):
     connection = HTTPConnection("127.0.0.1", port, timeout=30)
     try:
         connection.request("GET" if method == "HEAD" else method, target, body, headers)
-        return restaurant_response(connection.getresponse(), method, prefix)
+        return restaurant_response(connection.getresponse(), method, base, token)
     except (HTTPException, OSError):
         return PlainTextResponse("The restaurant server is temporarily unavailable.", 502)
     finally:
@@ -172,6 +192,10 @@ async def proxy_restaurant(request):
                               or setting("NORDIC_STREAMLIT_PREFIX") == CLOUD_PREFIX) else ""
     if prefixed_request:
         raw_path = raw_path.removeprefix(CLOUD_PREFIX.encode())
+    token = ""
+    session = SESSION_PATH.match(raw_path)
+    if session:
+        token, raw_path = session[1].decode("ascii"), session[2]
     if raw_path == SITE_HOME.encode():
         raw_path = b"/"
     query = request.scope["query_string"]
@@ -180,6 +204,10 @@ async def proxy_restaurant(request):
     # The client cannot set the internal header used for the login rate limit.
     if request.client:
         headers["X-Nordic-Client"] = request.client.host
+    if token:
+        others = [part for part in headers.get("Cookie", "").split("; ")
+                  if part and not part.startswith(SESSION_COOKIE + "=")]
+        headers["Cookie"] = "; ".join([*others, f"{SESSION_COOKIE}={token}"])
 
     body = None
     if request.method == "POST":
@@ -194,7 +222,7 @@ async def proxy_restaurant(request):
             return PlainTextResponse("The upload was interrupted.", 400)
 
     return await run_in_threadpool(
-        serve_restaurant, port, request.method, target, headers, body, prefix,
+        serve_restaurant, port, request.method, target, headers, body, prefix, token,
     )
 
 
@@ -209,7 +237,7 @@ app = st.App(
     __file__,
     lifespan=restaurant_lifespan,
     routes=[Route(prefix + path, restaurant_route, methods=["GET", "POST"])
-            for prefix in ("", CLOUD_PREFIX)
+            for prefix in ("", CLOUD_PREFIX, "/s/{session}", CLOUD_PREFIX + "/s/{session}")
             for path in (SITE_HOME if path == "/" else path for path in (*ASSETS, *RESTAURANT_PAGES))],
 )
 
