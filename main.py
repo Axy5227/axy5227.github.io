@@ -2,8 +2,9 @@
 
 from contextlib import asynccontextmanager
 from http.client import HTTPConnection, HTTPException
+import json
+import re
 from threading import Thread
-import os
 
 import streamlit as st
 from starlette.concurrency import run_in_threadpool
@@ -13,24 +14,19 @@ from starlette.routing import Route
 
 from app import (
     ASSETS, RestaurantServer, initialize, main as local_main,
-    maximum_form_size, provision_admin, restaurant_database,
+    maximum_form_size, provision_admin, restaurant_database, setting,
 )
-
-
-def setting(key, default=""):
-    if key in os.environ:
-        return os.environ[key]
-    try:
-        return st.secrets.get(key, default)
-    except FileNotFoundError:
-        return default
 
 
 @asynccontextmanager
 async def restaurant_lifespan(_app):
+    url = setting("SUPABASE_DATABASE_URL")
+    if not url:
+        yield {"restaurant_port": None}
+        return
     classroom_demo = str(setting("NORDIC_CLASSROOM_DEMO", "1")) == "1"
     demo_payments = str(setting("NORDIC_DEMO_PAYMENTS", "1" if classroom_demo else "0")) == "1"
-    with restaurant_database(setting("SUPABASE_DATABASE_URL"), classroom_demo) as target:
+    with restaurant_database(url, classroom_demo) as target:
         initialize(target)
         provision_admin(target, setting("NORDIC_ADMIN_PASSWORD"), classroom_demo=classroom_demo)
         with RestaurantServer(("127.0.0.1", 0), target, True, demo_payments,
@@ -52,19 +48,63 @@ REQUEST_HEADERS = (
 )
 
 
-def serve_restaurant(port, method, target, headers, body):
+CLOUD_PREFIX = "/~/+"
+SITE_ATTRIBUTES = re.compile(r"""(\s(?:href|src|action)=["'])(/(?!/))""", re.IGNORECASE)
+COOKIE_PATH = re.compile(r"(?<=; Path=)/")
+
+
+def external_path(url, prefix):
+    return prefix + url if url.startswith("/") and not url.startswith("//") else url
+
+
+def prefixed_html(text, prefix):
+    text = SITE_ATTRIBUTES.sub(lambda match: match[1] + prefix + match[2], text)
+    return text.replace("<html ", f'<html data-site-prefix="{prefix}" ', 1)
+
+
+def prefixed_json(payload, prefix):
+    entries = payload if isinstance(payload, list) else [payload]
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        for key in ("checkout", "receipt_url", "image_url"):
+            if isinstance(entry.get(key), str):
+                entry[key] = external_path(entry[key], prefix)
+        if isinstance(entry.get("html"), str):
+            entry["html"] = prefixed_html(entry["html"], prefix)
+    return payload
+
+
+def restaurant_response(upstream, method, prefix):
+    content = upstream.read()
+    if prefix:
+        mime = upstream.headers.get_content_type()
+        if mime == "text/html" and content:
+            content = prefixed_html(content.decode("utf-8"), prefix).encode("utf-8")
+        if mime == "application/json" and content:
+            content = json.dumps(prefixed_json(json.loads(content), prefix), ensure_ascii=False).encode("utf-8")
+
+    response = Response(b"" if method == "HEAD" else content, upstream.status)
+    response.raw_headers = [(b"content-length", str(len(content)).encode("ascii"))]
+    for key, value in upstream.getheaders():
+        name = key.lower()
+        if name in {"connection", "content-length", "date", "server", "transfer-encoding"}:
+            continue
+        if prefix and name == "location":
+            value = external_path(value, prefix)
+        if prefix and name == "set-cookie":
+            value = COOKIE_PATH.sub(prefix + "/", value, count=1)
+        if prefix and name == "content-security-policy":
+            value = value.replace("frame-ancestors 'none'", "frame-ancestors 'self'")
+        response.raw_headers.append((name.encode("ascii"), value.encode("latin-1")))
+    return response
+
+
+def serve_restaurant(port, method, target, headers, body, prefix):
     connection = HTTPConnection("127.0.0.1", port, timeout=30)
     try:
         connection.request("GET" if method == "HEAD" else method, target, body, headers)
-        upstream = connection.getresponse()
-        content = upstream.read()
-        response = Response(b"" if method == "HEAD" else content, upstream.status)
-        response.raw_headers = [
-            (key.lower().encode("ascii"), value.encode("latin-1"))
-            for key, value in upstream.getheaders()
-            if key.lower() not in {"connection", "date", "server", "transfer-encoding"}
-        ]
-        return response
+        return restaurant_response(connection.getresponse(), method, prefix)
     except (HTTPException, OSError):
         return PlainTextResponse("The restaurant server is temporarily unavailable.", 502)
     finally:
@@ -72,7 +112,17 @@ def serve_restaurant(port, method, target, headers, body):
 
 
 async def restaurant_route(request):
+    port = app.state.get("restaurant_port")
+    if port is None:
+        return PlainTextResponse("Set SUPABASE_DATABASE_URL in Streamlit Secrets to run the restaurant demo.", 503)
+
     raw_path = request.scope["raw_path"]
+    prefixed_request = raw_path.startswith(CLOUD_PREFIX.encode() + b"/")
+    hostname = request.url.hostname or ""
+    prefix = CLOUD_PREFIX if (prefixed_request or hostname.endswith(".streamlit.app")
+                              or setting("NORDIC_STREAMLIT_PREFIX") == CLOUD_PREFIX) else ""
+    if prefixed_request:
+        raw_path = raw_path.removeprefix(CLOUD_PREFIX.encode())
     query = request.scope["query_string"]
     target = (raw_path + (b"?" + query if query else b"")).decode("ascii")
     headers = {key: request.headers[key] for key in REQUEST_HEADERS if key in request.headers}
@@ -82,7 +132,7 @@ async def restaurant_route(request):
 
     body = None
     if request.method == "POST":
-        limit = maximum_form_size(request.url.path)
+        limit = maximum_form_size(raw_path.decode("ascii"))
         body = bytearray()
         try:
             async for chunk in request.stream():
@@ -93,8 +143,7 @@ async def restaurant_route(request):
             return PlainTextResponse("The upload was interrupted.", 400)
 
     return await run_in_threadpool(
-        serve_restaurant, app.state["restaurant_port"],
-        request.method, target, headers, body,
+        serve_restaurant, port, request.method, target, headers, body, prefix,
     )
 
 
@@ -108,8 +157,8 @@ RESTAURANT_PAGES = (
 app = st.App(
     __file__,
     lifespan=restaurant_lifespan,
-    routes=[Route(path, restaurant_route, methods=["GET", "POST"])
-            for path in (*ASSETS, *RESTAURANT_PAGES)],
+    routes=[Route(prefix + path, restaurant_route, methods=["GET", "POST"])
+            for prefix in ("", CLOUD_PREFIX) for path in (*ASSETS, *RESTAURANT_PAGES)],
 )
 
 

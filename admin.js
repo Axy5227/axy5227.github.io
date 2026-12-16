@@ -35,9 +35,9 @@ async function refreshQueue() {
   if (refreshing || document.hidden) return;
   refreshing = true;
   try {
-    const response = await fetch("/admin/queue");
+    const response = await fetch((document.documentElement.dataset.sitePrefix || "") + "/admin/queue");
     if (response.status === 403) {
-      location.replace("/admin/login");
+      location.replace((document.documentElement.dataset.sitePrefix || "") + "/admin/login");
       return;
     }
     if (!response.ok) throw new Error();

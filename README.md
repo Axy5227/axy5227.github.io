@@ -15,7 +15,7 @@ CSS, JavaScript og API fra samme kodebase. Den kan også køres direkte med `pyt
 ## Supabase
 
 Find Postgres-forbindelsesstrengen under **Connect → Session pooler** i Supabase.
-Angiv den som `SUPABASE_DATABASE_URL` i Streamlit Secrets eller som en miljøvariabel.
+Angiv den som `SUPABASE_DATABASE_URL` i Streamlit Secrets, i projektets `.streamlit/secrets.toml` ved lokal kørsel eller som en miljøvariabel.
 Brug databaseforbindelsesstrengen med databaseadgangskode. Gem den uden for Git.
 Ordrer, bookinger, gavekort, adminsessioner og uploadede billeder gemmes i Postgres.
 Browseren kalder restaurantens eksisterende API.

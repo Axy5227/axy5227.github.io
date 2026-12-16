@@ -26,7 +26,7 @@
     if (refreshing || document.hidden) return;
     refreshing = true;
     try {
-      const response = await fetch("/api/order-status?receipt=" + encodeURIComponent(receipt));
+      const response = await fetch((document.documentElement.dataset.sitePrefix || "") + "/api/order-status?receipt=" + encodeURIComponent(receipt));
       if (!response.ok) throw new Error();
       const fresh = await response.json();
       if (fresh.status === "cancelled" && state.current !== "cancelled") {

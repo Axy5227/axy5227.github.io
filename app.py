@@ -68,6 +68,17 @@ CLASSROOM_USERNAME = "Testadmin"
 CLASSROOM_PASSWORD = "admin123"
 
 
+def setting(key, default=""):
+    if key in os.environ:
+        return os.environ[key]
+    if st is not None:
+        try:
+            return st.secrets.get(key, default)
+        except FileNotFoundError:
+            pass
+    return default
+
+
 def restaurant_database(url, classroom_demo):
     schema = "nordic_napels_demo" if classroom_demo else "nordic_napels"
     return PostgresDatabase(url, schema=schema)
@@ -1412,14 +1423,15 @@ def main():
     parser.add_argument("--secure-cookie", action="store_true", help="Use behind HTTPS.")
     parser.add_argument("--demo-payments", action="store_true", help="Enable simulated card and QR checkout on loopback only.")
     args = parser.parse_args()
-    if args.demo_payments and args.host not in {"127.0.0.1", "localhost"}:
+    demo_payments = args.demo_payments or str(setting("NORDIC_DEMO_PAYMENTS")) == "1"
+    if demo_payments and args.host not in {"127.0.0.1", "localhost"}:
         parser.error("Demo payments are limited to the local preview.")
-    classroom_demo = os.environ.get("NORDIC_CLASSROOM_DEMO") == "1"
+    classroom_demo = str(setting("NORDIC_CLASSROOM_DEMO")) == "1"
     if classroom_demo and args.set_admin:
         parser.error("The classroom demo has a predefined admin account.")
-    url = os.environ.get("SUPABASE_DATABASE_URL")
+    url = setting("SUPABASE_DATABASE_URL")
     if not url:
-        parser.error("Set SUPABASE_DATABASE_URL to the Supabase Postgres connection string.")
+        parser.error("Set SUPABASE_DATABASE_URL in .streamlit/secrets.toml or in your environment.")
     with restaurant_database(url, classroom_demo) as target:
         initialize(target)
         if args.set_admin:
@@ -1429,8 +1441,8 @@ def main():
             set_password(target, password)
             print("The admin password was saved.")
             return
-        provision_admin(target, os.environ.get("NORDIC_ADMIN_PASSWORD"), classroom_demo=classroom_demo)
-        with RestaurantServer((args.host, args.port), target, args.secure_cookie, args.demo_payments,
+        provision_admin(target, setting("NORDIC_ADMIN_PASSWORD"), classroom_demo=classroom_demo)
+        with RestaurantServer((args.host, args.port), target, args.secure_cookie, demo_payments,
                               classroom_demo=classroom_demo) as server:
             print(f"Nordic Napels is running at http://{args.host}:{server.server_port}", flush=True)
             try:

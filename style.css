@@ -1,6 +1,6 @@
 /* Sanzo Wada, A Dictionary of Color Combinations, Vol. 1, No. 303. */
 :root {
-  --hero-image: url("/hero.webp");
+  --hero-image: url("hero.webp");
   color-scheme: light;
   --forest: #253122;
   --naples-yellow: #fbe6a0;
@@ -157,6 +157,7 @@ button.secondary:disabled { border-color: var(--line); background: var(--soft-gr
 .order-gift-summary { padding: .4rem .6rem; background: var(--soft-gray); border-radius: 6px; }
 .hero-actions a:focus-visible { outline-color: var(--naples-yellow); }
 .hero h1 { font-size: clamp(2.25rem, 6.4vw, 5rem); letter-spacing: -.065em; margin: .35rem 0 .85rem; }
+html[lang="vi"] .hero h1 { line-height: 1.13; letter-spacing: -.035em; }
 .hero p:not(.hero-label) { max-width: 27ch; margin-bottom: 1.35rem; }
 .ordering { display: grid; grid-template-columns: minmax(0, 1fr) 365px; align-items: start; gap: clamp(1.6rem, 5vw, 4rem); padding-block: 3rem 4rem; }
 .section-head p { color: var(--muted); margin-top: .45rem; }
@@ -196,12 +197,12 @@ button.secondary:disabled { border-color: var(--line); background: var(--soft-gr
 .dish.dish-without-photo { grid-template-columns: minmax(0, 1fr) auto; }
 .menu-group h3 { padding-bottom: .55rem; font-size: 1.55rem; }
 .dish { display: grid; grid-template-columns: 90px minmax(0, 1fr) auto; gap: 1rem; align-items: center; padding: 1.05rem 0; border-top: 1px solid var(--line); }
-.dish-photo { aspect-ratio: 3/4; border-radius: 8px; background: url("/menu-photos.webp") var(--image-x, 0%) var(--image-y, 0%) / 400% 200% var(--soft-gray); }
+.dish-photo { aspect-ratio: 3/4; border-radius: 8px; background: url("menu-photos.webp") var(--image-x, 0%) var(--image-y, 0%) / 400% 200% var(--soft-gray); }
 .dish-photo[data-dish="diavola"], .dish-photo[data-dish="buratta"] { --image-x: 33.333%; }
 .dish-photo[data-dish="funghi"], .dish-photo[data-dish="limonata"] { --image-x: 66.667%; }
 .dish-photo[data-dish="prosciutto"], .dish-photo[data-dish="vand"] { --image-x: 100%; }
 .dish-photo:is([data-dish="focaccia"], [data-dish="buratta"], [data-dish="limonata"], [data-dish="vand"]) { --image-y: 100%; }
-.dish-photo:is([data-dish="garden"], [data-dish="salad"], [data-dish="tiramisu"], [data-dish="panna"]) { background-image: url("/seasonal-photos.webp"); background-size: 200% 200%; }
+.dish-photo:is([data-dish="garden"], [data-dish="salad"], [data-dish="tiramisu"], [data-dish="panna"]) { background-image: url("seasonal-photos.webp"); background-size: 200% 200%; }
 .dish-photo:is([data-dish="salad"], [data-dish="panna"]) { --image-x: 100%; }
 .dish-photo:is([data-dish="tiramisu"], [data-dish="panna"]) { --image-y: 100%; }
 .dish-photo[data-dish="pizza-deal"] { --image-x: 0%; }
@@ -440,7 +441,7 @@ textarea { resize: vertical; }
   body:has(#order-form:not([hidden])) .mobile-order { visibility: hidden; }
 }
 @media (max-width: 520px) {
-  :root { --hero-image: url("/hero-mobile.webp"); }
+  :root { --hero-image: url("hero-mobile.webp"); }
   .queue-tools { grid-template-columns: 1fr; }
   .showcase-admin > .staff-heading { align-items: flex-start; flex-direction: column; }
   .menu-edit-form, .menu-availability-form { margin-inline-start: 0; }

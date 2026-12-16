@@ -1,3 +1,4 @@
+const sitePrefix = document.documentElement.dataset.sitePrefix || "";
 "use strict";
 
 const menuItems = document.querySelector("#menu-items");
@@ -194,7 +195,7 @@ function pickupTime(value) {
 }
 
 async function findReceipt(id) {
-  const response = await fetch("/api/order-receipt", { headers: { "X-Order-Request": id } });
+  const response = await fetch(sitePrefix + "/api/order-receipt", { headers: { "X-Order-Request": id } });
   return response.ok ? response.json() : null;
 }
 
@@ -255,7 +256,7 @@ function showConfirmation(result, restoredAfterEdit = false) {
 
 async function refreshWindow() {
   try {
-    const response = await fetch("/api/order-window");
+    const response = await fetch(sitePrefix + "/api/order-window");
     if (!response.ok) throw new Error();
     state.window = await response.json();
     const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -582,7 +583,7 @@ function renderCart() {
 }
 
 async function loadMenu() {
-  const response = await fetch("/api/menu");
+  const response = await fetch(sitePrefix + "/api/menu");
   if (!response.ok) throw new Error();
   state.menu = await response.json();
   for (const id of state.cart.keys()) {
@@ -660,14 +661,14 @@ function updateSubmit() {
 orderForm.elements.payment.addEventListener("change", updateSubmit);
 
 function checkoutMemory(action, data = {}) {
-  return fetch("/api/customer-memory/" + action, {
+  return fetch(sitePrefix + "/api/customer-memory/" + action, {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data)
   });
 }
 
 async function refreshCheckoutMemory() {
   try {
-    const response = await fetch("/api/customer-memory");
+    const response = await fetch(sitePrefix + "/api/customer-memory");
     if (!response.ok) return;
     const memory = await response.json();
     savedCheckout = memory.saved;
@@ -739,7 +740,7 @@ async function previewGiftCard() {
   if (!["card", "cash"].includes(orderForm.elements.payment.value)) {
     throw new Error(t("Gift cards can be combined with cash or card at pickup."));
   }
-  const response = await fetch("/api/gift-preview", {
+  const response = await fetch(sitePrefix + "/api/gift-preview", {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ code, total: state.cartTotal })
   });
@@ -789,7 +790,7 @@ orderForm.addEventListener("submit", async event => {
       try { remember = (await checkoutMemory("prepare")).ok; } catch {}
     }
     renderCart();
-    const response = await fetch("/api/orders", {
+    const response = await fetch(sitePrefix + "/api/orders", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...payload, request_id: state.request.id, expected_total: state.cartTotal,
         ...(remember ? { remember_checkout: true } : {}),
@@ -865,7 +866,7 @@ startOrdering().catch(() => { menuStatus.textContent = t("The menu could not loa
 refreshWindow();
 setInterval(refreshWindow, 30000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshWindow(); });
-fetch("/api/payment-options").then(response => response.json()).then(options => {
+fetch(sitePrefix + "/api/payment-options").then(response => response.json()).then(options => {
   giftDetails.hidden = !options.gift_cards;
   if (options.online) orderForm.elements.payment.add(new Option(t("Pay online by card"), "online"));
   if (options.demo) {
