@@ -43,6 +43,7 @@ class ChatReplyTests(unittest.TestCase):
     def test_instructions_name_the_language_and_facts(self):
         text = app.chatbot_instructions("MENU: Margherita", "da")
         self.assertIn("Danish", text)
+        self.assertIn("language of the guest's latest message", text)
         self.assertIn("MENU: Margherita", text)
 
     def test_uses_the_configured_model(self):
