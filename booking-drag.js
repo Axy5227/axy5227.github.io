@@ -37,6 +37,16 @@ if (grid && form && window.PointerEvent) {
       window.scrollBy({ top: direction * 9, behavior: "instant" });
       updatePosition();
     }
+    // On a narrow screen the room scrolls sideways inside its frame.
+    const room = grid.closest(".floor-scroll");
+    if (room && room.scrollWidth > room.clientWidth) {
+      const edges = room.getBoundingClientRect();
+      const sideways = drag.x < edges.left + 40 ? -1 : drag.x > edges.right - 40 ? 1 : 0;
+      if (sideways) {
+        room.scrollLeft += sideways * 9;
+        updatePosition();
+      }
+    }
     drag.frame = requestAnimationFrame(scrollNearEdge);
   }
 

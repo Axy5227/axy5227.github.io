@@ -6,9 +6,38 @@ from itertools import combinations
 import json
 
 
-SEATS = {1: 2, 2: 4, 3: 4, 4: 2, 5: 4, 6: 8}
+# The dining room is 100 units wide and 72 deep. Each table has seats, a shape
+# and its place in the room: left, top, width and height in those units.
+ROOM = (100, 72)
+TABLES = {
+    1: (4, "booth", 2, 2, 18, 12), 2: (4, "booth", 22, 2, 18, 12),
+    3: (4, "booth", 60, 2, 18, 12), 4: (4, "booth", 80, 2, 18, 12),
+    5: (6, "long", 2, 19, 16, 10), 6: (6, "long", 2, 31, 16, 10), 7: (8, "long", 2, 43, 16, 11),
+    8: (4, "square", 24, 19, 9, 9), 9: (4, "square", 35, 19, 9, 9),
+    10: (4, "square", 24, 31, 9, 9), 11: (4, "square", 35, 31, 9, 9),
+    12: (2, "round", 24, 43, 9, 9), 13: (2, "round", 35, 43, 9, 9),
+    14: (4, "square", 51, 19, 9, 9), 15: (4, "square", 62, 19, 9, 9),
+    16: (4, "square", 51, 31, 9, 9), 17: (4, "square", 62, 31, 9, 9),
+    18: (2, "round", 51, 43, 9, 9), 19: (2, "round", 62, 43, 9, 9),
+    20: (2, "round", 78, 19, 9, 9), 21: (2, "round", 89, 19, 9, 9),
+    22: (2, "round", 78, 31, 9, 9), 23: (2, "round", 89, 31, 9, 9),
+    24: (2, "round", 78, 43, 9, 9), 25: (2, "round", 89, 43, 9, 9),
+}
+SEATS = {table: spec[0] for table, spec in TABLES.items()}
 CAPACITY = sum(SEATS.values())
-NEIGHBORS = {1: {2, 4}, 2: {1, 3, 5}, 3: {2, 6}, 4: {1, 5}, 5: {2, 4, 6}, 6: {3, 5}}
+OLD_CAPACITY = 24
+
+
+def grid(first):
+    """Neighbours in a block of two columns and three rows, numbered row by row."""
+    a, b, c, d, e, f = range(first, first + 6)
+    return {a: {b, c}, b: {a, d}, c: {a, d, e}, d: {b, c, f}, e: {c, f}, f: {d, e}}
+
+
+# Staff push together only tables that stand next to each other.
+NEIGHBORS = {1: set(), 2: set(), 3: set(), 4: set(), 5: {6}, 6: {5, 7}, 7: {6},
+             **grid(8), **grid(14), **grid(20)}
+MAX_GROUP = 3
 
 
 def connected(tables):
@@ -22,7 +51,7 @@ def connected(tables):
 
 TABLE_GROUPS = sorted(
     (sum(SEATS[table] for table in group), len(group), group)
-    for size in range(1, len(SEATS) + 1) for group in combinations(SEATS, size) if connected(group)
+    for size in range(1, MAX_GROUP + 1) for group in combinations(SEATS, size) if connected(group)
 )
 
 
@@ -80,22 +109,41 @@ def move_targets(db, booking):
     return targets
 
 
-CHAIRS = {
-    2: ((42, 3, 16, 10), (42, 47, 16, 10)),
-    4: ((42, 1, 16, 10), (42, 49, 16, 10), (19, 22, 10, 16), (71, 22, 10, 16)),
-    8: ((20, 4, 16, 10), (42, 4, 16, 10), (64, 4, 16, 10), (20, 46, 16, 10), (42, 46, 16, 10),
-        (64, 46, 16, 10), (2, 22, 10, 16), (88, 22, 10, 16)),
-}
-TOPS = {2: (37, 16, 26, 28), 4: (31, 13, 38, 34), 8: (14, 17, 72, 26)}
+def furniture(shape, seats, width, height):
+    """Draw a table and its chairs from above, in the table's own units."""
+    w, h = width * 10, height * 10
+    chairs, parts = [], []
+    if shape == "booth":
+        parts.append(f'<path class="floor-sofa" d="M{w*.06},{h*.12} h{w*.16} v{h*.76} h-{w*.16} z '
+                     f'M{w*.78},{h*.12} h{w*.16} v{h*.76} h-{w*.16} z"/>')
+        top = f'<ellipse class="floor-top" cx="{w/2}" cy="{h/2}" rx="{w*.24}" ry="{h*.3}"/>'
+    elif shape == "long":
+        per_side = seats // 2
+        step = w * .76 / per_side
+        for index in range(per_side):
+            x = w * .12 + step * index + step * .15
+            chairs += [(x, h * .02, step * .7, h * .2), (x, h * .78, step * .7, h * .2)]
+        top = f'<rect class="floor-top" x="{w*.1}" y="{h*.25}" width="{w*.8}" height="{h*.5}" rx="8"/>'
+    elif shape == "square":
+        chairs += [(w * .35, h * .03, w * .3, h * .15), (w * .35, h * .82, w * .3, h * .15),
+                   (w * .03, h * .35, w * .15, h * .3), (w * .82, h * .35, w * .15, h * .3)]
+        top = f'<rect class="floor-top" x="{w*.2}" y="{h*.2}" width="{w*.6}" height="{h*.6}" rx="8"/>'
+    else:
+        chairs += [(w * .04, h * .35, w * .17, h * .3), (w * .79, h * .35, w * .17, h * .3)]
+        top = f'<circle class="floor-top" cx="{w/2}" cy="{h/2}" r="{min(w, h)*.3}"/>'
+    parts += [f'<rect class="floor-chair" x="{x:.0f}" y="{y:.0f}" width="{cw:.0f}" height="{ch:.0f}" rx="6"/>'
+              for x, y, cw, ch in chairs]
+    return (f'<svg class="floor-furniture" viewBox="0 0 {w} {h}" aria-hidden="true" focusable="false">'
+            f'{"".join(parts)}{top}</svg>')
 
 
-def furniture(seats):
-    """Draw a table from above with one chair per seat."""
-    chairs = "".join(f'<rect class="floor-chair" x="{x}" y="{y}" width="{w}" height="{h}" rx="3"/>'
-                     for x, y, w, h in CHAIRS[seats])
-    x, y, w, h = TOPS[seats]
-    return (f'<svg class="floor-furniture" viewBox="0 0 100 60" aria-hidden="true" focusable="false">{chairs}'
-            f'<rect class="floor-top" x="{x}" y="{y}" width="{w}" height="{h}" rx="4"/></svg>')
+def placement_css():
+    """CSS for each table's place in the room. style.css holds a copy, checked by the tests."""
+    room_width, room_height = ROOM
+    return "\n".join(
+        f'.floor-tables > [data-floor-table="{table}"] {{ left: {left / room_width:.2%}; top: {top / room_height:.2%}; '
+        f'width: {width / room_width:.2%}; height: {height / room_height:.2%}; }}'
+        for table, (_, _, left, top, width, height) in TABLES.items())
 
 
 def view(rows, instant, visible_references, service_open, *, move_links=None, targets=None, drag_bookings=None,
@@ -108,37 +156,42 @@ def view(rows, instant, visible_references, service_open, *, move_links=None, ta
         for table in filter(None, row["table_numbers"].split(",")):
             following.setdefault(int(table), row["starts_at"][11:16])
     tiles = []
-    for table, seats in SEATS.items():
+    for table, (seats, shape, *_ ) in TABLES.items():
         reservation = occupied.get(table)
         state = reservation["status"] if reservation else "free" if service_open else "closed"
         label = {"confirmed": "Booked", "seated": "Seated", "free": "Free", "closed": "Closed"}[state]
-        details = ""
         if reservation:
             start, end = (datetime.fromisoformat(reservation[field]).strftime("%H:%M") for field in ("starts_at", "ends_at"))
-            details = (f'<small class="floor-time">{start}–{end}</small>'
-                       f'<small class="floor-guest"><span data-user-content>{escape(reservation["name"])}</span>'
-                       f' · {reservation["guests"]} <span>guests</span></small>')
-        elif table in following and state == "free":
-            details = f'<small class="floor-next"><span>Next booking</span> {following[table]}</small>'
-        tile = (f'{furniture(seats)}<strong><span>Table</span> {table:02d}</strong>'
-                f'<small>{seats} <span>seats</span></small><span class="floor-state">{label}</span>{details}')
-        attributes = f'class="floor-table" data-state="{state}" data-table="{table}"'
+            line = start
+            details = (f'<span class="visually-hidden">–{end} <span data-user-content>{escape(reservation["name"])}</span>'
+                       f' · {reservation["guests"]} <span>guests</span></span>')
+            hint = f'{escape(reservation["name"], quote=True)} · {reservation["guests"]} · {start}–{end}'
+        else:
+            line = f'{seats}<span class="visually-hidden"> <span>seats</span></span>'
+            details = (f'<span class="visually-hidden"><span>Next booking</span> {following[table]}</span>'
+                       if table in following and state == "free" else "")
+            hint = f"{seats} · {following.get(table, '')}".rstrip(" ·")
+        tile = (f'{furniture(shape, seats, *TABLES[table][4:])}<span class="floor-label">'
+                f'<strong><span class="visually-hidden">Table</span> {table:02d}</strong>'
+                f'<small class="floor-line">{line}</small>'
+                f'<span class="visually-hidden floor-state">{label}</span>{details}</span>')
+        attributes = f'class="floor-table" data-state="{state}" data-table="{table}" title="{hint}"'
         if targets is not None:
             group, reason = targets[table]
             if group:
                 value = ",".join(map(str, group))
                 label = "Move here" if len(group) == 1 else "Move to tables"
-                table_list = f' <span>{", ".join(f"{number:02d}" for number in group)}</span>' if len(group) > 1 else ""
-                tile += f'<span class="floor-action"><span>{label}</span>{table_list}</span>'
+                table_list = f' {", ".join(f"{number:02d}" for number in group)}' if len(group) > 1 else ""
+                tile += f'<span class="visually-hidden"><span>{label}</span>{table_list}</span>'
                 tile = f'<button {attributes} data-target="true" name="tables" value="{value}">{tile}</button>'
             else:
-                tile += f'<small class="floor-reason">{reason}</small>'
-                tile = f'<div {attributes}>{tile}</div>'
+                tile += f'<span class="visually-hidden">{reason}</span>'
+                tile = f'<div {attributes} data-unavailable="true">{tile}</div>'
         elif move_links is not None:
             destination = move_links.get(reservation["reference"]) if reservation else None
             if destination:
-                tile += '<small class="floor-action">Select booking</small>'
-                tile = f'<a {attributes} href="{escape(destination, quote=True)}">{tile}</a>'
+                tile += '<span class="visually-hidden">Select booking</span>'
+                tile = f'<a {attributes} data-selectable="true" href="{escape(destination, quote=True)}">{tile}</a>'
             else:
                 tile = f'<div {attributes}>{tile}</div>'
         elif reservation and reservation["reference"] in visible_references:
@@ -153,14 +206,16 @@ def view(rows, instant, visible_references, service_open, *, move_links=None, ta
             grip = (f'<a class="floor-grip" href="{url}" draggable="false" data-booking-ref="{reservation["reference"]}" '
                     f'data-assigned="{reservation["table_numbers"]}" data-move-targets="{payload}">'
                     '<span class="visually-hidden">Move booking</span><span aria-hidden="true">⠿</span></a>')
-        tiles.append(f'<li data-floor-table="{table}" data-seats="{seats}">{tile}{grip}</li>')
+        tiles.append(f'<li data-floor-table="{table}" data-seats="{seats}" data-shape="{shape}">{tile}{grip}</li>')
     unassigned = sum(not row["table_numbers"] for row in active)
     reminder = (f'<p class="field-help"><strong>{unassigned}</strong> '
                 '<span>Active reservations without an assigned table</span></p>') if unassigned else ""
     legend = "".join(f'<li data-state="{state}">{label}</li>' for state, label in
                      (("free", "Free"), ("confirmed", "Booked"), ("seated", "Seated"), ("closed", "Closed")))
-    return (f'<div class="dining-room"><p class="floor-windows"><span>Windows</span></p>'
-            f'<ol class="floor-tables" aria-label="Restaurant tables">{"".join(tiles)}</ol>'
-            '<div class="floor-service"><p class="floor-door"><span>Entrance</span></p>'
-            '<p class="floor-kitchen"><span>Kitchen</span> · <span>Pizza oven</span></p></div></div>'
+    zones = "".join(f'<span class="floor-zone floor-{name}"><span>{label}</span></span>' for name, label in (
+        ("entrance", "Entrance"), ("windows", "Windows"), ("toilets", "Toilets"), ("bar", "Bar"),
+        ("kitchen", "Kitchen"), ("oven", "Pizza oven")))
+    return (f'<div class="floor-scroll"><div class="dining-room">{zones}'
+            f'<ol class="floor-tables" aria-label="Restaurant tables">{"".join(tiles)}</ol></div></div>'
+            '<p class="field-help floor-swipe">Swipe sideways to see the whole room.</p>'
             f'<ul class="floor-legend" aria-label="Table status">{legend}</ul>{reminder}')
