@@ -78,7 +78,7 @@ class BookingTests(unittest.TestCase):
 
     def test_demo_bookings_fill_a_busy_restaurant_without_double_booking(self):
         with database(self.path) as db:
-            db.execute("UPDATE booking_settings SET seats = 24, max_party = 8")
+            db.execute("UPDATE booking_settings SET seats = 88, max_party = 8")
             added = bookings.refresh_demo(db)
             self.assertGreater(added, 150)
             self.assertEqual(bookings.refresh_demo(db), 0)
@@ -120,38 +120,68 @@ class BookingTests(unittest.TestCase):
     def test_staff_move_checks_the_whole_interval_and_capacity(self):
         at = datetime(2026, 12, 10, 12, tzinfo=LOCAL_ZONE)
         with database(self.path) as db:
-            token = bookings.insert_booking(db, "move-source", at, 4, "Test group", "", (2,))
-            bookings.insert_booking(db, "move-overlap", at.replace(minute=30), 4, "Later group", "", (3,))
-            bookings.insert_booking(db, "move-next", at.replace(hour=13, minute=30), 4, "Next group", "", (5,))
+            token = bookings.insert_booking(db, "move-source", at, 4, "Test group", "", (8,))
+            bookings.insert_booking(db, "move-overlap", at.replace(minute=30), 4, "Later group", "", (9,))
+            bookings.insert_booking(db, "move-next", at.replace(hour=13, minute=30), 4, "Next group", "", (10,))
             source = db.execute("SELECT * FROM bookings WHERE token = ?", (token,)).fetchone()
-            move = {"reference": source["reference"], "assigned": "2"}
+            move = {"reference": source["reference"], "assigned": "8"}
             targets = booking_floor.move_targets(db, source)
-            self.assertEqual(targets[1], ((), "Too small"))
-            self.assertEqual(targets[3], ((), "Unavailable for this period"))
-            self.assertEqual(targets[5], ((5,), ""))
-            for table in ("1", "3"):
+            self.assertEqual(targets[12], ((), "Too small"))
+            self.assertEqual(targets[9], ((), "Unavailable for this period"))
+            self.assertEqual(targets[10], ((10,), ""))
+            for table in ("12", "9"):
                 with self.assertRaisesRegex(ValueError, "unavailable"):
                     bookings.move_booking(db, {**move, "tables": table})
-            bookings.move_booking(db, {**move, "tables": "5"})
+            bookings.move_booking(db, {**move, "tables": "10"})
             with self.assertRaisesRegex(ValueError, "changed"):
-                bookings.move_booking(db, {**move, "tables": "6"})
+                bookings.move_booking(db, {**move, "tables": "11"})
             changed = db.execute("SELECT * FROM bookings WHERE token = ?", (token,)).fetchone()
-            self.assertEqual(changed["table_numbers"], "5")
+            self.assertEqual(changed["table_numbers"], "10")
             self.assertEqual(changed["starts_at"], source["starts_at"])
             self.assertEqual(changed["ends_at"], source["ends_at"])
 
     def test_staff_can_move_a_large_booking_to_a_connected_group(self):
         at = datetime(2026, 12, 10, 18, tzinfo=LOCAL_ZONE)
         with database(self.path) as db:
-            token = bookings.insert_booking(db, "move-large", at, 10, "Large group", "", (3, 6))
+            token = bookings.insert_booking(db, "move-large", at, 10, "Large group", "", (5, 6))
             row = db.execute("SELECT * FROM bookings WHERE token = ?", (token,)).fetchone()
-            group, _ = booking_floor.move_targets(db, row)[1]
-            self.assertIn(1, group)
+            group, _ = booking_floor.move_targets(db, row)[7]
+            self.assertIn(7, group)
             self.assertTrue(booking_floor.connected(group))
             self.assertGreaterEqual(sum(booking_floor.SEATS[number] for number in group), row["guests"])
             value = ",".join(map(str, group))
-            bookings.move_booking(db, {"reference": row["reference"], "assigned": "3,6", "tables": value})
+            bookings.move_booking(db, {"reference": row["reference"], "assigned": "5,6", "tables": value})
             self.assertEqual(db.execute("SELECT table_numbers FROM bookings WHERE token = ?", (token,)).fetchone()[0], value)
+
+    def test_larger_room_reseats_upcoming_bookings(self):
+        with database(self.path) as db:
+            db.execute("ALTER TABLE booking_settings DROP COLUMN floor_layout")
+            db.execute("UPDATE booking_settings SET seats = 24")
+            at = datetime(2026, 12, 11, 18, tzinfo=LOCAL_ZONE)
+            bookings.insert_booking(db, "old-large", at, 8, "Old layout", "", (6,))
+            bookings.insert_booking(db, "old-pair", at, 2, "Old layout", "", (1,))
+            bookings.initialize(db)
+            self.assertEqual(bookings.settings(db)["seats"], booking_floor.CAPACITY)
+            rows = db.execute("SELECT guests, table_numbers FROM bookings ORDER BY guests").fetchall()
+            for row in rows:
+                seats = sum(booking_floor.SEATS[int(table)] for table in row["table_numbers"].split(","))
+                self.assertGreaterEqual(seats, row["guests"])
+            self.assertTrue(set(rows[0]["table_numbers"].split(",")).isdisjoint(rows[1]["table_numbers"].split(",")))
+
+    def test_stylesheet_places_every_table(self):
+        self.assertIn(booking_floor.placement_css(), Path("style.css").read_text(encoding="utf-8"))
+
+    def test_list_shows_one_day_at_a_time(self):
+        with database(self.path) as db:
+            for day in (10, 11):
+                bookings.insert_booking(db, f"day-{day}", datetime(2026, 12, day, 19, tzinfo=LOCAL_ZONE),
+                                        2, f"Guest {day}", "", (12,))
+            page = bookings.management_view(db, "csrf", {"date": "2026-12-11"})
+            self.assertIn("Guest 11", page)
+            self.assertNotIn("Guest 10", page)
+            self.assertIn("date=2026-12-10", page)
+            self.assertIn("date=2026-12-12", page)
+            self.assertIn("Guest 10", bookings.management_view(db, "csrf", {}))
 
     def test_capacity_covers_overlapping_times_and_releases_cancelled_bookings(self):
         def submit(values):

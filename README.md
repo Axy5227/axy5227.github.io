@@ -25,6 +25,11 @@ starter som standard i undervisningstilstand og bruger skemaet `nordic_napels_de
 Åbn **Menu → Admin login** for at se underviserens login til `Testadmin`.
 Brug fiktive kontaktoplysninger. De tidligere SQLite-filer læses ikke ved normal opstart.
 
+Restauranten har 25 borde med 88 pladser: booths ved indgangen, langborde til
+grupper, borde i midten og små borde ved vinduerne. Bordenes placering står i
+`TABLES` i `booking_floor.py`. Kør `booking_floor.placement_css()` og kopiér
+resultatet til `style.css`, hvis du flytter et bord.
+
 I demoen fylder appen selv bordbookingerne op som i en travl restaurant: fiktive
 gæster fra tre dage tilbage til to uger frem, flest til frokost og aften og flere i
 weekenden. Gamle bookinger bliver afsluttet af sig selv, og der er altid et par

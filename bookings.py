@@ -38,7 +38,7 @@ def initialize(db):
             id INTEGER PRIMARY KEY CHECK (id = 1),
             seats INTEGER NOT NULL, max_party INTEGER NOT NULL, enabled INTEGER NOT NULL
         );
-        INSERT INTO booking_settings VALUES (1, 24, 8, 1) ON CONFLICT DO NOTHING;
+        INSERT INTO booking_settings (id, seats, max_party, enabled) VALUES (1, 88, 8, 1) ON CONFLICT DO NOTHING;
         CREATE TABLE IF NOT EXISTS bookings (
             id INTEGER PRIMARY KEY,
             reference TEXT NOT NULL UNIQUE, token TEXT NOT NULL UNIQUE,
@@ -54,6 +54,24 @@ def initialize(db):
         booking_floor.backfill(db)
     if "is_demo" not in columns:
         db.execute("ALTER TABLE bookings ADD COLUMN is_demo INTEGER NOT NULL DEFAULT 0")
+    if "floor_layout" not in db.columns("booking_settings"):
+        move_to_larger_room(db)
+
+
+def move_to_larger_room(db):
+    """Open the 25-table dining room and seat upcoming bookings at its tables."""
+    db.execute("ALTER TABLE booking_settings ADD COLUMN floor_layout INTEGER NOT NULL DEFAULT 2")
+    db.execute("UPDATE booking_settings SET seats = ? WHERE seats >= ?",
+               (booking_floor.CAPACITY, booking_floor.OLD_CAPACITY))
+    rows = db.execute("""SELECT * FROM bookings WHERE ends_at > ? AND status IN ('confirmed', 'seated')
+                         ORDER BY starts_at, id""", (now().isoformat(),)).fetchall()
+    placed = []
+    for row in rows:
+        tables = booking_floor.allocate(placed, row["starts_at"], row["ends_at"], row["guests"], booking_floor.CAPACITY)
+        numbers = ",".join(map(str, tables))
+        db.execute("UPDATE bookings SET table_numbers = ? WHERE id = ?", (numbers, row["id"]))
+        if tables:
+            placed.append(dict(row, table_numbers=numbers))
 
 
 def settings(db):
@@ -150,7 +168,7 @@ def insert_booking(db, key, start, guests, name, phone, tables, status="confirme
 
 DEMO_PAST_DAYS = 3
 DEMO_FUTURE_DAYS = 14
-DEMO_FREE_SEATS = 6
+DEMO_FREE_SEATS = 12
 DEMO_NAMES = (
     "Minh Anh", "Bảo Ngọc", "Gia Huy", "Thanh Hà", "An Nhiên", "Quang Phúc", "Khánh Linh", "Hoàng Nam",
     "Thu Trang", "Đức Anh", "Mai Phương", "Tuấn Kiệt", "Ngọc Hân", "Văn Long", "Hải Yến", "Phương Thảo",
@@ -171,7 +189,7 @@ def demo_demand(minute, weekend):
         demand = .8
     else:
         demand = .45
-    return demand * (1.35 if weekend else 1)
+    return demand * 3.4 * (1.3 if weekend else 1)
 
 
 def demo_plan(day, service, max_party):
@@ -213,7 +231,7 @@ def refresh_demo(db):
     low = datetime.combine(window[0], datetime.min.time(), operations.LOCAL_ZONE).isoformat()
     high = datetime.combine(window[-1] + timedelta(days=1), datetime.min.time(), operations.LOCAL_ZONE).isoformat()
     plans = {day: demo_plan(day, service, config["max_party"]) for day in window}
-    keys = {sha256(f"booking-demo-v2:{day}:{index}".encode()).hexdigest()[:32]
+    keys = {sha256(f"booking-demo-v3:{day}:{index}".encode()).hexdigest()[:32]
             for day, plan in plans.items() for index in range(len(plan))}
     rows = db.execute("SELECT * FROM bookings WHERE starts_at >= ? AND starts_at < ?", (low, high)).fetchall()
     stale = [row["id"] for row in rows if row["is_demo"] and row["request_id"] not in keys]
@@ -225,13 +243,13 @@ def refresh_demo(db):
     values = []
     for day, plan in plans.items():
         for index, (start, guests, name, chance) in enumerate(plan):
-            key = sha256(f"booking-demo-v2:{day}:{index}".encode()).hexdigest()[:32]
+            key = sha256(f"booking-demo-v3:{day}:{index}".encode()).hexdigest()[:32]
             if key in existing:
                 continue
             end = start + VISIT
             tables = booking_floor.allocate(placed, start.isoformat(), end.isoformat(), guests, seat_limit)
             # A host would not seat a couple at the eight-person table.
-            if not tables or sum(booking_floor.SEATS[table] for table in tables) - guests > 3:
+            if not tables or sum(booking_floor.SEATS[table] for table in tables) - guests > 2:
                 continue
             table_numbers = ",".join(map(str, tables))
             placed.append({"starts_at": start.isoformat(), "ends_at": end.isoformat(),
@@ -250,7 +268,7 @@ def change_settings(db, form):
         seats = integer(form.get("seats", ""), 1, booking_floor.CAPACITY)
         max_party = integer(form.get("max_party", ""), 1, min(20, seats))
     except ValueError:
-        raise ValueError("Enter 1–24 seats and a maximum party size no greater than 20 or the seat capacity.") from None
+        raise ValueError("Enter 1–88 seats and a maximum party size no greater than 20 or the seat capacity.") from None
     db.execute("UPDATE booking_settings SET seats = ?, max_party = ?, enabled = ? WHERE id = 1",
                (seats, max_party, form.get("enabled") == "1"))
 
@@ -370,36 +388,31 @@ def confirmation_view(row, restaurant_location):
 
 def management_view(db, csrf, query, error=""):
     config = settings(db)
-    day = query.get("date", "")
-    if day:
-        try:
-            day = date.fromisoformat(day).isoformat()
-        except ValueError:
-            day = ""
+    try:
+        day = date.fromisoformat(query.get("date", "")).isoformat()
+    except ValueError:
+        day = now().date().isoformat()
     selected = query.get("filter", "active")
     filters = {"active": "Active bookings", "all": "All bookings", **STATES}
     if selected not in filters:
         selected = "active"
     clauses, params = [], []
-    if day:
-        clauses.append("starts_at >= ? AND starts_at <= ?")
-        params.extend([day, day + "T23:59:59"])
+    clauses.append("starts_at >= ? AND starts_at <= ?")
+    params.extend([day, day + "T23:59:59"])
     if selected in STATES:
         clauses.append("status = ?")
         params.append(selected)
     elif selected == "active":
         clauses.append("status IN ('confirmed', 'seated')")
     where = " WHERE " + " AND ".join(clauses) if clauses else ""
-    rows = db.execute(
-        "SELECT * FROM bookings" + where + " ORDER BY starts_at < ?, starts_at, id", (*params, now().isoformat())
-    ).fetchall()
+    rows = db.execute("SELECT * FROM bookings" + where + " ORDER BY starts_at, id", params).fetchall()
     option_tags = "".join(
         f'<option value="{value}"{" selected" if value == selected else ""}>{label}</option>'
         for value, label in filters.items()
     )
     token = f'<input type="hidden" name="csrf" value="{escape(csrf, quote=True)}">'
     instant = now()
-    floor_day = date.fromisoformat(day) if day else instant.date()
+    floor_day = date.fromisoformat(day)
     clock = query.get("time", "")
     service = operations.settings(db)
     if operations.CLOCK.fullmatch(clock):
@@ -472,6 +485,15 @@ def management_view(db, csrf, query, error=""):
             plan = f'<form method="post" action="/admin/bookings/move">{token}{hidden}{plan}</form>'
         else:
             move_help = '<p class="field-help">Select a reserved or seated table to choose a booking.</p>'
+    def day_link(target):
+        return escape("/admin/bookings?" + urlencode({"date": target.isoformat(), "time": clock, "filter": selected}), quote=True)
+
+    today = instant.date()
+    day_nav = f"""<nav class="booking-days" aria-label="Choose day">
+        <a class="button secondary" href="{day_link(floor_day - timedelta(days=1))}" rel="prev"><span aria-hidden="true">‹</span> <span>Previous day</span></a>
+        <a class="button secondary"{' aria-current="date"' if floor_day == today else ''} href="{day_link(today)}">Today</a>
+        <a class="button secondary" href="{day_link(floor_day + timedelta(days=1))}" rel="next"><span>Next day</span> <span aria-hidden="true">›</span></a>
+      </nav>"""
     preserved_filter = (f'<input type="hidden" name="date" value="{day}">'
                         f'<input type="hidden" name="filter" value="{selected}">'
                         f'<input type="hidden" name="time" value="{clock}">')
@@ -514,6 +536,7 @@ def management_view(db, csrf, query, error=""):
         </div>
         <button type="submit" class="secondary">Apply filters</button>
       </form>
+      {day_nav}
       <section class="panel booking-floor" id="booking-floor" aria-labelledby="floor-title">
         <div class="floor-heading"><h2 id="floor-title">Dining room floor plan</h2>{move_tools}</div>
         <p class="field-help"><span>Table status at the selected time</span> · <strong>{display_date(floor_day.isoformat())} · {clock}</strong></p>
@@ -524,7 +547,8 @@ def management_view(db, csrf, query, error=""):
         </dl>
         {floor_notice}{move_help}{plan}
       </section>
-      <h2 class="booking-list-title">Reservations</h2>
+      <div class="booking-list-heading"><h2 class="booking-list-title">Reservations</h2>
+        <p><strong>{display_date(day)}</strong> · {len(rows)} <span>shown</span></p></div>
       <div class="order-grid" id="booking-grid">{content}</div>
       <section class="panel availability" id="booking-settings">
         <h2>Booking settings</h2>
