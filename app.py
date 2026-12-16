@@ -1272,7 +1272,13 @@ class Handler(BaseHTTPRequestHandler):
             return
         username = CLASSROOM_USERNAME if self.server.classroom_demo else "admin"
         password = form.get("password", "")
-        if not admin or not 1 <= len(password) <= 256 or form.get("username") != username or not secrets.compare_digest(
+        given = form.get("username", "").strip()
+        if self.server.classroom_demo:
+            # Accept the demo login as shown on the page, even when copied with spaces.
+            password = password.strip()
+            given = given.casefold()
+            username = username.casefold()
+        if not admin or not 1 <= len(password) <= 256 or given != username or not secrets.compare_digest(
                 admin["digest"], password_digest(password, admin["salt"])):
             self.reply(401, login_page(admin, "Incorrect username or password.", classroom_demo=self.server.classroom_demo))
             return
