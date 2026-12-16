@@ -4,6 +4,7 @@ from contextlib import asynccontextmanager
 from http.client import HTTPConnection, HTTPException
 import json
 import re
+import traceback
 from threading import Event, Thread
 
 import streamlit as st
@@ -149,6 +150,14 @@ Nordic Napels is starting. This page reloads by itself.</p>"""
 
 
 async def restaurant_route(request):
+    try:
+        return await proxy_restaurant(request)
+    except Exception as error:
+        log("proxy failed:\n" + traceback.format_exc())
+        return PlainTextResponse(f"Restaurant proxy error: {type(error).__name__}", 500)
+
+
+async def proxy_restaurant(request):
     state = app.state.get("restaurant") or {}
     port = state.get("port")
     if port is None:
