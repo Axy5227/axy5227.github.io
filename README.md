@@ -31,6 +31,16 @@ i en tom database og skal være 12–256 tegn. `NORDIC_DEMO_PAYMENTS = "1"` akti
 simuleret kort- og QR-betaling samt gavekort. Demoen bruger simulerede betalinger
 som standard.
 
+## Chatbot
+
+Forsiden har en chatbot nederst til højre, der svarer med Google Gemini
+(`GEMINI_MODEL = "gemini-3.5-flash-lite"` i `app.py`). Den kender menuen,
+priserne, allergenerne, åbningstiderne og adressen fra databasen og svarer på
+sidens sprog. Opret en API-nøgle i Google AI Studio, og angiv den som
+`GEMINI_API_KEY` i Streamlit Secrets, i `.streamlit/secrets.toml` eller som
+miljøvariabel. Gem den aldrig i Git. Uden nøgle viser chatten en besked om, at
+den ikke er sat op. Hver gæst kan sende 20 beskeder pr. 5 minutter.
+
 ## Tilpas restauranten
 
 Redigér retter, priser i hele VND, allergener, oversættelser og billeder i admin under *Menu editor*. `menu.json` indeholder grundmenuen for en ny installation. Størrelser, ekstra tilvalg og kombinationer ligger i `menu_options.py`. Retternes beskrivelser og brugerfladen har engelsk, dansk og vietnamesisk i `translations.txt`. Genstart appen efter kildeændringer. Tilpas adresse, kortlink, telefon, parkering og offentlig transport i admin under *Contact and location*. Oplysningerne vises på kundesiden. Adresse, kortlink og telefon vises også på bekræftelserne.
