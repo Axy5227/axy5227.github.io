@@ -80,21 +80,48 @@ def move_targets(db, booking):
     return targets
 
 
-def view(rows, instant, visible_references, service_open, *, move_links=None, targets=None, drag_bookings=None):
+CHAIRS = {
+    2: ((42, 3, 16, 10), (42, 47, 16, 10)),
+    4: ((42, 1, 16, 10), (42, 49, 16, 10), (19, 22, 10, 16), (71, 22, 10, 16)),
+    8: ((20, 4, 16, 10), (42, 4, 16, 10), (64, 4, 16, 10), (20, 46, 16, 10), (42, 46, 16, 10),
+        (64, 46, 16, 10), (2, 22, 10, 16), (88, 22, 10, 16)),
+}
+TOPS = {2: (37, 16, 26, 28), 4: (31, 13, 38, 34), 8: (14, 17, 72, 26)}
+
+
+def furniture(seats):
+    """Draw a table from above with one chair per seat."""
+    chairs = "".join(f'<rect class="floor-chair" x="{x}" y="{y}" width="{w}" height="{h}" rx="3"/>'
+                     for x, y, w, h in CHAIRS[seats])
+    x, y, w, h = TOPS[seats]
+    return (f'<svg class="floor-furniture" viewBox="0 0 100 60" aria-hidden="true" focusable="false">{chairs}'
+            f'<rect class="floor-top" x="{x}" y="{y}" width="{w}" height="{h}" rx="4"/></svg>')
+
+
+def view(rows, instant, visible_references, service_open, *, move_links=None, targets=None, drag_bookings=None,
+         upcoming=()):
     clock = instant.isoformat()
     active = [row for row in rows if row["starts_at"] <= clock < row["ends_at"]]
     occupied = {int(table): row for row in active if row["table_numbers"] for table in row["table_numbers"].split(",")}
+    following = {}
+    for row in upcoming:
+        for table in filter(None, row["table_numbers"].split(",")):
+            following.setdefault(int(table), row["starts_at"][11:16])
     tiles = []
     for table, seats in SEATS.items():
         reservation = occupied.get(table)
         state = reservation["status"] if reservation else "free" if service_open else "closed"
         label = {"confirmed": "Booked", "seated": "Seated", "free": "Free", "closed": "Closed"}[state]
-        slot = ""
+        details = ""
         if reservation:
             start, end = (datetime.fromisoformat(reservation[field]).strftime("%H:%M") for field in ("starts_at", "ends_at"))
-            slot = f'<small>{start}–{end}</small>'
-        tile = (f'<strong><span>Table</span> {table:02d}</strong>'
-                f'<small>{seats} <span>seats</span></small><span class="floor-state">{label}</span>{slot}')
+            details = (f'<small class="floor-time">{start}–{end}</small>'
+                       f'<small class="floor-guest"><span data-user-content>{escape(reservation["name"])}</span>'
+                       f' · {reservation["guests"]} <span>guests</span></small>')
+        elif table in following and state == "free":
+            details = f'<small class="floor-next"><span>Next booking</span> {following[table]}</small>'
+        tile = (f'{furniture(seats)}<strong><span>Table</span> {table:02d}</strong>'
+                f'<small>{seats} <span>seats</span></small><span class="floor-state">{label}</span>{details}')
         attributes = f'class="floor-table" data-state="{state}" data-table="{table}"'
         if targets is not None:
             group, reason = targets[table]
@@ -126,10 +153,14 @@ def view(rows, instant, visible_references, service_open, *, move_links=None, ta
             grip = (f'<a class="floor-grip" href="{url}" draggable="false" data-booking-ref="{reservation["reference"]}" '
                     f'data-assigned="{reservation["table_numbers"]}" data-move-targets="{payload}">'
                     '<span class="visually-hidden">Move booking</span><span aria-hidden="true">⠿</span></a>')
-        tiles.append(f'<li data-floor-table="{table}">{tile}{grip}</li>')
+        tiles.append(f'<li data-floor-table="{table}" data-seats="{seats}">{tile}{grip}</li>')
     unassigned = sum(not row["table_numbers"] for row in active)
     reminder = (f'<p class="field-help"><strong>{unassigned}</strong> '
                 '<span>Active reservations without an assigned table</span></p>') if unassigned else ""
-    return (f'<div class="dining-room"><div class="floor-edges"><span>Windows</span><span>Kitchen</span></div>'
+    legend = "".join(f'<li data-state="{state}">{label}</li>' for state, label in
+                     (("free", "Free"), ("confirmed", "Booked"), ("seated", "Seated"), ("closed", "Closed")))
+    return (f'<div class="dining-room"><p class="floor-windows"><span>Windows</span></p>'
             f'<ol class="floor-tables" aria-label="Restaurant tables">{"".join(tiles)}</ol>'
-            f'<p class="floor-door">Entrance</p></div>{reminder}')
+            '<div class="floor-service"><p class="floor-door"><span>Entrance</span></p>'
+            '<p class="floor-kitchen"><span>Kitchen</span> · <span>Pizza oven</span></p></div></div>'
+            f'<ul class="floor-legend" aria-label="Table status">{legend}</ul>{reminder}')
