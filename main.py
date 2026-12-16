@@ -49,16 +49,23 @@ REQUEST_HEADERS = (
 
 
 CLOUD_PREFIX = "/~/+"
-SITE_ATTRIBUTES = re.compile(r"""(\s(?:href|src|action)=["'])(/(?!/))""", re.IGNORECASE)
+# Streamlit keeps "/" for its own page, which Streamlit Cloud waits on before it
+# shows the app. The restaurant's front page lives at /site inside that page.
+SITE_HOME = "/site"
+SITE_ATTRIBUTES = re.compile(r"""(\s(?:href|src|action)=["'])(/(?!/)[^"']*)""", re.IGNORECASE)
 COOKIE_PATH = re.compile(r"(?<=; Path=)/")
 
 
 def external_path(url, prefix):
-    return prefix + url if url.startswith("/") and not url.startswith("//") else url
+    if not url.startswith("/") or url.startswith("//"):
+        return url
+    if url == "/" or url[1] in "?#":
+        url = SITE_HOME + url[1:]
+    return prefix + url
 
 
 def prefixed_html(text, prefix):
-    text = SITE_ATTRIBUTES.sub(lambda match: match[1] + prefix + match[2], text)
+    text = SITE_ATTRIBUTES.sub(lambda match: match[1] + external_path(match[2], prefix), text)
     return text.replace("<html ", f'<html data-site-prefix="{prefix}" ', 1)
 
 
@@ -77,12 +84,11 @@ def prefixed_json(payload, prefix):
 
 def restaurant_response(upstream, method, prefix):
     content = upstream.read()
-    if prefix:
-        mime = upstream.headers.get_content_type()
-        if mime == "text/html" and content:
-            content = prefixed_html(content.decode("utf-8"), prefix).encode("utf-8")
-        if mime == "application/json" and content:
-            content = json.dumps(prefixed_json(json.loads(content), prefix), ensure_ascii=False).encode("utf-8")
+    mime = upstream.headers.get_content_type()
+    if mime == "text/html" and content:
+        content = prefixed_html(content.decode("utf-8"), prefix).encode("utf-8")
+    if mime == "application/json" and content:
+        content = json.dumps(prefixed_json(json.loads(content), prefix), ensure_ascii=False).encode("utf-8")
 
     response = Response(b"" if method == "HEAD" else content, upstream.status)
     response.raw_headers = [(b"content-length", str(len(content)).encode("ascii"))]
@@ -90,11 +96,11 @@ def restaurant_response(upstream, method, prefix):
         name = key.lower()
         if name in {"connection", "content-length", "date", "server", "transfer-encoding"}:
             continue
-        if prefix and name == "location":
+        if name == "location":
             value = external_path(value, prefix)
         if prefix and name == "set-cookie":
             value = COOKIE_PATH.sub(prefix + "/", value, count=1)
-        if prefix and name == "content-security-policy":
+        if name == "content-security-policy":
             value = value.replace("frame-ancestors 'none'", "frame-ancestors 'self'")
         response.raw_headers.append((name.encode("ascii"), value.encode("latin-1")))
     return response
@@ -123,6 +129,8 @@ async def restaurant_route(request):
                               or setting("NORDIC_STREAMLIT_PREFIX") == CLOUD_PREFIX) else ""
     if prefixed_request:
         raw_path = raw_path.removeprefix(CLOUD_PREFIX.encode())
+    if raw_path == SITE_HOME.encode():
+        raw_path = b"/"
     query = request.scope["query_string"]
     target = (raw_path + (b"?" + query if query else b"")).decode("ascii")
     headers = {key: request.headers[key] for key in REQUEST_HEADERS if key in request.headers}
@@ -158,9 +166,28 @@ app = st.App(
     __file__,
     lifespan=restaurant_lifespan,
     routes=[Route(prefix + path, restaurant_route, methods=["GET", "POST"])
-            for prefix in ("", CLOUD_PREFIX) for path in (*ASSETS, *RESTAURANT_PAGES)],
+            for prefix in ("", CLOUD_PREFIX)
+            for path in (SITE_HOME if path == "/" else path for path in (*ASSETS, *RESTAURANT_PAGES))],
 )
 
 
-if __name__ == "__main__" and not st.runtime.exists():
-    local_main()
+FULL_PAGE = """<style>
+header[data-testid="stHeader"], footer { display: none; }
+[data-testid="stMainBlockContainer"], .block-container { padding: 0; max-width: none; }
+[data-testid="stIFrame"], iframe { width: 100%; height: 100vh; border: 0; display: block; }
+</style>"""
+# The frame's address is relative to the Streamlit page, so it also works under /~/+.
+OPEN_SITE = '<script>location.replace(new URL("site", document.baseURI).href)</script>'
+
+
+def show_restaurant():
+    st.set_page_config(page_title="Nordic Napels", layout="wide")
+    st.html(FULL_PAGE)
+    st.iframe(OPEN_SITE, height=800)
+
+
+if __name__ == "__main__":
+    if st.runtime.exists():
+        show_restaurant()
+    else:
+        local_main()
