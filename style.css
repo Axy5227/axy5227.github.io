@@ -23,7 +23,12 @@
 html { scroll-behavior: smooth; }
 body { margin: 0; background: var(--cream); color: var(--ink); font: 1rem/1.5 "Segoe UI", system-ui, sans-serif; }
 h1, h2, h3, h4, p { margin: 0; }
-h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; line-height: 1.08; font-weight: 600; }
+/* Georgia has no stacked Vietnamese accents (ắ, ộ, ữ ...), so Chrome splits
+   them into a letter plus a loose mark. Vietnamese pages use serif fonts that
+   carry the full Vietnamese alphabet. */
+:root { --serif: Georgia, "Times New Roman", serif; }
+html[lang="vi"] { --serif: "Noto Serif", Cambria, "Times New Roman", "Liberation Serif", serif; }
+h1, h2, h3 { font-family: var(--serif); line-height: 1.08; font-weight: 600; }
 h2 { font-size: clamp(1.8rem, 4vw, 2.7rem); letter-spacing: -.038em; }
 h3 { font-size: 1.3rem; }
 a { color: inherit; }
@@ -45,7 +50,7 @@ button.secondary:disabled { border-color: var(--line); background: var(--soft-gr
 .mast { min-height: 72px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: .8rem; }
 .mast > :first-child { justify-self: start; }
 .mast > :last-child { justify-self: end; }
-.staff .brand, .brand { color: var(--forest); font: 700 clamp(1.1rem, 3vw, 1.7rem)/1 Georgia, serif; letter-spacing: .025em; text-decoration: none; white-space: nowrap; }
+.staff .brand, .brand { color: var(--forest); font: 700 clamp(1.1rem, 3vw, 1.7rem)/1 var(--serif); letter-spacing: .025em; text-decoration: none; white-space: nowrap; }
 .brand span { color: var(--accent); }
 .cart-link { min-height: 44px; display: flex; align-items: center; gap: .4rem; padding: .35rem .65rem; border: 1px solid var(--line); border-radius: 7px; text-decoration: none; font-weight: 700; }
 #cart-count { min-width: 23px; text-align: center; border-radius: 20px; background: var(--forest); color: white; font-size: .8rem; }

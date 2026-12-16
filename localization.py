@@ -20,6 +20,10 @@ def translate(value, language):
     words = STRINGS[language]
     if value in words:
         return words[value]
+    match = re.fullmatch(r"(.+) \| Nordic Napels", value)
+    if match:
+        # Page titles such as "Book a table | Nordic Napels" in the browser tab.
+        return f"{translate(match[1], language)} | Nordic Napels"
     match = re.fullmatch(r"(Estimated pickup|Pickup) ([0-9:]+) Vietnam time(\.)?", value)
     if match:
         key = "Estimated pickup {time} Vietnam time." if match[1] == "Estimated pickup" else "Pickup {time} Vietnam time"
