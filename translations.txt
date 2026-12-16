@@ -589,13 +589,6 @@ Entrance|Indgang|Lối vào|Eingang|Entrée
 Restaurant tables|Restaurantens borde|Bàn trong nhà hàng|Tische des Restaurants|Tables du restaurant
 Active reservations without an assigned table|Aktive reservationer uden tildelt bord|Đặt bàn đang hoạt động chưa có số bàn|Aktive Reservierungen ohne Tischzuweisung|Réservations actives sans table attribuée
 Table not assigned|Bord ikke tildelt|Chưa gán bàn|Kein Tisch zugewiesen|Table non attribuée
-Demo booking|Demobooking|Đặt bàn mẫu|Demoreservierung|Réservation de démonstration
-Load demo bookings|Indlæs demobookinger|Tải đặt bàn mẫu|Demoreservierungen laden|Charger les réservations de démonstration
-Clear demo bookings|Fjern demobookinger|Xóa đặt bàn mẫu|Demoreservierungen entfernen|Effacer les réservations de démonstration
-Demo bookings loaded.|Demobookinger indlæst.|Đã tải đặt bàn mẫu.|Demoreservierungen geladen.|Réservations de démonstration chargées.
-Demo bookings are already available.|Demobookingerne er allerede tilgængelige.|Đặt bàn mẫu đã có sẵn.|Demoreservierungen sind bereits vorhanden.|Les réservations de démonstration sont déjà disponibles.
-Demo bookings cleared.|Demobookinger fjernet.|Đã xóa đặt bàn mẫu.|Demoreservierungen entfernt.|Réservations de démonstration effacées.
-No suitable service times for demo bookings.|Ingen åbningstider passer til demobookingerne.|Không có giờ phục vụ phù hợp cho đặt bàn mẫu.|Keine passenden Servicezeiten für Demoreservierungen.|Aucun créneau adapté aux réservations de démonstration.
 Enter 1–24 seats and a maximum party size no greater than 20 or the seat capacity.|Angiv 1–24 siddepladser og en gruppestørrelse på højst 20 og højst antallet af siddepladser.|Nhập 1–24 chỗ và số khách tối đa không quá 20 hoặc số chỗ.|Geben Sie 1 bis 24 Plätze ein. Die Gruppengröße darf weder 20 noch die Zahl der Plätze überschreiten.|Indiquez de 1 à 24 places. La taille du groupe ne peut dépasser 20 ni le nombre de places.
 Simulated review|Simuleret gennemgang|Kiểm tra mô phỏng|Simulierte Prüfung|Vérification simulée
 Simulation only. Kitchen approval is recorded separately.|Kun til simulering. Køkkenets godkendelse registreres særskilt.|Chỉ mô phỏng. Xác nhận của bếp được ghi riêng.|Nur Simulation. Die Freigabe durch die Küche wird separat erfasst.|Simulation uniquement. La validation de la cuisine est enregistrée séparément.
@@ -641,3 +634,10 @@ The assistant could not answer right now. Try again shortly.|Assistenten kunne i
 The chat assistant is not set up yet.|Chatassistenten er ikke sat op endnu.|Trợ lý trò chuyện chưa được thiết lập.|Der Chat-Assistent ist noch nicht eingerichtet.|L'assistant de discussion n'est pas encore configuré.
 Too many questions. Try again in a few minutes.|For mange spørgsmål. Prøv igen om et par minutter.|Bạn đã hỏi quá nhiều. Vui lòng thử lại sau vài phút.|Zu viele Fragen. Bitte versuchen Sie es in ein paar Minuten erneut.|Trop de questions. Réessayez dans quelques minutes.
 Write a question of up to 1000 characters.|Skriv et spørgsmål på højst 1000 tegn.|Hãy viết câu hỏi tối đa 1000 ký tự.|Schreiben Sie eine Frage mit höchstens 1000 Zeichen.|Écrivez une question de 1000 caractères maximum.
+guests|gæster|khách|Gäste|personnes
+Next booking|Næste booking|Lượt đặt tiếp theo|Nächste Reservierung|Prochaine réservation
+Pizza oven|Pizzaovn|Lò pizza|Pizzaofen|Four à pizza
+Table status|Bordstatus|Trạng thái bàn|Tischstatus|Statut des tables
+Bookings this day|Bookinger denne dag|Lượt đặt trong ngày|Reservierungen an diesem Tag|Réservations du jour
+Guests this day|Gæster denne dag|Khách trong ngày|Gäste an diesem Tag|Personnes du jour
+Guests at this time|Gæster på tidspunktet|Khách vào lúc này|Gäste zu dieser Zeit|Personnes à cette heure

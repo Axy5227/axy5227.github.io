@@ -25,6 +25,11 @@ starter som standard i undervisningstilstand og bruger skemaet `nordic_napels_de
 Åbn **Menu → Admin login** for at se underviserens login til `Testadmin`.
 Brug fiktive kontaktoplysninger. De tidligere SQLite-filer læses ikke ved normal opstart.
 
+I demoen fylder appen selv bordbookingerne op som i en travl restaurant: fiktive
+gæster fra tre dage tilbage til to uger frem, flest til frokost og aften og flere i
+weekenden. Gamle bookinger bliver afsluttet af sig selv, og der er altid et par
+pladser fri til gæster, der booker online. Det sker, når admin åbner *Table bookings*.
+
 Sæt `NORDIC_CLASSROOM_DEMO = "0"` i Secrets for at bruge det separate skema
 `nordic_napels` med privat admin. `NORDIC_ADMIN_PASSWORD` opretter brugeren `admin`
 i en tom database og skal være 12–256 tegn. `NORDIC_DEMO_PAYMENTS = "1"` aktiverer

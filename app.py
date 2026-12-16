@@ -662,6 +662,7 @@ class RestaurantServer(ThreadingHTTPServer):
         self.chats = defaultdict(deque)
         self.lock = threading.Lock()
         self.next_memory_cleanup = time.monotonic() + 3600
+        self.next_demo_bookings = 0.0
 
     def service_actions(self):
         if time.monotonic() < self.next_memory_cleanup:
@@ -769,6 +770,17 @@ class Handler(BaseHTTPRequestHandler):
         secure = "; Secure" if self.server.secure_cookie else ""
         return f"restaurant_admin={token}; Path=/admin; HttpOnly; SameSite=Lax; Max-Age={lifetime}{secure}"
 
+    def refresh_demo_bookings(self, db):
+        """In the demo, keep the booking list as full as a busy restaurant's."""
+        if not self.server.demo_payments:
+            return
+        with self.server.lock:
+            if time.monotonic() < self.server.next_demo_bookings:
+                return
+            self.server.next_demo_bookings = time.monotonic() + 300
+        bookings.refresh_demo(db)
+        db.commit()
+
     def session(self, db):
         try:
             value = SimpleCookie(self.headers.get("Cookie", "")).get("restaurant_admin")
@@ -843,8 +855,8 @@ class Handler(BaseHTTPRequestHandler):
                     if not session:
                         self.redirect("/admin/login")
                     else:
-                        self.reply(200, admin_page(bookings.management_view(
-                            db, session["csrf"], fields, demo=self.server.demo_payments)))
+                        self.refresh_demo_bookings(db)
+                        self.reply(200, admin_page(bookings.management_view(db, session["csrf"], fields)))
                 return
             if path == "/admin/allergens":
                 session = self.session(db)
@@ -1212,7 +1224,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path not in {"/admin/login", "/admin/logout", "/admin/menu", "/admin/menu-edit", "/admin/menu-create", "/admin/menu-category",
                         "/admin/status", "/admin/pause", "/admin/hours", "/admin/special-hours",
-                        "/admin/bookings/settings", "/admin/bookings/status", "/admin/bookings/demo", "/admin/bookings/move", "/admin/location", "/admin/allergens", "/admin/allergens/demo",
+                        "/admin/bookings/settings", "/admin/bookings/status", "/admin/bookings/move", "/admin/location", "/admin/allergens", "/admin/allergens/demo",
                         "/admin/showcase/photo", "/admin/showcase/review", "/admin/showcase/social",
                         "/admin/gift-cards/redeem", "/admin/gift-cards/find"}:
             self.json(404, {"error": "Page not found."})
@@ -1296,28 +1308,11 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError as error:
                     self.reply(409, admin_page(bookings.management_view(
                         db, session["csrf"], form | {"move": form.get("reference", "")},
-                        str(error), demo=self.server.demo_payments)))
+                        str(error))))
                     return
                 db.commit()
                 query = {key: form[key] for key in ("date", "time", "filter") if form.get(key)}
                 self.redirect("/admin/bookings?" + urlencode(query | {"moved": "1"}) + "#booking-floor")
-                return
-            if path == "/admin/bookings/demo":
-                if not self.server.demo_payments:
-                    self.json(404, {"error": "Page not found."})
-                    return
-                if form.get("demo_action") == "clear":
-                    db.execute("DELETE FROM bookings WHERE is_demo = 1")
-                    db.commit()
-                    self.redirect("/admin/bookings?demo=cleared")
-                else:
-                    added, selected = bookings.seed_demo(db)
-                    result = "loaded" if added else "existing" if db.execute(
-                        "SELECT 1 FROM bookings WHERE is_demo = 1 AND ends_at > ?", (bookings.now().isoformat(),)
-                    ).fetchone() else "unavailable"
-                    db.commit()
-                    self.redirect("/admin/bookings?" + urlencode(
-                        {"date": selected.date().isoformat(), "time": selected.strftime("%H:%M"), "demo": result}))
                 return
             if path in {"/admin/bookings/settings", "/admin/bookings/status"}:
                 try:
@@ -1327,7 +1322,7 @@ class Handler(BaseHTTPRequestHandler):
                         bookings.change_status(db, form)
                 except ValueError as error:
                     self.reply(400, admin_page(bookings.management_view(
-                        db, session["csrf"], form, str(error), demo=self.server.demo_payments)))
+                        db, session["csrf"], form, str(error))))
                     return
                 db.commit()
                 if path == "/admin/bookings/settings":

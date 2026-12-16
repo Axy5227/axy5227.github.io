@@ -1,7 +1,7 @@
 """Reservation acceptance and capacity checks."""
 
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
+from datetime import date, datetime
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -16,6 +16,7 @@ from app import MENU, RestaurantServer, database, initialize
 import allergens
 import bookings
 import booking_floor
+import operations
 from operations import LOCAL_ZONE
 
 
@@ -75,13 +76,18 @@ class BookingTests(unittest.TestCase):
         with database(self.path) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM bookings").fetchone()[0], 1)
 
-    def test_demo_seed_and_floor_plan_keep_assignments_distinct(self):
+    def test_demo_bookings_fill_a_busy_restaurant_without_double_booking(self):
         with database(self.path) as db:
             db.execute("UPDATE booking_settings SET seats = 24, max_party = 8")
-            added, plan_time = bookings.seed_demo(db)
-            self.assertGreater(added, 12)
-            self.assertEqual(bookings.seed_demo(db)[0], 0)
+            added = bookings.refresh_demo(db)
+            self.assertGreater(added, 150)
+            self.assertEqual(bookings.refresh_demo(db), 0)
             rows = db.execute("SELECT * FROM bookings WHERE is_demo = 1 ORDER BY starts_at").fetchall()
+            self.assertEqual(len(rows), added)
+            self.assertEqual({row["status"] for row in rows if row["ends_at"] <= "2026-12-10T10"},
+                             {"completed", "cancelled", "no_show"})
+            self.assertIn("confirmed", {row["status"] for row in rows})
+            self.assertGreater(len({row["guests"] for row in rows}), 4)
             for index, booking in enumerate(rows):
                 tables = set(booking["table_numbers"].split(","))
                 self.assertTrue(booking["table_numbers"])
@@ -89,10 +95,14 @@ class BookingTests(unittest.TestCase):
                     if other["starts_at"] >= booking["ends_at"]:
                         break
                     self.assertTrue(tables.isdisjoint(other["table_numbers"].split(",")))
-            page = bookings.management_view(db, "csrf", {"date": plan_time.date().isoformat(),
-                                                         "time": plan_time.strftime("%H:%M")}, demo=True)
+            # Seats stay free for guests who book online.
+            self.assertTrue(bookings.open_times(db, date(2026, 12, 12), 2, bookings.now(),
+                                                operations.settings(db), bookings.settings(db)))
+            page = bookings.management_view(db, "csrf", {"date": "2026-12-11", "time": "18:30"})
             self.assertIn('data-state="confirmed"', page)
             self.assertIn('href="#booking-', page)
+            self.assertIn('class="floor-furniture"', page)
+            self.assertNotIn("demo", page.lower().replace("is_demo", ""))
 
     def test_demo_allergens_do_not_count_as_kitchen_approvals(self):
         with database(self.path) as db:
