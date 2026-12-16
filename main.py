@@ -4,12 +4,12 @@ from contextlib import asynccontextmanager
 from http.client import HTTPConnection, HTTPException
 import json
 import re
-from threading import Thread
+from threading import Event, Thread
 
 import streamlit as st
 from starlette.concurrency import run_in_threadpool
 from starlette.requests import ClientDisconnect
-from starlette.responses import PlainTextResponse, Response
+from starlette.responses import HTMLResponse, PlainTextResponse, Response
 from starlette.routing import Route
 
 from app import (
@@ -18,28 +18,54 @@ from app import (
 )
 
 
+def log(message):
+    print(f"[nordic-napels] {message}", flush=True)
+
+
+def run_restaurant(url, state, stop):
+    """Connect to Supabase and serve the restaurant until stop is set."""
+    try:
+        classroom_demo = str(setting("NORDIC_CLASSROOM_DEMO", "1")) == "1"
+        demo_payments = str(setting("NORDIC_DEMO_PAYMENTS", "1" if classroom_demo else "0")) == "1"
+        log("connecting to the database")
+        with restaurant_database(url, classroom_demo) as target:
+            initialize(target)
+            provision_admin(target, setting("NORDIC_ADMIN_PASSWORD"), classroom_demo=classroom_demo)
+            with RestaurantServer(("127.0.0.1", 0), target, True, demo_payments,
+                                  trusted_local_proxy=True, classroom_demo=classroom_demo) as server:
+                if demo_payments:
+                    server.stripe = None
+                thread = Thread(target=server.serve_forever, name="restaurant-http", daemon=True)
+                thread.start()
+                state["port"] = server.server_port
+                log(f"restaurant server ready on port {server.server_port}")
+                stop.wait()
+                server.shutdown()
+                thread.join()
+    except Exception as error:
+        state["error"] = f"{type(error).__name__}: {error}"
+        log(f"restaurant server failed: {state['error']}")
+
+
 @asynccontextmanager
 async def restaurant_lifespan(_app):
+    # Start the restaurant in the background so Streamlit itself starts at once,
+    # even while the database connection is slow or failing.
+    state = {"port": None, "error": None}
     url = setting("SUPABASE_DATABASE_URL")
     if not url:
-        yield {"restaurant_port": None}
+        state["error"] = "Set SUPABASE_DATABASE_URL in Streamlit Secrets to run the restaurant demo."
+        log(state["error"])
+        yield {"restaurant": state}
         return
-    classroom_demo = str(setting("NORDIC_CLASSROOM_DEMO", "1")) == "1"
-    demo_payments = str(setting("NORDIC_DEMO_PAYMENTS", "1" if classroom_demo else "0")) == "1"
-    with restaurant_database(url, classroom_demo) as target:
-        initialize(target)
-        provision_admin(target, setting("NORDIC_ADMIN_PASSWORD"), classroom_demo=classroom_demo)
-        with RestaurantServer(("127.0.0.1", 0), target, True, demo_payments,
-                              trusted_local_proxy=True, classroom_demo=classroom_demo) as server:
-            if demo_payments:
-                server.stripe = None
-            thread = Thread(target=server.serve_forever, name="restaurant-http", daemon=True)
-            thread.start()
-            try:
-                yield {"restaurant_port": server.server_port}
-            finally:
-                await run_in_threadpool(server.shutdown)
-                thread.join()
+    stop = Event()
+    worker = Thread(target=run_restaurant, args=(url, state, stop), name="restaurant", daemon=True)
+    worker.start()
+    try:
+        yield {"restaurant": state}
+    finally:
+        stop.set()
+        await run_in_threadpool(worker.join, 10)
 
 
 REQUEST_HEADERS = (
@@ -117,10 +143,18 @@ def serve_restaurant(port, method, target, headers, body, prefix):
         connection.close()
 
 
+STARTING_PAGE = """<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="3">
+<title>Nordic Napels</title><p style="font-family:sans-serif;text-align:center;margin-top:20vh">
+Nordic Napels is starting. This page reloads by itself.</p>"""
+
+
 async def restaurant_route(request):
-    port = app.state.get("restaurant_port")
+    state = app.state.get("restaurant") or {}
+    port = state.get("port")
     if port is None:
-        return PlainTextResponse("Set SUPABASE_DATABASE_URL in Streamlit Secrets to run the restaurant demo.", 503)
+        if state.get("error"):
+            return PlainTextResponse(state["error"], 503)
+        return HTMLResponse(STARTING_PAGE, 503, headers={"Retry-After": "3"})
 
     raw_path = request.scope["raw_path"]
     prefixed_request = raw_path.startswith(CLOUD_PREFIX.encode() + b"/")
@@ -182,6 +216,7 @@ OPEN_SITE = '<script>location.replace(new URL("site", document.baseURI).href)</s
 
 def show_restaurant():
     st.set_page_config(page_title="Nordic Napels", layout="wide")
+    log("showing the restaurant page")
     st.html(FULL_PAGE)
     st.iframe(OPEN_SITE, height=800)
 
