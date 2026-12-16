@@ -49,6 +49,7 @@ ASSETS = {
     "/admin.js": ("admin.js", "text/javascript; charset=utf-8"),
     "/booking-drag.js": ("booking-drag.js", "text/javascript; charset=utf-8"),
     "/image-upload.js": ("image-upload.js", "text/javascript; charset=utf-8"),
+    "/chatbot.js": ("chatbot.js", "text/javascript; charset=utf-8"),
     "/hero.webp": ("hero.webp", "image/webp"),
     "/hero-mobile.webp": ("hero-mobile.webp", "image/webp"),
     "/menu-photos.webp": ("menu-photos.webp", "image/webp"),
@@ -538,6 +539,112 @@ def demo_page(order):
       </form></section>''')
 
 
+# ---------------------------------------------------------------- Chatbot ---
+# The storefront chatbot answers guests with Google Gemini. The API key is read
+# from GEMINI_API_KEY (environment, .streamlit/secrets.toml or Streamlit
+# Secrets) and is never sent to the browser.
+GEMINI_MODEL = "gemini-3.5-flash-lite"
+CHAT_MESSAGE_LIMIT = 1000
+CHAT_HISTORY_LIMIT = 10
+CHAT_LANGUAGES = {"en": "English", "da": "Danish", "vi": "Vietnamese", "de": "German", "fr": "French"}
+
+
+class ChatUnavailable(Exception):
+    """The chatbot has no API key or the model could not answer."""
+
+
+def chatbot_context(db):
+    """Describe the restaurant from the live database, so answers match the site."""
+    menu = catalog.load(db, MENU)
+    sold_out = {row[0] for row in db.execute("SELECT item_id FROM sold_out")}
+    lines = ["MENU (prices in Vietnamese dong):"]
+    for category in catalog.categories(db, MENU):
+        lines.append(f"{category}:")
+        for key, item in menu.items():
+            if item["category"] != category:
+                continue
+            details = [money(item["price"]), item.get("description", "")]
+            if item.get("allergens"):
+                details.append("allergens: " + ", ".join(item["allergens"]))
+            if not item.get("available", True) or key in sold_out:
+                details.append("SOLD OUT today")
+            lines.append(f"- {item['name']}: " + "; ".join(part for part in details if part))
+    config = operations.settings(db)
+    lines.append("OPENING HOURS (Vietnam time):")
+    for day, hours in zip(operations.DAYS, config["hours"]):
+        lines.append(f"- {day}: " + (f"{hours[0]}-{hours[1]}" if hours else "closed"))
+    for day, hours in config["specials"].items():
+        lines.append(f"- Special {day}: " + (f"{hours[0]}-{hours[1]}" if hours else "closed"))
+    if config["paused"]:
+        lines.append("Online pickup orders are paused right now.")
+    contact = location.summary(db)
+    lines.append(f"ADDRESS: {contact['address'] or 'not listed'}. PHONE: {contact['phone'] or 'not listed'}.")
+    return "\n".join(lines)
+
+
+def chatbot_instructions(context, language):
+    return f"""You are the friendly assistant on the website of Nordic Napels, a pizzeria in Vietnam
+that serves Neapolitan pizza with Nordic seasonal ingredients for pickup.
+Always answer in {CHAT_LANGUAGES.get(language, "English")}, in at most 4 short sentences, as plain text without Markdown.
+Only help with the restaurant: the menu, prices, ingredients, allergens, opening hours, pickup orders,
+table booking, gift cards and how to find us. Politely decline other topics.
+Use only the facts below. Never invent dishes, prices, discounts or opening hours.
+Guests order pickup on the front page, book a table on the "Book a table" page and buy gift cards on the "Gift cards" page.
+For severe allergies, tell the guest to contact the restaurant before ordering.
+This is a classroom demo, so do not ask for card details or personal data.
+
+{context}"""
+
+
+def chatbot_reply(db, message, history, language):
+    """Return the model's answer to message, given earlier turns of the conversation."""
+    key = setting("GEMINI_API_KEY")
+    if not key:
+        raise ChatUnavailable("The chat assistant is not set up yet.")
+    try:
+        from google import genai
+        from google.genai import types
+    except ImportError:
+        raise ChatUnavailable("The chat assistant is not set up yet.") from None
+    contents = [types.Content(role=turn["role"], parts=[types.Part(text=turn["text"])]) for turn in history]
+    contents.append(types.Content(role="user", parts=[types.Part(text=message)]))
+    try:
+        client = genai.Client(api_key=key, http_options=types.HttpOptions(timeout=30000))
+        response = client.models.generate_content(
+            model=str(setting("GEMINI_MODEL", GEMINI_MODEL)) or GEMINI_MODEL,
+            contents=contents,
+            config=types.GenerateContentConfig(
+                system_instruction=chatbot_instructions(chatbot_context(db), language),
+                temperature=0.4, max_output_tokens=400,
+            ),
+        )
+        answer = (response.text or "").strip()
+    except Exception as error:
+        # Never show provider errors to guests: they can contain request details.
+        print(f"Chatbot error: {type(error).__name__}", flush=True)
+        raise ChatUnavailable("The assistant could not answer right now. Try again shortly.") from None
+    if not answer:
+        raise ChatUnavailable("The assistant could not answer right now. Try again shortly.")
+    return answer
+
+
+def chat_request(payload):
+    """Check the browser's chat request and return (message, history, language)."""
+    if not isinstance(payload, dict):
+        raise ValueError
+    message = payload.get("message")
+    if not isinstance(message, str) or not 1 <= len(message.strip()) <= CHAT_MESSAGE_LIMIT:
+        raise ValueError
+    history = []
+    for turn in (payload.get("history") or [])[-CHAT_HISTORY_LIMIT:]:
+        if (not isinstance(turn, dict) or turn.get("role") not in {"user", "model"}
+                or not isinstance(turn.get("text"), str) or len(turn["text"]) > 2000):
+            raise ValueError
+        history.append({"role": turn["role"], "text": turn["text"]})
+    language = payload.get("language")
+    return message.strip(), history, language if language in CHAT_LANGUAGES else "en"
+
+
 def maximum_form_size(path):
     return 9 * 1024 * 1024 if path in {"/admin/menu-edit", "/admin/showcase/photo"} else 20000
 
@@ -552,6 +659,7 @@ class RestaurantServer(ThreadingHTTPServer):
         self.stripe = None if classroom_demo else payments.configuration()
         self.demo_payments = demo_payments
         self.attempts = defaultdict(deque)
+        self.chats = defaultdict(deque)
         self.lock = threading.Lock()
         self.next_memory_cleanup = time.monotonic() + 3600
 
@@ -564,6 +672,21 @@ class RestaurantServer(ThreadingHTTPServer):
                 customer_memory.purge(db)
         except DATABASE_UNAVAILABLE:
             self.next_memory_cleanup = time.monotonic() + 60
+
+    def allow_chat(self, address):
+        """Allow 20 chat messages per guest every 5 minutes, to protect the API quota."""
+        now = time.monotonic()
+        with self.lock:
+            for key, sent in list(self.chats.items()):
+                while sent and now - sent[0] > 300:
+                    sent.popleft()
+                if not sent:
+                    del self.chats[key]
+            sent = self.chats[address]
+            if len(sent) >= 20:
+                return False
+            sent.append(now)
+            return True
 
     def allow_login(self, address):
         now = time.monotonic()
@@ -1033,6 +1156,25 @@ class Handler(BaseHTTPRequestHandler):
                         customer_memory.forget(db, key)
                         db.commit()
                     self.json(200, {}, {"Set-Cookie": self.checkout_cookie()})
+            return
+        if path == "/api/chat" and self.headers.get_content_type() == "application/json":
+            # Chat answers always use status 200: Streamlit Cloud hides error bodies.
+            try:
+                message, history, language = chat_request(json.loads(raw))
+            except (ValueError, TypeError):
+                self.json(200, {"error": "Write a question of up to 1000 characters."})
+                return
+            address = self.client_address[0]
+            if self.server.trusted_local_proxy:
+                address = self.headers.get("X-Nordic-Client", address)
+            if not self.server.allow_chat(address):
+                self.json(200, {"error": "Too many questions. Try again in a few minutes."})
+                return
+            try:
+                with database(self.server.db_path) as db:
+                    self.json(200, {"reply": chatbot_reply(db, message, history, language)})
+            except ChatUnavailable as error:
+                self.json(200, {"error": str(error)})
             return
         if path == "/api/orders" and self.headers.get_content_type() == "application/json":
             try:
