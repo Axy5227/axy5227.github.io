@@ -37,7 +37,7 @@ def initialize(db):
             id INTEGER PRIMARY KEY CHECK (id = 1),
             seats INTEGER NOT NULL, max_party INTEGER NOT NULL, enabled INTEGER NOT NULL
         );
-        INSERT OR IGNORE INTO booking_settings VALUES (1, 24, 8, 1);
+        INSERT INTO booking_settings VALUES (1, 24, 8, 1) ON CONFLICT DO NOTHING;
         CREATE TABLE IF NOT EXISTS bookings (
             id INTEGER PRIMARY KEY,
             reference TEXT NOT NULL UNIQUE, token TEXT NOT NULL UNIQUE,
@@ -47,7 +47,7 @@ def initialize(db):
         );
         CREATE INDEX IF NOT EXISTS bookings_by_time ON bookings(starts_at);
     """)
-    columns = {row["name"] for row in db.execute("PRAGMA table_info(bookings)")}
+    columns = db.columns("bookings")
     if "table_numbers" not in columns:
         db.execute("ALTER TABLE bookings ADD COLUMN table_numbers TEXT NOT NULL DEFAULT ''")
         booking_floor.backfill(db)

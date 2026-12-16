@@ -2,7 +2,6 @@
 
 import argparse
 from collections import defaultdict, deque
-from contextlib import contextmanager
 from datetime import datetime, timedelta
 from getpass import getpass
 from hashlib import scrypt, sha256
@@ -11,10 +10,10 @@ from http import HTTPStatus
 from http.cookies import CookieError, SimpleCookie
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 import re
 from pathlib import Path
 import secrets
-import sqlite3
 import threading
 import time
 from urllib.parse import parse_qs, urlencode, urlsplit
@@ -29,6 +28,7 @@ import payments
 import operations
 import order_tracking
 import showcase
+from storage import DATABASE_UNAVAILABLE, PostgresDatabase, database
 import localization
 import location
 import menu_options
@@ -40,6 +40,21 @@ except ImportError:
 
 ROOT = Path(__file__).resolve().parent
 MENU = {item["id"]: item for item in json.loads((ROOT / "menu.json").read_text(encoding="utf-8"))}
+ASSETS = {
+    "/": ("index.html", "text/html; charset=utf-8"),
+    "/favicon.ico": ("favicon.ico", "image/vnd.microsoft.icon"),
+    "/style.css": ("style.css", "text/css; charset=utf-8"),
+    "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    "/tracking.js": ("tracking.js", "text/javascript; charset=utf-8"),
+    "/admin.js": ("admin.js", "text/javascript; charset=utf-8"),
+    "/booking-drag.js": ("booking-drag.js", "text/javascript; charset=utf-8"),
+    "/image-upload.js": ("image-upload.js", "text/javascript; charset=utf-8"),
+    "/hero.webp": ("hero.webp", "image/webp"),
+    "/hero-mobile.webp": ("hero-mobile.webp", "image/webp"),
+    "/menu-photos.webp": ("menu-photos.webp", "image/webp"),
+    "/seasonal-photos.webp": ("seasonal-photos.webp", "image/webp"),
+}
+
 STATUS = {
     "new": ("New", {"accepted": "Accept order", "cancelled": "Cancel order"}),
     "accepted": ("Preparing", {"ready": "Mark ready", "cancelled": "Cancel order"}),
@@ -49,21 +64,19 @@ STATUS = {
 }
 DEMO_METHODS = {"demo", "qr"}
 SESSION_SECONDS = 8 * 3600
+CLASSROOM_USERNAME = "Testadmin"
+CLASSROOM_PASSWORD = "admin123"
 
 
-@contextmanager
-def database(path):
-    connection = sqlite3.connect(path)
-    connection.row_factory = sqlite3.Row
-    try:
-        with connection:
-            yield connection
-    finally:
-        connection.close()
+def restaurant_database(url, classroom_demo):
+    schema = "nordic_napels_demo" if classroom_demo else "nordic_napels"
+    return PostgresDatabase(url, schema=schema)
 
 
 def initialize(path):
     with database(path) as db:
+        if db.postgres:
+            db.write_lock()
         db.executescript("""
             CREATE TABLE IF NOT EXISTS admin (
                 id INTEGER PRIMARY KEY CHECK (id = 1), salt BLOB NOT NULL, digest BLOB NOT NULL
@@ -93,7 +106,7 @@ def initialize(path):
                 lead INTEGER NOT NULL, paused INTEGER NOT NULL DEFAULT 0
             );
         """)
-        columns = {row["name"] for row in db.execute("PRAGMA table_info(orders)")}
+        columns = db.columns("orders")
         if "request_hash" not in columns:
             db.execute("ALTER TABLE orders ADD COLUMN request_hash TEXT")
         if "pickup_at" not in columns:
@@ -103,12 +116,14 @@ def initialize(path):
             db.execute("ALTER TABLE orders ADD COLUMN demo_ready_at INTEGER")
         if "receipt_token" not in columns:
             db.execute("ALTER TABLE orders ADD COLUMN receipt_token TEXT")
-        db.execute("UPDATE orders SET receipt_token = lower(hex(randomblob(24))) WHERE receipt_token IS NULL")
+        missing_tokens = db.execute("SELECT id FROM orders WHERE receipt_token IS NULL").fetchall()
+        db.executemany("UPDATE orders SET receipt_token = ? WHERE id = ?",
+                       ((secrets.token_hex(24), row["id"]) for row in missing_tokens))
         db.execute("CREATE UNIQUE INDEX IF NOT EXISTS order_receipt_token ON orders(receipt_token)")
-        settings_columns = {row["name"] for row in db.execute("PRAGMA table_info(shop_settings)")}
+        settings_columns = db.columns("shop_settings")
         if "capacity" not in settings_columns:
             db.execute("ALTER TABLE shop_settings ADD COLUMN capacity INTEGER NOT NULL DEFAULT 6")
-        db.execute("INSERT OR IGNORE INTO shop_settings (id, hours, lead, paused) VALUES (1, ?, 25, 0)",
+        db.execute("INSERT INTO shop_settings (id, hours, lead, paused) VALUES (1, ?, 25, 0) ON CONFLICT DO NOTHING",
                    (json.dumps(operations.DEFAULT_HOURS),))
         db.execute("CREATE INDEX IF NOT EXISTS orders_by_pickup ON orders(pickup_at)")
         bookings.initialize(db)
@@ -139,8 +154,29 @@ def password_digest(password, salt):
 def set_password(path, password):
     salt = secrets.token_bytes(16)
     with database(path) as db:
-        db.execute("REPLACE INTO admin VALUES (1, ?, ?)", (salt, password_digest(password, salt)))
+        db.execute("""INSERT INTO admin VALUES (1, ?, ?)
+                      ON CONFLICT (id) DO UPDATE SET salt = excluded.salt, digest = excluded.digest""",
+                   (salt, password_digest(password, salt)))
         db.execute("DELETE FROM sessions")
+
+
+def provision_admin(target, password, *, classroom_demo=False):
+    if classroom_demo:
+        password = CLASSROOM_PASSWORD
+    if not password:
+        return
+    if not classroom_demo and (not isinstance(password, str) or not 12 <= len(password) <= 256):
+        raise ValueError("NORDIC_ADMIN_PASSWORD must have 12 to 256 characters.")
+    with database(target) as db:
+        db.write_lock()
+        existing = db.execute("SELECT salt, digest FROM admin WHERE id = 1").fetchone()
+        if not existing:
+            salt = secrets.token_bytes(16)
+            db.execute("INSERT INTO admin VALUES (1, ?, ?)", (salt, password_digest(password, salt)))
+        elif classroom_demo and not secrets.compare_digest(existing["digest"], password_digest(password, existing["salt"])):
+            salt = secrets.token_bytes(16)
+            db.execute("UPDATE admin SET salt = ?, digest = ? WHERE id = 1", (salt, password_digest(password, salt)))
+            db.execute("DELETE FROM sessions")
 
 
 def money(cents):
@@ -166,7 +202,7 @@ def admin_page(body):
     return layout("Admin", body, admin_subpage=True)
 
 
-def login_page(provisioned, error=""):
+def login_page(provisioned, error="", *, classroom_demo=False):
     message = f'<p role="alert" class="error">{escape(error)}</p>' if error else ""
     form = '''<form action="/admin/login" method="post">
       <label>Username<input name="username" autocomplete="username" required maxlength="40"></label>
@@ -174,7 +210,16 @@ def login_page(provisioned, error=""):
       <button>Log in</button></form>'''
     if not provisioned:
         form = '<p>Set up the admin account from the project folder with <code>python app.py --set-admin</code>.</p>'
-    return layout("Admin", f'<section class="panel login"><h1>Admin</h1>{message}{form}</section>')
+    login = f'<section class="panel login"><h1>Admin</h1>{message}{form}</section>'
+    if classroom_demo:
+        login = f"""<div class="login-layout">{login}
+          <aside class="panel demo-login" aria-labelledby="demo-login-title">
+            <h2 id="demo-login-title">Classroom demo login</h2>
+            <dl><div><dt>Username</dt><dd><code>{CLASSROOM_USERNAME}</code></dd></div>
+            <div><dt>Password</dt><dd><code>{CLASSROOM_PASSWORD}</code></dd></div></dl>
+            <p>Use fictional names and phone numbers in the demo.</p>
+          </aside></div>"""
+    return layout("Admin", login)
 
 
 def kitchen_order_line(item):
@@ -482,12 +527,18 @@ def demo_page(order):
       </form></section>''')
 
 
+def maximum_form_size(path):
+    return 9 * 1024 * 1024 if path in {"/admin/menu-edit", "/admin/showcase/photo"} else 20000
+
+
 class RestaurantServer(ThreadingHTTPServer):
-    def __init__(self, address, db_path, secure_cookie, demo_payments=False):
+    def __init__(self, address, db_path, secure_cookie, demo_payments=False, *, trusted_local_proxy=False, classroom_demo=False):
         super().__init__(address, Handler)
         self.db_path = db_path
         self.secure_cookie = secure_cookie
-        self.stripe = payments.configuration()
+        self.trusted_local_proxy = trusted_local_proxy
+        self.classroom_demo = classroom_demo
+        self.stripe = None if classroom_demo else payments.configuration()
         self.demo_payments = demo_payments
         self.attempts = defaultdict(deque)
         self.lock = threading.Lock()
@@ -500,7 +551,7 @@ class RestaurantServer(ThreadingHTTPServer):
         try:
             with database(self.db_path) as db:
                 customer_memory.purge(db)
-        except sqlite3.OperationalError:
+        except DATABASE_UNAVAILABLE:
             self.next_memory_cleanup = time.monotonic() + 60
 
     def allow_login(self, address):
@@ -611,22 +662,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = urlsplit(self.path).path
-        assets = {
-            "/": ("index.html", "text/html; charset=utf-8"),
-            "/favicon.ico": ("favicon.ico", "image/vnd.microsoft.icon"),
-            "/style.css": ("style.css", "text/css; charset=utf-8"),
-            "/app.js": ("app.js", "text/javascript; charset=utf-8"),
-            "/tracking.js": ("tracking.js", "text/javascript; charset=utf-8"),
-            "/admin.js": ("admin.js", "text/javascript; charset=utf-8"),
-            "/booking-drag.js": ("booking-drag.js", "text/javascript; charset=utf-8"),
-            "/image-upload.js": ("image-upload.js", "text/javascript; charset=utf-8"),
-            "/hero.webp": ("hero.webp", "image/webp"),
-            "/hero-mobile.webp": ("hero-mobile.webp", "image/webp"),
-            "/menu-photos.webp": ("menu-photos.webp", "image/webp"),
-            "/seasonal-photos.webp": ("seasonal-photos.webp", "image/webp"),
-        }
-        if path in assets:
-            name, mime = assets[path]
+        if path in ASSETS:
+            name, mime = ASSETS[path]
             asset = ROOT / name
             if asset.is_file():
                 content = asset.read_bytes()
@@ -781,9 +818,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/demo-payment" and self.server.demo_payments:
                 request_id = parse_qs(urlsplit(self.path).query).get("order", [""])[0]
-                row = db.execute("""SELECT *, created < datetime('now', '-15 minutes') AS expired
+                row = db.execute("""SELECT *, created < ? AS expired
                                     FROM orders WHERE request_id = ? AND payment IN ('demo', 'qr')""",
-                                 (request_id,)).fetchone()
+                                 (operations.demo_payment_cutoff(), request_id)).fetchone()
                 if not row:
                     self.reply(404, layout("Page not found", "<h1>Page not found</h1>"))
                 elif (row["status"] == "cancelled" or row["expired"]) and not row["paid"]:
@@ -883,7 +920,7 @@ class Handler(BaseHTTPRequestHandler):
                     self.redirect("/admin/login")
                     return
                 exists = db.execute("SELECT 1 FROM admin").fetchone()
-                self.reply(200, login_page(exists))
+                self.reply(200, login_page(exists, classroom_demo=self.server.classroom_demo))
                 return
         self.reply(404, layout("Page not found", "<h1>Page not found</h1>"))
 
@@ -897,7 +934,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             size = int(self.headers.get("Content-Length", "0"))
-            maximum = 9 * 1024 * 1024 if path in {"/admin/menu-edit", "/admin/showcase/photo"} else 20000
+            maximum = maximum_form_size(path)
             if not 0 < size <= maximum:
                 raise ValueError
             body = self.rfile.read(size)
@@ -930,7 +967,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(400, layout("Book a table", "<h1>Invalid form.</h1>"))
                 return
             with database(self.server.db_path) as db:
-                db.execute("BEGIN IMMEDIATE")
+                db.write_lock()
                 token, error, status = bookings.book(db, form)
                 if token:
                     db.commit()
@@ -942,7 +979,7 @@ class Handler(BaseHTTPRequestHandler):
             try:
                 form = {key: values[0] for key, values in parse_qs(raw, max_num_fields=4).items()}
                 with database(self.server.db_path) as db:
-                    db.execute("BEGIN IMMEDIATE")
+                    db.write_lock()
                     token = gifts.purchase(db, form)
                 self.redirect(f"/gift-card-confirmation?gift={token}")
             except ValueError as error:
@@ -975,13 +1012,13 @@ class Handler(BaseHTTPRequestHandler):
                         phone = ""
                     self.json(200, {"name": customer_memory.lookup(db, key, phone)})
                 elif path.endswith("/prepare"):
-                    db.execute("BEGIN IMMEDIATE")
+                    db.write_lock()
                     token = customer_memory.prepare(db, token)
                     db.commit()
                     self.json(200, {}, {"Set-Cookie": self.checkout_cookie(token, customer_memory.RETENTION)})
                 else:
                     if key:
-                        db.execute("BEGIN IMMEDIATE")
+                        db.write_lock()
                         customer_memory.forget(db, key)
                         db.commit()
                     self.json(200, {}, {"Set-Cookie": self.checkout_cookie()})
@@ -1003,10 +1040,10 @@ class Handler(BaseHTTPRequestHandler):
                 self.json(400, {"error": "Invalid form."})
                 return
             with database(self.server.db_path) as db:
-                db.execute("BEGIN IMMEDIATE")
-                row = db.execute("""SELECT *, created < datetime('now', '-15 minutes') AS expired
+                db.write_lock()
+                row = db.execute("""SELECT *, created < ? AS expired
                                     FROM orders WHERE request_id = ? AND payment IN ('demo', 'qr')""",
-                                 (request_id,)).fetchone()
+                                 (operations.demo_payment_cutoff(), request_id)).fetchone()
                 if not row:
                     self.json(404, {"error": "Page not found."})
                     return
@@ -1047,7 +1084,7 @@ class Handler(BaseHTTPRequestHandler):
                 db.execute("DELETE FROM sessions WHERE token = ?", (session["token"],))
                 self.redirect("/admin/login", self.cookie())
                 return
-            db.execute("BEGIN IMMEDIATE")
+            db.write_lock()
             if path.startswith("/admin/gift-cards/"):
                 try:
                     if path.endswith("/redeem"):
@@ -1207,7 +1244,7 @@ class Handler(BaseHTTPRequestHandler):
                 if available == "1":
                     db.execute("DELETE FROM sold_out WHERE item_id = ?", (item,))
                 else:
-                    db.execute("INSERT OR IGNORE INTO sold_out VALUES (?)", (item,))
+                    db.execute("INSERT INTO sold_out VALUES (?) ON CONFLICT DO NOTHING", (item,))
                 db.commit()
                 self.redirect(f"/admin?saved=1&edit={item}#menu-admin")
                 return
@@ -1216,13 +1253,17 @@ class Handler(BaseHTTPRequestHandler):
 
     def login(self, db, form):
         admin = db.execute("SELECT * FROM admin").fetchone()
-        if not self.server.allow_login(self.client_address[0]):
-            self.reply(429, login_page(admin, "Too many attempts. Try again shortly."))
+        address = self.client_address[0]
+        if self.server.trusted_local_proxy:
+            address = self.headers.get("X-Nordic-Client", address)
+        if not self.server.allow_login(address):
+            self.reply(429, login_page(admin, "Too many attempts. Try again shortly.", classroom_demo=self.server.classroom_demo))
             return
+        username = CLASSROOM_USERNAME if self.server.classroom_demo else "admin"
         password = form.get("password", "")
-        if not admin or not 1 <= len(password) <= 256 or form.get("username") != "admin" or not secrets.compare_digest(
+        if not admin or not 1 <= len(password) <= 256 or form.get("username") != username or not secrets.compare_digest(
                 admin["digest"], password_digest(password, admin["salt"])):
-            self.reply(401, login_page(admin, "Incorrect username or password."))
+            self.reply(401, login_page(admin, "Incorrect username or password.", classroom_demo=self.server.classroom_demo))
             return
         token = secrets.token_urlsafe(32)
         db.execute("DELETE FROM sessions WHERE expires <= ?", (int(time.time()),))
@@ -1275,7 +1316,7 @@ class Handler(BaseHTTPRequestHandler):
             raise ValueError
         digest = request_hash(name, phone, note, payment, quantities, scheduled, gift_code)
         with database(self.server.db_path) as db:
-            db.execute("BEGIN IMMEDIATE")
+            db.write_lock()
             existing = db.execute("SELECT * FROM orders WHERE request_id = ?",
                                   (request_id,)).fetchone()
             if existing:
@@ -1367,33 +1408,40 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8030)
     parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--db", type=Path, default=ROOT / "restaurant.sqlite3")
     parser.add_argument("--set-admin", action="store_true")
     parser.add_argument("--secure-cookie", action="store_true", help="Use behind HTTPS.")
     parser.add_argument("--demo-payments", action="store_true", help="Enable simulated card and QR checkout on loopback only.")
     args = parser.parse_args()
     if args.demo_payments and args.host not in {"127.0.0.1", "localhost"}:
         parser.error("Demo payments are limited to the local preview.")
-    initialize(args.db)
-    if args.set_admin:
-        password = getpass("New admin password (at least 12 characters): ")
-        if not 12 <= len(password) <= 256 or password != getpass("Repeat the password: "):
-            parser.error("Passwords must match and have 12 to 256 characters.")
-        set_password(args.db, password)
-        print("The admin password was saved.")
-        return
-    with RestaurantServer((args.host, args.port), args.db, args.secure_cookie, args.demo_payments) as server:
-        print(f"Nordic Napels is running at http://{args.host}:{server.server_port}", flush=True)
-        try:
-            server.serve_forever()
-        except KeyboardInterrupt:
-            pass
+    classroom_demo = os.environ.get("NORDIC_CLASSROOM_DEMO") == "1"
+    if classroom_demo and args.set_admin:
+        parser.error("The classroom demo has a predefined admin account.")
+    url = os.environ.get("SUPABASE_DATABASE_URL")
+    if not url:
+        parser.error("Set SUPABASE_DATABASE_URL to the Supabase Postgres connection string.")
+    with restaurant_database(url, classroom_demo) as target:
+        initialize(target)
+        if args.set_admin:
+            password = getpass("New admin password (at least 12 characters): ")
+            if not 12 <= len(password) <= 256 or password != getpass("Repeat the password: "):
+                parser.error("Passwords must match and have 12 to 256 characters.")
+            set_password(target, password)
+            print("The admin password was saved.")
+            return
+        provision_admin(target, os.environ.get("NORDIC_ADMIN_PASSWORD"), classroom_demo=classroom_demo)
+        with RestaurantServer((args.host, args.port), target, args.secure_cookie, args.demo_payments,
+                              classroom_demo=classroom_demo) as server:
+            print(f"Nordic Napels is running at http://{args.host}:{server.server_port}", flush=True)
+            try:
+                server.serve_forever()
+            except KeyboardInterrupt:
+                pass
 
 
 if __name__ == "__main__":
     if st is not None and st.runtime.exists():
         st.title("Nordic Napels")
-        st.write("Start the ordering server with `python app.py`, then open the restaurant website.")
-        st.link_button("Open local restaurant website", "http://127.0.0.1:8030/")
+        st.code("streamlit run main.py", language="bash")
     else:
         main()

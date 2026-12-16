@@ -1,5 +1,6 @@
 """Kitchen allergen reviews and approval of the selected recipe."""
 
+from datetime import datetime, timezone
 from hashlib import sha256
 from html import escape
 import json
@@ -52,7 +53,7 @@ def seed_demo(db, defaults):
                 if key == "chicken-caesar" and option["id"] in {"mixed", "aside"}:
                     names = ("Eggs", "Fish", "Mustard")
                 entries.append((key, slot, json.dumps(names), option_fingerprint(group, option, names)))
-    db.executemany("INSERT OR IGNORE INTO demo_allergen_reviews VALUES (?, ?, ?, ?)", entries)
+    db.executemany("INSERT INTO demo_allergen_reviews VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING", entries)
 
 
 def demo_reviews(db, reviews):
@@ -149,12 +150,13 @@ def save(db, defaults, form):
         raise ValueError("The allergen information changed. Review the current entry again.")
     if not slot:
         catalog.set_allergens(db, key, names)
+    reviewed_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S") if action == "approve" else None
     db.execute("""INSERT INTO allergen_reviews (item_id, option_key, names, fingerprint, reviewed_at)
-                  VALUES (?, ?, ?, ?, CASE WHEN ? IS NULL THEN NULL ELSE CURRENT_TIMESTAMP END)
+                  VALUES (?, ?, ?, ?, ?)
                   ON CONFLICT(item_id, option_key) DO UPDATE SET names = excluded.names,
                   fingerprint = excluded.fingerprint, reviewed_at = excluded.reviewed_at""",
                (key, slot, json.dumps(names, ensure_ascii=False),
-                digest if action == "approve" else None, digest if action == "approve" else None))
+                digest if reviewed_at else None, reviewed_at))
 
 
 def badge(verified):

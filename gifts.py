@@ -69,9 +69,9 @@ def purchase(db, form):
     if existing:
         return existing["token"]
     token = secrets.token_hex(24)
-    row = db.execute("INSERT INTO gift_cards (code, token, request_key, value, balance) VALUES (?, ?, ?, ?, ?)",
-                     (secrets.token_hex(10).upper(), token, key, amount, amount))
-    event(db, row.lastrowid, "purchase:" + key, "Purchased", amount, 0, amount)
+    row = db.execute("INSERT INTO gift_cards (code, token, request_key, value, balance) VALUES (?, ?, ?, ?, ?) RETURNING id",
+                     (secrets.token_hex(10).upper(), token, key, amount, amount)).fetchone()
+    event(db, row["id"], "purchase:" + key, "Purchased", amount, 0, amount)
     return token
 
 

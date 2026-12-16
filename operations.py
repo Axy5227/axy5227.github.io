@@ -39,7 +39,9 @@ def update_special_hours(db, form):
         start, end = None, None
     elif not CLOCK.fullmatch(start) or not CLOCK.fullmatch(end) or start >= end:
         raise ValueError("Set a valid opening time and a later closing time for the special date.")
-    db.execute("REPLACE INTO special_hours VALUES (?, ?, ?)", (day.isoformat(), start, end))
+    db.execute("""INSERT INTO special_hours VALUES (?, ?, ?)
+                  ON CONFLICT (date) DO UPDATE SET opens = excluded.opens, closes = excluded.closes""",
+               (day.isoformat(), start, end))
 
 
 def pickup_bucket(value):
@@ -47,11 +49,15 @@ def pickup_bucket(value):
     return f"{value[:14]}{minute // PICKUP_INTERVAL * PICKUP_INTERVAL:02d}"
 
 
+def demo_payment_cutoff():
+    return (datetime.now(timezone.utc) - timedelta(minutes=15)).strftime("%Y-%m-%d %H:%M:%S")
+
+
 def pickup_load(db, start, end):
     rows = db.execute("""SELECT pickup_at FROM orders WHERE pickup_at >= ? AND pickup_at < ?
                         AND status <> 'cancelled'
                         AND (payment NOT IN ('demo', 'qr') OR paid = 1
-                             OR created >= datetime('now', '-15 minutes'))""", (start, end))
+                             OR created >= ?)""", (start, end, demo_payment_cutoff()))
     return Counter(pickup_bucket(row["pickup_at"]) for row in rows)
 
 

@@ -80,7 +80,7 @@ def forget(db, browser):
 
 def request_save(db, browser, reference):
     if browser and active(db, browser):
-        db.execute("INSERT OR IGNORE INTO checkout_profile_pending VALUES (?, ?, ?, ?)",
+        db.execute("INSERT INTO checkout_profile_pending VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING",
                    (reference, browser, time.time_ns(), int(time.time()) + PENDING))
 
 

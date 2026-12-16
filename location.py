@@ -26,7 +26,7 @@ def initialize(db):
         parking_da TEXT NOT NULL DEFAULT '', transport_da TEXT NOT NULL DEFAULT '',
         parking_vi TEXT NOT NULL DEFAULT '', transport_vi TEXT NOT NULL DEFAULT ''
     )""")
-    db.execute("INSERT OR IGNORE INTO restaurant_location (id) VALUES (1)")
+    db.execute("INSERT INTO restaurant_location (id) VALUES (1) ON CONFLICT DO NOTHING")
 
 
 def load(db):

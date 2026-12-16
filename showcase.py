@@ -102,7 +102,8 @@ def update_social(db, form):
             https_url(url)
     for key, url in links.items():
         if url:
-            db.execute("REPLACE INTO showcase_social VALUES (?, ?)", (key, url))
+            db.execute("""INSERT INTO showcase_social VALUES (?, ?)
+                          ON CONFLICT (platform) DO UPDATE SET url = excluded.url""", (key, url))
         else:
             db.execute("DELETE FROM showcase_social WHERE platform = ?", (key,))
 

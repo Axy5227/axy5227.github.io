@@ -121,6 +121,8 @@ From|Fra|Từ|Von|De
 To|Til|Đến|Bis|À
 Back to menu|Til menukortet|Quay lại thực đơn|Zurück zur Speisekarte|Retour au menu
 Admin|Administration|Quản trị|Verwaltung|Administration
+Classroom demo login|Login til undervisningsdemo|Đăng nhập bản demo lớp học|Anmeldung für die Unterrichtsdemo|Connexion à la démo pédagogique
+Use fictional names and phone numbers in the demo.|Brug fiktive navne og telefonnumre i demoen.|Hãy dùng tên và số điện thoại giả trong bản demo.|Bitte verwenden Sie in der Demo fiktive Namen und Telefonnummern.|Utilisez des noms et numéros de téléphone fictifs dans la démo.
 Username|Brugernavn|Tên đăng nhập|Benutzername|Identifiant
 Password|Adgangskode|Mật khẩu|Passwort|Mot de passe
 Log in|Log ind|Đăng nhập|Anmelden|Se connecter

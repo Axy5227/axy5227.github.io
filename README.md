@@ -1,23 +1,39 @@
 # Nordic Napels
 
-Restaurantprototype med engelsksproget menukort, afhentningsbestilling, valgfri Stripe Checkout og et engelsksproget adminområde. Python 3.10 eller nyere. Appen bruger standardbiblioteket og SQLite.
+Restaurantprototype med engelsksproget menukort, afhentningsbestilling, valgfri Stripe Checkout og et engelsksproget adminområde. Python 3.10 eller nyere. Appen gemmer data i Supabase Postgres og kan også startes via Streamlit.
 
-## Start lokalt
+## Start lokalt eller på Streamlit
 
 ```powershell
 python -m pip install -r requirements.txt
-python app.py
+python -m streamlit run main.py
 ```
 
-Åbn `http://127.0.0.1:8030/`. Administrationen ligger på `/admin`. Den leverede lokale demo er klargjort med det aftalte login. Brug `python app.py --set-admin` til at oprette en adminkonto ved ny installation eller vælge en ny adgangskode. Kommandoen afslutter eksisterende adminsessioner.
+Brug `main.py` på Streamlit Community Cloud. Appen serverer det originale menukort,
+CSS, JavaScript og API fra samme kodebase. Den kan også køres direkte med `python main.py`.
 
-Ordrer, åbningstider og tilgængelighed gemmes i `restaurant.sqlite3`. Brug eventuelt `--db sti\til\restaurant.sqlite3` til en separat database. Adminoversigten henter nye ordrer hvert fjerde sekund. Åbningstider og afhentning vises i lokal tid i Vietnam. Administrationen kan sætte ordreflowet på pause og ændre den forventede tilberedningstid. Afhentning skal passe inden for dagens åbningstid.
+## Supabase
+
+Find Postgres-forbindelsesstrengen under **Connect → Session pooler** i Supabase.
+Angiv den som `SUPABASE_DATABASE_URL` i Streamlit Secrets eller som en miljøvariabel.
+Brug databaseforbindelsesstrengen med databaseadgangskode. Gem den uden for Git.
+Ordrer, bookinger, gavekort, adminsessioner og uploadede billeder gemmes i Postgres.
+Browseren kalder restaurantens eksisterende API.
+
+Ved første start opretter appen tabeller i sit eget Supabase-skema. Streamlit
+starter som standard i undervisningstilstand og bruger skemaet `nordic_napels_demo`.
+Åbn **Menu → Admin login** for at se underviserens login til `Testadmin`.
+Brug fiktive kontaktoplysninger. De tidligere SQLite-filer læses ikke ved normal opstart.
+
+Sæt `NORDIC_CLASSROOM_DEMO = "0"` i Secrets for at bruge det separate skema
+`nordic_napels` med privat admin. `NORDIC_ADMIN_PASSWORD` opretter brugeren `admin`
+i en tom database og skal være 12–256 tegn. `NORDIC_DEMO_PAYMENTS = "1"` aktiverer
+simuleret kort- og QR-betaling samt gavekort. Demoen bruger simulerede betalinger
+som standard.
 
 ## Tilpas restauranten
 
 Redigér retter, priser i hele VND, allergener, oversættelser og billeder i admin under *Menu editor*. `menu.json` indeholder grundmenuen for en ny installation. Størrelser, ekstra tilvalg og kombinationer ligger i `menu_options.py`. Retternes beskrivelser og brugerfladen har engelsk, dansk og vietnamesisk i `translations.txt`. Genstart appen efter kildeændringer. Tilpas adresse, kortlink, telefon, parkering og offentlig transport i admin under *Contact and location*. Oplysningerne vises på kundesiden. Adresse, kortlink og telefon vises også på bekræftelserne.
-
-`python main.py` kan bruges som startfil i PyCharm. Hvis Streamlit er installeret, åbner `streamlit run app.py` en enkel startside med et link til den separate bestillingsserver.
 
 ## Aktivér onlinebetaling
 
@@ -67,7 +83,7 @@ Under /admin/showcase kan personalet tilføje egne fotos, gæsteanmeldelser og o
 
 ## Demogavekort
 
-Ved start med --demo-payments kan gæsten købe et simuleret gavekort under /gift-cards. Koden vises på siden efter købet og kan skrives ned. Den kan indløses i admin under /admin/gift-cards eller bruges i ordrecheckout. Restbeløb betales med kort eller kontant ved afhentning. Ved annullering af en ordre i admin tilbageføres gavekortbeløbet. SQLite gemmer køb, indløsninger, tilbageførsler og saldo før og efter hver post.
+Ved start med --demo-payments kan gæsten købe et simuleret gavekort under /gift-cards. Koden vises på siden efter købet og kan skrives ned. Den kan indløses i admin under /admin/gift-cards eller bruges i ordrecheckout. Restbeløb betales med kort eller kontant ved afhentning. Ved annullering af en ordre i admin tilbageføres gavekortbeløbet. Supabase gemmer køb, indløsninger, tilbageførsler og saldo før og efter hver post.
 
 ## Frivillig genbestilling
 
