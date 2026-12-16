@@ -35,6 +35,12 @@ gæster fra tre dage tilbage til to uger frem, flest til frokost og aften og fle
 weekenden. Gamle bookinger bliver afsluttet af sig selv, og der er altid et par
 pladser fri til gæster, der booker online. Det sker, når admin åbner *Table bookings*.
 
+Demoen lægger også fiktive afhentningsordrer ind fra de sidste to dage og frem til
+nu, med pizzaer, tilvalg, fravalg af ingredienser, kombimenuer, kort, kontant,
+simuleret kort/QR og gavekort. De bruger højst halvdelen af hvert afhentningsvindue,
+og ordrer ældre end en uge bliver slettet. Det sker, når admin åbner forsiden eller
+*Table bookings*. Fiktive ordrer og bookinger har intet telefonnummer.
+
 Sæt `NORDIC_CLASSROOM_DEMO = "0"` i Secrets for at bruge det separate skema
 `nordic_napels` med privat admin. `NORDIC_ADMIN_PASSWORD` opretter brugeren `admin`
 i en tom database og skal være 12–256 tegn. `NORDIC_DEMO_PAYMENTS = "1"` aktiverer

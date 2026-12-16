@@ -22,6 +22,7 @@ from urllib.error import URLError
 import allergens
 import bookings
 import catalog
+import demo_orders
 import customer_memory
 import gifts
 import payments
@@ -268,7 +269,7 @@ def order_cards(orders, csrf):
         gift_lines = order_gift_summary(order)
         cards.append(f'''<article class="panel order" data-ref="{order["reference"]}" data-status="{order["status"]}"><header><h3>#{order["reference"]}</h3>
           <span class="pill">{label}</span></header>
-          <p><span data-user-content>{escape(order["name"])} · {escape(order["phone"])}</span><br>
+          <p><span data-user-content>{escape(order["name"])}{" · " + escape(order["phone"]) if order["phone"] else ""}</span><br>
           <small>{order["created"][:16]} UTC</small></p>{pickup}<ul>{lines}</ul>{note}
           <p><strong>{money(order["total"])}</strong> · {payment}</p>{gift_lines}
           <form method="post" action="/admin/status">{token}
@@ -379,6 +380,43 @@ def edit_menu(db, token, selected, selected_category="", draft=None):
     return menu_create_forms(names, token, selected_category, draft) + groups
 
 
+ADMIN_ICONS = {
+    "orders": '<path d="M6 3h12l1 4H5zM5 7h14v13H5z"/><path d="M9 11h6M9 15h4"/>',
+    "bookings": '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+    "menu": '<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 3c-2 2-3 5-3 8h3v10"/>',
+    "allergens": '<path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/>',
+    "hours": '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
+    "location": '<path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>',
+    "photos": '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-8 7"/>',
+    "gifts": '<rect x="3" y="8" width="18" height="13" rx="1"/><path d="M3 12h18M12 8v13M12 8c-2-4-6-4-6-1s6 1 6 1 6 2 6-1-4-3-6 1"/>',
+}
+
+
+def admin_navigation(db, orders):
+    """Group the admin pages, with live counts for today's work."""
+    today = datetime.now(operations.LOCAL_ZONE).date()
+    waiting = sum(order["status"] in ("new", "accepted", "ready") for order in orders)
+    booked = db.execute("""SELECT COUNT(*) FROM bookings WHERE starts_at >= ? AND starts_at < ?
+                           AND status IN ('confirmed', 'seated')""",
+                        (today.isoformat(), (today + timedelta(days=1)).isoformat())).fetchone()[0]
+    groups = (
+        ("Today", (("orders", "#orders", "Orders", waiting), ("bookings", "/admin/bookings", "Table bookings", booked))),
+        ("Menu", (("menu", "#menu-admin", "Menu editor", None), ("allergens", "/admin/allergens", "Allergen approvals", None))),
+        ("Restaurant", (("hours", "#service", "Hours and capacity", None), ("location", "#location-admin", "Contact and location", None),
+                        ("photos", "/admin/showcase", "Photos, reviews and social links", None))),
+        ("Sales", (("gifts", "/admin/gift-cards", "Gift cards", None),)),
+    )
+    sections = "".join(
+        f'<section class="admin-nav-group" aria-labelledby="admin-nav-{index}"><h2 id="admin-nav-{index}">{title}</h2><ul>'
+        + "".join(
+            f'<li><a href="{href}"><svg aria-hidden="true" viewBox="0 0 24 24">{ADMIN_ICONS[icon]}</svg>'
+            f'<span>{label}</span>{"" if count is None else f"<strong class=admin-count>{count}</strong>"}</a></li>'
+            for icon, href, label, count in links)
+        + "</ul></section>"
+        for index, (title, links) in enumerate(groups))
+    return f'<nav class="admin-nav" aria-label="Admin navigation">{sections}</nav>'
+
+
 def staff_page(db, csrf, error="", selected="", saved=False, *, selected_category="", menu_draft=None):
     token = f'<input type="hidden" name="csrf" value="{csrf}">'
     config = operations.settings(db)
@@ -407,9 +445,7 @@ def staff_page(db, csrf, error="", selected="", saved=False, *, selected_categor
     ) or "<li>No special dates set.</li>"
     return layout("Admin", f"""<div class="staff-heading"><h1>Admin</h1>
       <form method="post" action="/admin/logout">{token}<button class="secondary">Log out</button></form></div>
-      <nav class="categories admin-nav" aria-label="Admin navigation">
-        <a href="#orders">Orders</a><a href="/admin/bookings">Table bookings</a><a href="#menu-admin">Menu editor</a><a href="#service">Hours and capacity</a><a href="/admin/allergens">Allergen approvals</a><a href="#location-admin">Contact and location</a><a href="/admin/showcase">Photos, reviews and social links</a><a href="/admin/gift-cards">Gift cards</a>
-      </nav>{message}{confirmation}
+      {admin_navigation(db, orders)}{message}{confirmation}
       <section id="orders">
         <div class="staff-heading"><h2>Orders</h2><form method="post" action="/admin/pause">{token}
           <button name="paused" value="{0 if config["paused"] else 1}">{pause}</button></form></div>
@@ -770,8 +806,8 @@ class Handler(BaseHTTPRequestHandler):
         secure = "; Secure" if self.server.secure_cookie else ""
         return f"restaurant_admin={token}; Path=/admin; HttpOnly; SameSite=Lax; Max-Age={lifetime}{secure}"
 
-    def refresh_demo_bookings(self, db):
-        """In the demo, keep the booking list as full as a busy restaurant's."""
+    def refresh_demo_data(self, db):
+        """In the demo, keep bookings and orders as full as a busy restaurant's."""
         if not self.server.demo_payments:
             return
         with self.server.lock:
@@ -779,6 +815,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self.server.next_demo_bookings = time.monotonic() + 300
         bookings.refresh_demo(db)
+        demo_orders.refresh(db, MENU)
         db.commit()
 
     def session(self, db):
@@ -855,7 +892,7 @@ class Handler(BaseHTTPRequestHandler):
                     if not session:
                         self.redirect("/admin/login")
                     else:
-                        self.refresh_demo_bookings(db)
+                        self.refresh_demo_data(db)
                         self.reply(200, admin_page(bookings.management_view(db, session["csrf"], fields)))
                 return
             if path == "/admin/allergens":
@@ -1058,6 +1095,7 @@ class Handler(BaseHTTPRequestHandler):
                         self.redirect("/admin")
                         return
                     query = parse_qs(urlsplit(self.path).query)
+                    self.refresh_demo_data(db)
                     self.reply(200, staff_page(db, session["csrf"], selected=query.get("edit", [""])[0],
                                                saved=query.get("saved") == ["1"],
                                                selected_category=query.get("category", [""])[0]))
