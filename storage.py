@@ -100,14 +100,14 @@ class PostgresDatabase:
         host = options.get("host")
         if not host:
             raise ValueError("SUPABASE_DATABASE_URL must name a Postgres host.")
-        options.setdefault("connect_timeout", "5")
+        options.setdefault("connect_timeout", "15")
         if host not in {"localhost", "127.0.0.1", "::1"}:
             if options.get("sslmode") not in {"verify-ca", "verify-full"}:
                 options["sslmode"] = "require"
         self.schema = schema
         self.pool = ConnectionPool(
             kwargs=options | {"row_factory": row_factory, "prepare_threshold": None},
-            configure=self.configure, min_size=0, max_size=5, timeout=8, open=False,
+            configure=self.configure, min_size=0, max_size=5, timeout=30, open=False,
         )
 
     def configure(self, connection):
