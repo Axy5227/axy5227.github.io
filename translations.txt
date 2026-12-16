@@ -649,3 +649,5 @@ shown|vist|đang hiển thị|angezeigt|affichées
 Toilets|Toiletter|Nhà vệ sinh|Toiletten|Toilettes
 Bar|Bar|Quầy bar|Bar|Bar
 Swipe sideways to see the whole room.|Stryg til siden for at se hele rummet.|Vuốt sang ngang để xem toàn bộ phòng.|Wischen Sie seitwärts, um den ganzen Raum zu sehen.|Faites glisser sur le côté pour voir toute la salle.
+Sales|Salg|Bán hàng|Verkauf|Ventes
+Restaurant|Restaurant|Nhà hàng|Restaurant|Restaurant
