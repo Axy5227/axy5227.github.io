@@ -271,7 +271,7 @@ def order_cards(orders, csrf):
           <span class="pill">{label}</span></header>
           <p><span data-user-content>{escape(order["name"])}{" · " + escape(order["phone"]) if order["phone"] else ""}</span><br>
           <small>{order["created"][:16]} UTC</small></p>{pickup}<ul>{lines}</ul>{note}
-          <p><strong>{money(order["total"])}</strong> · {payment}</p>{gift_lines}
+          <p><strong>{money(order["total"])}</strong> · <span>{payment}</span></p>{gift_lines}
           <form method="post" action="/admin/status">{token}
           <input type="hidden" name="order" value="{order["id"]}">{actions}</form></article>''')
     return "".join(cards) or "<p>There are no orders yet.</p>"

@@ -558,19 +558,19 @@ Demo order · Status advances automatically|Demoordre · Status opdateres automa
 Estimated time until pickup|Forventet tid til afhentning|Thời gian dự kiến đến lúc nhận món|Geschätzte Zeit bis zur Abholung|Temps estimé avant le retrait
 Order progress|Ordreforløb|Tiến trình đơn hàng|Bestellfortschritt|Suivi de la commande
 Could not refresh the order. Trying again shortly.|Ordren kunne ikke opdateres. Prøver igen om lidt.|Không thể cập nhật đơn hàng. Sẽ thử lại sau.|Der Bestellstatus konnte nicht aktualisiert werden. Wir versuchen es erneut.|Impossible d’actualiser la commande. Nouvel essai dans un instant.
-Home|||Startseite|Accueil
-Save dish|||Gericht speichern|Enregistrer le plat
-Dish name|||Name des Gerichts|Nom du plat
-Description|||Beschreibung|Description
-Optional translations|||Optionale Übersetzungen|Traductions facultatives
-Price in VND|||Preis in VND|Prix en VND
-Allergens (comma-separated)|||Allergene (durch Kommas getrennt)|Allergènes (séparés par des virgules)
-Replace image|||Bild ersetzen|Remplacer l’image
-Restore the original image|||Originalbild wiederherstellen|Rétablir l’image d’origine
-JPEG, PNG or WebP, up to 2 MB.|||JPEG, PNG oder WebP bis 2 MB.|JPEG, PNG ou WebP, jusqu’à 2 Mo.
-Enter a valid dish name and description.|||Geben Sie einen gültigen Namen und eine Beschreibung ein.|Saisissez un nom de plat et une description valides.
-Enter a whole VND price from 0 to 99,999,999.|||Geben Sie einen ganzzahligen VND-Preis zwischen 0 und 99.999.999 ein.|Saisissez un prix entier en VND entre 0 et 99 999 999.
-Burrata|||Burrata|Burrata
+Home|Forside|Trang chủ|Startseite|Accueil
+Save dish|Gem ret|Lưu món|Gericht speichern|Enregistrer le plat
+Dish name|Rettens navn|Tên món|Name des Gerichts|Nom du plat
+Description|Beskrivelse|Mô tả|Beschreibung|Description
+Optional translations|Valgfrie oversættelser|Bản dịch tùy chọn|Optionale Übersetzungen|Traductions facultatives
+Price in VND|Pris i VND|Giá (VND)|Preis in VND|Prix en VND
+Allergens (comma-separated)|Allergener (adskilt med komma)|Chất gây dị ứng (cách nhau bằng dấu phẩy)|Allergene (durch Kommas getrennt)|Allergènes (séparés par des virgules)
+Replace image|Udskift billede|Thay ảnh|Bild ersetzen|Remplacer l’image
+Restore the original image|Gendan det oprindelige billede|Khôi phục ảnh gốc|Originalbild wiederherstellen|Rétablir l’image d’origine
+JPEG, PNG or WebP, up to 2 MB.|JPEG, PNG eller WebP, højst 2 MB.|JPEG, PNG hoặc WebP, tối đa 2 MB.|JPEG, PNG oder WebP bis 2 MB.|JPEG, PNG ou WebP, jusqu’à 2 Mo.
+Enter a valid dish name and description.|Angiv et gyldigt navn og en beskrivelse.|Nhập tên món và mô tả hợp lệ.|Geben Sie einen gültigen Namen und eine Beschreibung ein.|Saisissez un nom de plat et une description valides.
+Enter a whole VND price from 0 to 99,999,999.|Angiv en hel pris i VND fra 0 til 99.999.999.|Nhập giá VND nguyên từ 0 đến 99.999.999.|Geben Sie einen ganzzahligen VND-Preis zwischen 0 und 99.999.999 ein.|Saisissez un prix entier en VND entre 0 et 99 999 999.
+Burrata|Burrata|Burrata|Burrata|Burrata
 
 Back to admin|Tilbage til admin|Quay lại quản trị|Zurück zur Verwaltung|Retour à l’administration
 Date|Dato|Ngày|Datum|Date
@@ -651,3 +651,4 @@ Bar|Bar|Quầy bar|Bar|Bar
 Swipe sideways to see the whole room.|Stryg til siden for at se hele rummet.|Vuốt sang ngang để xem toàn bộ phòng.|Wischen Sie seitwärts, um den ganzen Raum zu sehen.|Faites glisser sur le côté pour voir toute la salle.
 Sales|Salg|Bán hàng|Verkauf|Ventes
 Restaurant|Restaurant|Nhà hàng|Restaurant|Restaurant
+Order number, name or phone|Ordrenummer, navn eller telefon|Mã đơn, tên hoặc số điện thoại|Bestellnummer, Name oder Telefon|Numéro de commande, nom ou téléphone

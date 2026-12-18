@@ -45,7 +45,7 @@ class LocalizedHTML(HTMLParser):
     def handle_starttag(self, tag, attrs):
         markup = self.get_starttag_text()
         current = dict(attrs)
-        for attribute in ("aria-label", "content", "title"):
+        for attribute in ("aria-label", "content", "placeholder", "title"):
             value = current.get(attribute)
             if value:
                 markup = markup.replace(f'{attribute}="{value}"', f'{attribute}="{escape(translate(value, self.language), quote=True)}"')
