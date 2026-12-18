@@ -630,3 +630,15 @@ textarea { resize: vertical; }
   .chat-panel { right: .5rem; width: calc(100vw - 1rem); height: min(560px, calc(100dvh - 5.5rem)); }
 }
 @media print { .chat-toggle, .chat-panel { display: none; } }
+/* Long Danish and German words (such as "Allergengodkendelser") must not push
+   the page wider than a phone screen. */
+h1, h2, h3 { overflow-wrap: break-word; hyphens: auto; }
+.staff-heading { flex-wrap: wrap; }
+.admin-nav-group { min-width: 0; }
+.admin-nav-group a span { min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
+@media (max-width: 420px) { .staff-heading h1 { font-size: clamp(1.8rem, 8.4vw, 2.6rem); overflow-wrap: anywhere; } }
+/* On a laptop-height window the checkout form is taller than the screen, so the
+   sticky cart scrolls on its own; otherwise its buttons stay out of reach. */
+@media (min-width: 821px) {
+  .cart { max-height: calc(100vh - 6.5rem); overflow-y: auto; overscroll-behavior: contain; }
+}
