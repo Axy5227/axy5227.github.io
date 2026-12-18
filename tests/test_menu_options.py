@@ -4,7 +4,7 @@ import menu_options
 
 
 class ToppingTest(unittest.TestCase):
-    menu = {"margherita": {"name": "Margherita", "price": 139000}}
+    menu = {"margherita": {"id": "margherita", "name": "Margherita", "price": 139000}}
 
     def test_both_toppings_can_be_ordered_together(self):
         line = menu_options.resolve(self.menu, "margherita.regular.mozzarella-mushrooms", 2)
