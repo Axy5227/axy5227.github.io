@@ -6,7 +6,7 @@
    --naples-yellow the light accent fill and --peach-red the orange. */
 :root {
   --hero-image: url("hero.webp");
-  color-scheme: light;
+  color-scheme: only light;
   --forest: #064f6e;
   --naples-yellow: #f5ecc2;
   /* Yellow Orange is 4.2:1 on the blue and 2:1 on the yellow: use it for
@@ -29,37 +29,8 @@
   --shadow: #064f6e;
   --field: #fffdf6;
 }
-/* Dark theme: the same three colours, with the blue as a deep night ground,
-   sulpher yellow text and orange highlights. */
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --forest: #f5ecc2;
-    --naples-yellow: #f5ecc2;
-    --ink: #f5ecc2;
-    --muted: #949c88;
-    --cream: #032432;
-    --paper: #042f42;
-    --line: #2f484c;
-    --control-border: #64746c;
-    --soft-gray: #173e4c;
-    --neutral-gray: #2f484c;
-    --accent: #f5ecc2;
-    --accent-hover: #ffffff;
-    --accent-text: #f99d1b;
-    --on-accent: #064f6e;
-    --error: #ff8f7a;
-    --backdrop: #000000a8;
-    --shadow: #000000;
-    --field: #021c26;
-  }
-  .hero, .chat-header, .pill, .booking-cta, .dining-room, .floor-legend, .fake-qr,
-  .admin-nav-group a:hover, .admin-nav-group a:focus-visible, .floor-grip:hover, .floor-grip:focus-visible {
-    --forest: #064f6e; --ink: #064f6e; --cream: #f5ecc2; --paper: #fcf8ea; --muted: #366e7f;
-    --soft-gray: #ebece1; --line: #c0c9b0; --accent: #064f6e; --on-accent: #f5ecc2; --accent-text: #064f6e;
-  }
-  .site-head, #side-nav, .cart { box-shadow: none; }
-}
+/* The site is always light: the cream ground is part of the brand, so it does
+   not follow the device's dark mode. */
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { scroll-behavior: smooth; }

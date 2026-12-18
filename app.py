@@ -205,7 +205,7 @@ def layout(title, body, *, admin_subpage=False):
                 '<span aria-hidden="true">←</span><span>Back to admin</span></a>')
         languages = f'<div class="admin-subpage-tools">{back}{languages}</div>'
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
-    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light">
     <title>{escape(title)} | Nordic Napels</title><link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/style.css"></head>
     <body><header class="site-head"><div class="wrap mast"><a class="brand" href="/">Nordic <span>Napels</span></a>
     <a href="/">Back to menu</a></div></header><main class="wrap staff">{languages}{body}</main></body></html>'''
