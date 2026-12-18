@@ -95,56 +95,133 @@ function variant(id, options) {
 }
 
 let activeDish;
-function chooseDish(item, showDetails = false) {
+let activeTrigger;
+let groupValues = [];
+const dishQuantity = document.querySelector("#dish-quantity");
+const dishPhotoSlot = document.querySelector("#dish-photo");
+let radioGroupCount = 0;
+
+function choiceText(choice) {
+  return choice.label + (choice.price ? " (+" + amount(choice.price) + ")" : "") + (choice.available ? "" : " · " + t("Sold out"));
+}
+
+// Short lists (size, dressing, dip …) become buttons the guest sees at once;
+// long lists such as the pizzas in a meal deal stay drop-down menus.
+function choiceField(group) {
+  const fallback = (group.choices.find(choice => choice.available) || group.choices[0]).id;
+  if (group.choices.some(choice => Array.isArray(choice.parts))) {
+    const fieldset = element("fieldset", "", "dish-choices dish-toppings");
+    fieldset.append(element("legend", group.label));
+    const boxes = [];
+    for (const choice of group.choices.filter(option => option.parts?.length === 1)) {
+      const input = element("input");
+      input.type = "checkbox";
+      input.value = choice.parts[0];
+      input.disabled = !choice.available;
+      const label = element("label", "", "dish-choice");
+      label.append(input, element("span", choiceText(choice)));
+      fieldset.append(label);
+      boxes.push(input);
+    }
+    return [fieldset, () => {
+      const picked = boxes.filter(box => box.checked).map(box => box.value).sort().join(" ");
+      return group.choices.find(choice => [...choice.parts].sort().join(" ") === picked)?.id || fallback;
+    }];
+  }
+  if (group.choices.length <= 4) {
+    const fieldset = element("fieldset", "", "dish-choices");
+    fieldset.append(element("legend", group.label));
+    const name = "dish-choice-" + ++radioGroupCount;
+    const radios = group.choices.map(choice => {
+      const input = element("input");
+      input.type = "radio";
+      input.name = name;
+      input.value = choice.id;
+      input.disabled = !choice.available;
+      input.checked = choice.id === fallback;
+      const label = element("label", "", "dish-choice");
+      label.append(input, element("span", choiceText(choice)));
+      fieldset.append(label);
+      return input;
+    });
+    return [fieldset, () => radios.find(radio => radio.checked)?.value || fallback];
+  }
+  const label = element("label", group.label);
+  const select = element("select");
+  for (const choice of group.choices) {
+    const option = new Option(choiceText(choice), choice.id);
+    option.disabled = !choice.available;
+    select.add(option);
+  }
+  select.value = fallback;
+  label.append(select);
+  const field = element("div");
+  field.append(label);
+  return [field, () => select.value];
+}
+
+function chooseDish(item, showDetails = false, trigger = null) {
   if (!item.groups.length && !showDetails) {
     updateCart(variant(item.id, []), 1);
+    flashAdded(trigger);
     return;
   }
   activeDish = item;
+  activeTrigger = trigger;
   document.querySelector("#dish-title").textContent = item.name;
   document.querySelector("#dish-description").textContent = [item.servings, item.description].filter(Boolean).join(" · ");
   document.querySelector(".dish-allergen-panel").open = !item.groups.length;
-  const removals = element("fieldset", "", "ingredient-removals");
+  const photo = dishPhoto(item, true);
+  if (photo) photo.classList.add("dish-dialog-photo");
+  dishPhotoSlot.replaceChildren(...(photo ? [photo] : []));
+  dishPhotoSlot.hidden = !photo;
+  const removals = element("fieldset", "", "dish-choices ingredient-removals");
   removals.append(element("legend", t("Leave out")));
+  groupValues = [];
   const fields = item.groups.map(group => {
     if (group.removal) {
       const input = element("input");
       input.type = "checkbox";
       input.value = group.choices[1].id;
-      const label = element("label");
+      const label = element("label", "", "dish-choice");
       label.append(input, element("span", group.label));
       removals.append(label);
       return null;
     }
-    const label = element("label", group.label);
-    const select = element("select");
-    select.setAttribute("aria-label", group.label);
-    for (const choice of group.choices) {
-      const supplement = choice.price ? " (+" + amount(choice.price) + ")" : "";
-      const option = new Option(choice.label + supplement + (choice.available ? "" : " · " + t("Sold out")), choice.id);
-      option.disabled = !choice.available;
-      select.add(option);
-    }
-    select.value = (group.choices.find(choice => choice.available) || group.choices[0]).id;
-    label.append(select);
-    const field = element("div");
-    field.append(label);
+    const [field, value] = choiceField(group);
+    groupValues.push(value);
     return field;
   }).filter(Boolean);
   if (removals.querySelector("input")) fields.push(removals);
   dishOptions.replaceChildren(...fields);
+  dishQuantity.value = "1";
   updateDishTotal();
   dishDialog.showModal();
 }
 
 function selectedDish() {
-  const options = [...dishOptions.querySelectorAll("select, input:checked")].map(control => control.value);
-  return variant(activeDish.id, options);
+  const removed = [...dishOptions.querySelectorAll(".ingredient-removals input:checked")].map(control => control.value);
+  return variant(activeDish.id, [...groupValues.map(value => value()), ...removed]);
+}
+
+function dishRoom(item) {
+  return Math.max(0, 20 - (state.cart.get(item.id) || 0));
+}
+
+function setDishQuantity(value) {
+  const item = selectedDish();
+  dishQuantity.value = String(Math.min(Math.max(1, value), Math.max(1, dishRoom(item))));
+  updateDishTotal();
 }
 
 function updateDishTotal() {
   const item = selectedDish();
-  document.querySelector("#dish-total").textContent = amount(item.price);
+  const room = dishRoom(item);
+  if (Number(dishQuantity.value) > Math.max(1, room)) dishQuantity.value = String(Math.max(1, room));
+  const quantity = Number(dishQuantity.value);
+  document.querySelector("#dish-total").textContent = amount(item.price * quantity);
+  document.querySelector("#dish-less").disabled = quantity <= 1;
+  document.querySelector("#dish-more").disabled = quantity >= room;
   const disclosure = document.querySelector("#dish-allergens");
   disclosure.textContent = item.allergensVerified || item.allergens.length
     ? allergenText(item.allergens, item.allergensVerified) : "";
@@ -158,16 +235,36 @@ function updateDishTotal() {
   example.textContent = sample.length
     ? t("Example allergen list: {allergens}", { allergens: new Intl.ListFormat(document.documentElement.lang).format(sample) })
     : t("No allergens entered for this example.");
-  dishForm.querySelector("button").disabled = !item.available || (state.cart.get(item.id) || 0) >= 20;
+  dishForm.querySelector("#dish-add").disabled = !item.available || room < 1;
 }
 
 dishOptions.addEventListener("change", updateDishTotal);
+document.querySelector("#dish-less").addEventListener("click", () => setDishQuantity(Number(dishQuantity.value) - 1));
+document.querySelector("#dish-more").addEventListener("click", () => setDishQuantity(Number(dishQuantity.value) + 1));
 document.querySelector("#dish-contact-link").addEventListener("click", () => dishDialog.close());
 dishForm.addEventListener("submit", event => {
   event.preventDefault();
-  updateCart(selectedDish(), 1);
+  const item = selectedDish();
+  updateCart(item, Math.min(Number(dishQuantity.value), dishRoom(item)));
   dishDialog.close();
+  flashAdded(activeTrigger);
 });
+
+// A short "Added" on the button the guest pressed, so the addition is visible
+// even when the cart is out of view on a phone.
+function flashAdded(button) {
+  const label = button?.querySelector(".dish-action-label");
+  if (!label) return;
+  clearTimeout(button.addedTimer);
+  if (!button.dataset.label) button.dataset.label = label.textContent;
+  label.textContent = t("Added");
+  button.classList.add("added");
+  button.addedTimer = setTimeout(() => {
+    label.textContent = button.dataset.label;
+    delete button.dataset.label;
+    button.classList.remove("added");
+  }, 1400);
+}
 
 function action(label, callback, className = "secondary") {
   const button = element("button", label, className);
@@ -413,14 +510,14 @@ function menuPrice(item) {
   return varies ? t("From {price}", { price: amount(minimum) }) : amount(minimum);
 }
 
-function dishPhoto(item) {
+function dishPhoto(item, immediate = false) {
   if (!item.image_url && !item.default_photo) return null;
   const photo = element("div", "", "dish-photo");
   photo.dataset.dish = item.id;
   photo.setAttribute("aria-hidden", "true");
   if (item.image_url) {
     const image = element("img");
-    if (photoObserver) {
+    if (photoObserver && !immediate) {
       image.dataset.src = item.image_url;
       photoObserver.observe(photo);
     } else {
@@ -430,16 +527,17 @@ function dishPhoto(item) {
     image.loading = "lazy";
     image.decoding = "async";
     photo.append(image);
-  } else if (photoObserver) {
+  } else if (photoObserver && !immediate) {
     photo.dataset.deferred = "";
     photoObserver.observe(photo);
   }
   return photo;
 }
 
-function dishAction(item, primary = false) {
+function dishAction(item) {
   const adding = item.groups.length ? "Choose options" : "Add";
-  const add = action(t(item.available ? adding : "Sold out"), () => chooseDish(item), primary ? "" : "secondary");
+  const add = action("", () => chooseDish(item, false, add), "secondary dish-add");
+  add.append(element("span", t(item.available ? adding : "Sold out"), "dish-action-label"));
   add.dataset.item = item.id;
   add.setAttribute("aria-label", t(item.available ? adding + (item.groups.length ? " for {item}" : " {item}") :
     "{item} is sold out", { item: item.name }));
@@ -453,7 +551,7 @@ function renderHighlights() {
     const card = element("article", "", "featured-card");
     const content = element("div", "", "featured-card-content");
     const controls = element("div", "", "dish-actions");
-    controls.append(element("strong", menuPrice(item)), dishAction(item, true));
+    controls.append(element("strong", menuPrice(item)), dishAction(item));
     content.append(element("p", item.feature, "featured-label"), element("h4", item.name),
       element("p", item.description, "featured-description"));
     if (item.servings) content.append(element("p", item.servings, "featured-servings"));
@@ -490,7 +588,7 @@ function renderMenu() {
       row.dataset.search = [item.name, item.category, item.description].join(" ");
       const body = element("div");
       const heading = element("h4");
-      const details = action(item.name, () => chooseDish(item, true), "dish-details-button");
+      const details = action(item.name, () => chooseDish(item, true, row.querySelector(".dish-add")), "dish-details-button");
       heading.append(details);
       body.append(heading, element("p", item.description));
       if (item.servings) body.append(element("p", item.servings, "dish-servings"));
@@ -500,6 +598,11 @@ function renderMenu() {
       if (photo) row.append(photo);
       else row.classList.add("dish-without-photo");
       row.append(body, controls);
+      // The whole row opens the dish on touch screens; the name button and the
+      // add button stay the keyboard and screen reader targets.
+      row.addEventListener("click", event => {
+        if (!event.target.closest("button, a") && item.available) chooseDish(item, true, row.querySelector(".dish-add"));
+      });
       section.append(row);
     }
     menuItems.append(section);

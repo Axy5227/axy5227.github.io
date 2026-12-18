@@ -40,6 +40,7 @@
     <a class="drawer-admin" href="/admin">Admin login</a>
   </dialog>
   <dialog id="dish-dialog" aria-labelledby="dish-title">
+    <div id="dish-photo" hidden></div>
     <header><h2 id="dish-title"></h2><form method="dialog"><button class="secondary drawer-close" aria-label="Close options">×</button></form></header>
     <p id="dish-description" class="dish-dialog-description"></p>
     <form id="dish-form">
@@ -49,8 +50,17 @@
         <p id="dish-demo-allergens" class="dish-demo-allergens" hidden></p>
         <p class="allergen-disclaimer"><a href="#besoeg" id="dish-contact-link">Contact the kitchen before ordering if you have a food allergy.</a></p>
       </details>
-      <div class="total"><span>Total</span><strong id="dish-total" role="status"></strong></div>
-      <button>Add to cart</button>
+      <div class="dish-footer">
+      <div class="dish-order">
+        <div class="quantity dish-quantity" role="group" aria-label="Quantity">
+          <button type="button" class="secondary" id="dish-less" aria-label="One fewer">−</button>
+          <output id="dish-quantity" aria-live="polite">1</output>
+          <button type="button" class="secondary" id="dish-more" aria-label="One more">+</button>
+        </div>
+        <div class="total"><span>Total</span><strong id="dish-total" role="status"></strong></div>
+      </div>
+      <button id="dish-add">Add to cart</button>
+      </div>
     </form>
   </dialog>
   <main>

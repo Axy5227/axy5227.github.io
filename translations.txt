@@ -653,3 +653,7 @@ Swipe sideways to see the whole room.|Stryg til siden for at se hele rummet.|Vu�
 Sales|Salg|Bán hàng|Verkauf|Ventes
 Restaurant|Restaurant|Nhà hàng|Restaurant|Restaurant
 Order number, name or phone|Ordrenummer, navn eller telefon|Mã đơn, tên hoặc số điện thoại|Bestellnummer, Name oder Telefon|Numéro de commande, nom ou téléphone
+Quantity|Antal|Số lượng|Menge|Quantité
+One fewer|Én færre|Bớt một|Eins weniger|Un de moins
+One more|Én mere|Thêm một|Eins mehr|Un de plus
+Added|Tilføjet|Đã thêm|Hinzugefügt|Ajouté
