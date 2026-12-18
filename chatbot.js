@@ -13,7 +13,10 @@
   toggle.setAttribute("aria-expanded", "false");
   toggle.setAttribute("aria-controls", "chat-panel");
   toggle.innerHTML = '<span aria-hidden="true">💬</span>';
-  toggle.append(document.createTextNode(t("Ask us")));
+  const toggleLabel = document.createElement("span");
+  toggleLabel.className = "chat-toggle-label";
+  toggleLabel.textContent = t("Ask us");
+  toggle.append(toggleLabel);
 
   const panel = document.createElement("section");
   panel.id = "chat-panel";

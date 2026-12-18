@@ -539,6 +539,7 @@ function dishAction(item) {
   const add = action("", () => chooseDish(item, false, add), "secondary dish-add");
   add.append(element("span", t(item.available ? adding : "Sold out"), "dish-action-label"));
   add.dataset.item = item.id;
+  if (!item.available) add.classList.add("sold-out");
   add.setAttribute("aria-label", t(item.available ? adding + (item.groups.length ? " for {item}" : " {item}") :
     "{item} is sold out", { item: item.name }));
   return add;
@@ -609,6 +610,34 @@ function renderMenu() {
   }
   updateNavigation();
   filterMenu();
+  watchCategories();
+}
+
+// Mark the category the guest is reading in the sticky category bar.
+let categoryWatcher;
+function watchCategories() {
+  categoryWatcher?.disconnect();
+  if (!("IntersectionObserver" in window)) return;
+  categoryWatcher = new IntersectionObserver(entries => {
+    const visible = entries.filter(entry => entry.isIntersecting)
+      .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+    if (visible) setActiveCategory(visible.target.id);
+  }, { rootMargin: "-150px 0px -55% 0px" });
+  for (const section of menuItems.children) categoryWatcher.observe(section);
+}
+
+function setActiveCategory(id) {
+  for (const link of categories.querySelectorAll("a")) {
+    const active = link.getAttribute("href") === "#" + id;
+    if (active) {
+      link.setAttribute("aria-current", "location");
+      if (categories.scrollWidth > categories.clientWidth) {
+        categories.scrollTo({ left: link.offsetLeft - categories.offsetLeft - 16, behavior: reducedMotion.matches ? "auto" : "smooth" });
+      }
+    } else {
+      link.removeAttribute("aria-current");
+    }
+  }
 }
 
 function searchable(value) {
