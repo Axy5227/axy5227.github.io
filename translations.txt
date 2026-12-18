@@ -186,6 +186,7 @@ Extra topping|Ekstra topping|Topping thêm|Extra-Belag|Garniture supplémentaire
 No extra topping|Ingen ekstra topping|Không thêm topping|Kein Extra-Belag|Sans supplément
 Extra mozzarella|Ekstra mozzarella|Thêm mozzarella|Extra-Mozzarella|Supplément mozzarella
 Extra mushrooms|Ekstra svampe|Thêm nấm|Extra-Pilze|Supplément champignons
+Extra mozzarella and mushrooms|Ekstra mozzarella og svampe|Thêm mozzarella và nấm|Extra-Mozzarella und Extra-Pilze|Supplément mozzarella et champignons
 Dressing|Dressing|Sốt trộn|Dressing|Sauce
 Mixed in|Blandet i|Trộn sẵn|Untergemischt|Mélangée
 On the side|Ved siden af|Để riêng|Separat|À part

@@ -9,8 +9,13 @@ PIZZAS = {
 }
 
 
-def choice(key, label, price=0, component=None, allergens=()):
-    return {"id": key, "label": label, "price": price, "component": component, "allergens": allergens}
+def choice(key, label, price=0, component=None, allergens=(), parts=None):
+    option = {"id": key, "label": label, "price": price, "component": component, "allergens": allergens}
+    if parts is not None:
+        # The storefront shows these choices as check boxes: one per single
+        # topping, and the combined choice when the guest ticks several.
+        option["parts"] = parts
+    return option
 
 
 def meal_groups(pizzas, drinks):
@@ -37,8 +42,13 @@ def groups(dish):
     if dish in PIZZAS:
         return [
             {"label": "Size", "choices": [choice("regular", "Regular"), choice("large", "Large", 45000)]},
-            {"label": "Extra topping", "choices": [choice("none", "No extra topping"),
-                choice("mozzarella", "Extra mozzarella", 25000, allergens=("Milk",)), choice("mushrooms", "Extra mushrooms", 20000)]},
+            {"label": "Extra topping", "choices": [
+                choice("none", "No extra topping", parts=[]),
+                choice("mozzarella", "Extra mozzarella", 25000, allergens=("Milk",), parts=["mozzarella"]),
+                choice("mushrooms", "Extra mushrooms", 20000, parts=["mushrooms"]),
+                choice("mozzarella-mushrooms", "Extra mozzarella and mushrooms", 45000, allergens=("Milk",),
+                       parts=["mozzarella", "mushrooms"]),
+            ]},
         ]
     if dish in {"salad", "chicken-caesar"}:
         return [{"label": "Dressing", "choices": [choice("mixed", "Mixed in"), choice("aside", "On the side"),
