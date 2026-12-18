@@ -657,3 +657,4 @@ Quantity|Antal|Số lượng|Menge|Quantité
 One fewer|Én færre|Bớt một|Eins weniger|Un de moins
 One more|Én mere|Thêm một|Eins mehr|Un de plus
 Added|Tilføjet|Đã thêm|Hinzugefügt|Ajouté
+If you saved your details before, we fill in your name from your phone number.|Har du gemt dine oplysninger før, udfylder vi dit navn ud fra dit telefonnummer.|Nếu bạn đã lưu thông tin trước đây, chúng tôi sẽ điền tên bạn theo số điện thoại.|Wenn Sie Ihre Daten schon gespeichert haben, ergänzen wir Ihren Namen anhand Ihrer Telefonnummer.|Si vous avez déjà enregistré vos coordonnées, nous complétons votre nom à partir de votre numéro de téléphone.

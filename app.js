@@ -416,7 +416,52 @@ function updatePickupOptions(preferAvailable = false) {
     new Option(t("Choose a time"), ""),
     ...slots.filter(value => value.startsWith(pickupDate.value)).map(value => new Option(pickupTime(value), value))
   ], previousSlot);
+  syncSegments();
 }
+
+// Pickup option and payment method show as buttons. The select elements stay
+// in the form, hidden, and remain the source of truth for the checkout code.
+const segmentSyncs = [];
+function segmented(select) {
+  const label = select.closest("label");
+  const fieldset = element("fieldset", "", "dish-choices checkout-choices");
+  const legend = element("legend", label.firstChild.textContent.trim());
+  label.after(fieldset);
+  label.hidden = true;
+  const name = "ui-" + (select.id || select.name);
+  let signature = "";
+  const sync = () => {
+    const options = [...select.options];
+    const next = options.map(option => [option.value, option.textContent].join("=")).join("|");
+    if (next !== signature) {
+      signature = next;
+      fieldset.replaceChildren(legend, ...options.map(option => {
+        const input = element("input");
+        input.type = "radio";
+        input.name = name;
+        input.value = option.value;
+        input.addEventListener("change", () => {
+          select.value = input.value;
+          select.dispatchEvent(new Event("change"));
+        });
+        const choice = element("label", "", "dish-choice");
+        choice.append(input, element("span", option.textContent));
+        return choice;
+      }));
+    }
+    for (const input of fieldset.querySelectorAll("input")) {
+      input.disabled = Boolean([...select.options].find(option => option.value === input.value)?.disabled);
+      input.checked = select.value === input.value;
+    }
+  };
+  segmentSyncs.push(sync);
+  sync();
+}
+function syncSegments() {
+  for (const sync of segmentSyncs) sync();
+}
+segmented(pickupMode);
+segmented(orderForm.elements.payment);
 
 function canPlaceOrder() {
   if (pickupMode.value === "scheduled") return Boolean(pickupSlot.value);
@@ -427,6 +472,7 @@ function updateCheckoutControls() {
   const canOpen = state.window?.available || state.window?.scheduled_slots?.length || state.request;
   checkoutOpen.disabled = state.busy || !canOpen;
   reviewOpen.disabled = submit.disabled = state.busy || !canPlaceOrder();
+  syncSegments();
 }
 
 function renderReview() {
@@ -460,7 +506,8 @@ function showReview(show, focus = true) {
   document.querySelector("#bestilling").classList.toggle("reviewing", show);
   if (show) renderReview();
   else giftPayment = null;
-  if (focus) (show ? document.querySelector("#review-title") : pickupMode).focus();
+  if (focus) (show ? document.querySelector("#review-title")
+    : orderForm.querySelector('input[name="ui-pickup-mode"]:checked:not(:disabled), input[name="ui-pickup-mode"]:not(:disabled)') || pickupMode).focus();
 }
 
 function updateCart(item, delta, focusDirection) {
@@ -907,7 +954,8 @@ orderForm.addEventListener("submit", async event => {
   orderError.hidden = true;
   try {
     const items = Object.fromEntries(Array.from(state.cart).sort(([a], [b]) => a.localeCompare(b)));
-    const fields = Object.fromEntries(Array.from(new FormData(orderForm), ([key, value]) => [key, value.trim()]));
+    const fields = Object.fromEntries(Array.from(new FormData(orderForm))
+      .filter(([key]) => !key.startsWith("ui-")).map(([key, value]) => [key, value.trim()]));
     const scheduled = pickupMode.value === "scheduled" ? pickupSlot.value : "";
     const payload = { ...fields, items, ...(scheduled ? { pickup_at: scheduled } : {}),
       ...(giftPayment ? { gift_code: giftPayment.code } : {}) };
@@ -1005,4 +1053,5 @@ fetch(sitePrefix + "/api/payment-options").then(response => response.json()).the
     orderForm.elements.payment.add(new Option(t("Online card (demo)"), "demo"));
     orderForm.elements.payment.add(new Option(t("QR payment (demo)"), "qr"));
   }
+  syncSegments();
 }).catch(() => {});

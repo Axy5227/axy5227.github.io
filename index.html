@@ -118,7 +118,8 @@
                 <label>Pickup time<select id="pickup-time"></select></label>
               </div>
               <p class="field-help" id="pickup-choice-help">Pickup times are shown in Vietnam local time.</p>
-              <label>Phone<input name="phone" type="tel" autocomplete="tel" maxlength="30" required></label>
+              <label>Phone<input name="phone" type="tel" autocomplete="tel" maxlength="30" required aria-describedby="phone-help"></label>
+              <p class="field-help" id="phone-help">If you saved your details before, we fill in your name from your phone number.</p>
               <label>Name<input name="name" autocomplete="name" maxlength="80" required></label>
               <p class="field-help" id="saved-name-notice" role="status" hidden></p>
               <label>Note for the kitchen <span class="optional">(optional)</span><textarea name="note" maxlength="300" rows="2"></textarea></label>
