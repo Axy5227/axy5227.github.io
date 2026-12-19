@@ -4,6 +4,7 @@ from html import escape
 from urllib.parse import urlsplit
 
 import catalog
+import supabase_api
 
 
 NETWORKS = {"instagram": "Instagram", "facebook": "Facebook", "tiktok": "TikTok", "youtube": "YouTube"}
@@ -23,6 +24,18 @@ def initialize(db):
             platform TEXT PRIMARY KEY, url TEXT NOT NULL
         );
     """)
+    if "image_path" not in db.columns("showcase_photos"):
+        # With Supabase Storage the bytes live in the bucket and image stays empty.
+        db.execute("ALTER TABLE showcase_photos ADD COLUMN image_path TEXT")
+
+
+def image(db, key, staff=False):
+    row = db.execute("SELECT image, mime, image_path FROM showcase_photos WHERE id = ? AND (visible = 1 OR ? = 1)",
+                     (key, staff)).fetchone()
+    if not row:
+        return None
+    data = supabase_api.read_image(row["image_path"]) if row["image_path"] else row["image"]
+    return (data, row["mime"]) if data else None
 
 
 def https_url(value):
@@ -58,16 +71,21 @@ def update_photo(db, form):
     image_data = form.get("image_data", "")
     if image_data:
         image, mime = catalog.decode_image(image_data)
+        path = supabase_api.store_image("gallery", "photo", image, mime)
+        if path:
+            image = b""
     elif old:
-        image, mime = old["image"], old["mime"]
+        image, mime, path = old["image"], old["mime"], old["image_path"]
     else:
         raise ValueError("Choose a restaurant photo to upload.")
     if old:
-        db.execute("UPDATE showcase_photos SET alt = ?, caption = ?, image = ?, mime = ?, visible = ? WHERE id = ?",
-                   (alt, caption, image, mime, visible, key))
+        db.execute("""UPDATE showcase_photos SET alt = ?, caption = ?, image = ?, mime = ?, image_path = ?, visible = ?
+                      WHERE id = ?""", (alt, caption, image, mime, path, visible, key))
+        if image_data and old["image_path"]:
+            supabase_api.remove_image(old["image_path"])
     else:
-        db.execute("INSERT INTO showcase_photos (alt, caption, image, mime, visible) VALUES (?, ?, ?, ?, ?)",
-                   (alt, caption, image, mime, visible))
+        db.execute("INSERT INTO showcase_photos (alt, caption, image, mime, image_path, visible) VALUES (?, ?, ?, ?, ?, ?)",
+                   (alt, caption, image, mime, path, visible))
 
 
 def update_review(db, form):
