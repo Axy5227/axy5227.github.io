@@ -7,7 +7,11 @@ const form = plan?.querySelector("#floor-drag-form");
 if (grid && form && window.PointerEvent) {
   const status = plan.querySelector("#floor-drag-status");
   const words = JSON.parse(document.querySelector("#locale-data")?.textContent || "{}");
-  const tell = message => { status.textContent = words[message] || message; };
+  const tell = message => {
+    const booked = /^Booked from (\d\d:\d\d)$/.exec(message || "");
+    status.textContent = booked ? (words["Booked from {time}"] || "Booked from {time}").replace("{time}", booked[1])
+      : words[message] || message;
+  };
   const tables = [...grid.querySelectorAll("[data-floor-table]")];
   let drag;
   let suppressClickUntil = 0;
@@ -25,7 +29,11 @@ if (grid && form && window.PointerEvent) {
     if (drag.over === table) return;
     drag.over?.classList.remove("drop-hover");
     drag.over = table;
-    if (table && choices[table.dataset.floorTable][0]) table.classList.add("drop-hover");
+    if (!table) return;
+    const [target, reason] = choices[table.dataset.floorTable];
+    if (target) table.classList.add("drop-hover");
+    // Explain at once why a table that looks free cannot take the booking.
+    tell(target ? "Drop on a highlighted table." : reason);
   }
 
   function scrollNearEdge() {

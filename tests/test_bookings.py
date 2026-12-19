@@ -127,7 +127,7 @@ class BookingTests(unittest.TestCase):
             move = {"reference": source["reference"], "assigned": "8"}
             targets = booking_floor.move_targets(db, source)
             self.assertEqual(targets[12], ((), "Too small"))
-            self.assertEqual(targets[9], ((), "Unavailable for this period"))
+            self.assertEqual(targets[9], ((), "Booked from 12:30"))
             self.assertEqual(targets[10], ((10,), ""))
             for table in ("12", "9"):
                 with self.assertRaisesRegex(ValueError, "unavailable"):

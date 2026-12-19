@@ -79,6 +79,12 @@ def move_targets(db, booking):
     start, end = (datetime.fromisoformat(booking[field]) for field in ("starts_at", "ends_at"))
     others = [row for row in active_between(db, start, end) if row["id"] != booking["id"]]
     taken = {int(value) for row in others for value in row["table_numbers"].split(",") if value}
+    # The plan shows the room at one moment; a table can look free and still be
+    # booked later in this visit. Say from when, so staff see why it is blocked.
+    booked_from = {}
+    for row in others:
+        for value in filter(None, row["table_numbers"].split(",")):
+            booked_from[int(value)] = min(booked_from.get(int(value), row["starts_at"]), row["starts_at"])
     unknown = any(not row["table_numbers"] for row in others)
     current = {int(value) for value in booking["table_numbers"].split(",") if value}
     guests = booking["guests"]
@@ -86,7 +92,11 @@ def move_targets(db, booking):
     for table, seats in SEATS.items():
         if table in current:
             targets[table] = ((), "Current table")
-        elif unknown or table in taken:
+        elif table in taken:
+            start_time = max(booked_from[table], booking["starts_at"])
+            targets[table] = ((), "Unavailable for this period" if start_time == booking["starts_at"]
+                              else f"Booked from {start_time[11:16]}")
+        elif unknown:
             targets[table] = ((), "Unavailable for this period")
         elif guests <= seats:
             targets[table] = ((table,), "")
