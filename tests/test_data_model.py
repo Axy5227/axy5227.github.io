@@ -46,6 +46,21 @@ class DataModelTests(unittest.TestCase):
         with database(self.path) as db:
             self.assertEqual(db.execute("SELECT COUNT(*) FROM option_choices WHERE label IS NOT NULL AND component IS NOT NULL").fetchone()[0], 0)
 
+    def test_meal_deals_offer_every_drink_and_existing_menus_gain_new_choices(self):
+        drinks = [choice["component"] for choice in menu_options.groups("pizza-deal")[1]["choices"]]
+        self.assertEqual(drinks, ["vand", "still-water", "cola", "limonata", "peach-tea",
+                                  "vietnamese-coffee", "elderflower-soda"])
+        with database(self.path) as db:
+            group = db.execute("SELECT id FROM option_groups WHERE item_id = 'pizza-deal' AND position = 1").fetchone()[0]
+            db.execute("DELETE FROM option_choices WHERE group_id = ? AND choice_key NOT IN ('water', 'lemon', 'peach')", (group,))
+            db.execute("UPDATE option_choices SET position = 1 WHERE group_id = ? AND choice_key = 'lemon'", (group,))
+            menu_options.add_new_choices(db)
+            menu_options.load(db)
+            line = menu_options.resolve(catalog.load(db), "pizza-deal.margherita.elderflower", 1)
+        self.assertEqual([c["id"] for c in menu_options.groups("pizza-deal")[1]["choices"]],
+                         ["water", "still", "cola", "lemon", "peach", "coffee", "elderflower"])
+        self.assertEqual(line["price"], 159000 + 24000)
+
     def test_old_menu_overrides_move_into_the_menu_tables_once(self):
         with database(self.path) as db:
             db.execute("DELETE FROM schema_migrations WHERE name = '2026-12-menu-overrides'")

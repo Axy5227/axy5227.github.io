@@ -728,6 +728,14 @@
       "component": "vand"
      },
      {
+      "id": "still",
+      "component": "still-water"
+     },
+     {
+      "id": "cola",
+      "component": "cola"
+     },
+     {
       "id": "lemon",
       "component": "limonata",
       "price": 14000
@@ -736,6 +744,16 @@
       "id": "peach",
       "component": "peach-tea",
       "price": 20000
+     },
+     {
+      "id": "coffee",
+      "component": "vietnamese-coffee",
+      "price": 20000
+     },
+     {
+      "id": "elderflower",
+      "component": "elderflower-soda",
+      "price": 24000
      }
     ]
    }
@@ -815,6 +833,14 @@
       "component": "vand"
      },
      {
+      "id": "still",
+      "component": "still-water"
+     },
+     {
+      "id": "cola",
+      "component": "cola"
+     },
+     {
       "id": "lemon",
       "component": "limonata",
       "price": 14000
@@ -823,6 +849,16 @@
       "id": "peach",
       "component": "peach-tea",
       "price": 20000
+     },
+     {
+      "id": "coffee",
+      "component": "vietnamese-coffee",
+      "price": 20000
+     },
+     {
+      "id": "elderflower",
+      "component": "elderflower-soda",
+      "price": 24000
      }
     ]
    },
@@ -834,6 +870,14 @@
       "component": "vand"
      },
      {
+      "id": "still",
+      "component": "still-water"
+     },
+     {
+      "id": "cola",
+      "component": "cola"
+     },
+     {
       "id": "lemon",
       "component": "limonata",
       "price": 14000
@@ -842,6 +886,16 @@
       "id": "peach",
       "component": "peach-tea",
       "price": 20000
+     },
+     {
+      "id": "coffee",
+      "component": "vietnamese-coffee",
+      "price": 20000
+     },
+     {
+      "id": "elderflower",
+      "component": "elderflower-soda",
+      "price": 24000
      }
     ]
    }
@@ -954,6 +1008,14 @@
       "component": "vand"
      },
      {
+      "id": "still",
+      "component": "still-water"
+     },
+     {
+      "id": "cola",
+      "component": "cola"
+     },
+     {
       "id": "lemon",
       "component": "limonata",
       "price": 14000
@@ -962,6 +1024,16 @@
       "id": "peach",
       "component": "peach-tea",
       "price": 20000
+     },
+     {
+      "id": "coffee",
+      "component": "vietnamese-coffee",
+      "price": 20000
+     },
+     {
+      "id": "elderflower",
+      "component": "elderflower-soda",
+      "price": 24000
      }
     ]
    },
@@ -973,6 +1045,14 @@
       "component": "vand"
      },
      {
+      "id": "still",
+      "component": "still-water"
+     },
+     {
+      "id": "cola",
+      "component": "cola"
+     },
+     {
       "id": "lemon",
       "component": "limonata",
       "price": 14000
@@ -981,6 +1061,16 @@
       "id": "peach",
       "component": "peach-tea",
       "price": 20000
+     },
+     {
+      "id": "coffee",
+      "component": "vietnamese-coffee",
+      "price": 20000
+     },
+     {
+      "id": "elderflower",
+      "component": "elderflower-soda",
+      "price": 24000
      }
     ]
    }

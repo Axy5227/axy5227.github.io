@@ -48,6 +48,7 @@ def initialize(db, seed=()):
     """)
     menu_options.initialize(db)
     seed_menu(db, seed)
+    menu_options.add_new_choices(db)
     columns = db.columns("menu_overrides")
     if "is_custom" not in columns:
         db.execute("ALTER TABLE menu_overrides ADD COLUMN is_custom INTEGER NOT NULL DEFAULT 0")

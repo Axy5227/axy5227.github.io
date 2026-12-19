@@ -66,6 +66,38 @@ def seed(db, item_ids):
                     for position, (key, label, omission) in enumerate(SEED["ingredients"].get(item_id, ()))])
 
 
+def add_new_choices(db):
+    """Add choices that menu_options.json has gained to option groups that already exist.
+
+    A group is matched by dish, position and label. Existing choices keep their
+    price and name; only their order follows the seed, so new choices sit in place.
+    """
+    groups = {(row["item_id"], row["position"], row["label"]): row["id"]
+              for row in db.execute("SELECT id, item_id, position, label FROM option_groups")}
+    order = {(row["group_id"], row["choice_key"]): row["position"]
+             for row in db.execute("SELECT group_id, choice_key, position FROM option_choices")}
+    taken = set(order)
+    menu = {row["id"] for row in db.execute("SELECT id FROM menu_items")}
+    new = [(group_id, index, entry) for item_id, seeded in SEED["groups"].items()
+           for position, group in enumerate(seeded)
+           if (group_id := groups.get((item_id, position, group["label"]))) is not None
+           for index, entry in enumerate(group["choices"])
+           if (group_id, entry["id"]) not in taken and entry.get("component", item_id) in menu]
+    db.executemany("""INSERT INTO option_choices (group_id, choice_key, position, label, price, component, parts)
+                      VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                   [(group_id, entry["id"], index, entry.get("label"), entry.get("price", 0), entry.get("component"),
+                     json.dumps(entry["parts"]) if "parts" in entry else None) for group_id, index, entry in new])
+    db.executemany("INSERT INTO option_choice_allergens (group_id, choice_key, allergen) VALUES (?, ?, ?)",
+                   [(group_id, entry["id"], name) for group_id, _, entry in new for name in entry.get("allergens", ())])
+    if new:
+        db.executemany("UPDATE option_choices SET position = ? WHERE group_id = ? AND choice_key = ?",
+                       [(index, group_id, entry["id"]) for item_id, seeded in SEED["groups"].items()
+                        for position, group in enumerate(seeded)
+                        if (group_id := groups.get((item_id, position, group["label"]))) is not None
+                        for index, entry in enumerate(group["choices"])
+                        if order.get((group_id, entry["id"]), index) != index])
+
+
 def choice(key, label, price=0, component=None, allergens=(), parts=None):
     option = {"id": key, "label": label, "price": price, "component": component, "allergens": allergens}
     if parts is not None:
