@@ -75,6 +75,45 @@ class CheckoutTests(unittest.TestCase):
             self.assertEqual(db.execute("SELECT note FROM orders").fetchall()[0][0], "")
             self.assertEqual(db.execute("SELECT COUNT(*) FROM orders").fetchone()[0], 1)
 
+    def test_delivery_adds_fee_checks_address_and_minimum(self):
+        with self.request("/api/orders", self.order) as response:
+            food = json.load(response)["total"]
+        with database(self.db_path) as db:
+            db.execute("DELETE FROM orders")
+            db.execute("UPDATE shop_settings SET delivery_minimum = ?", (food + 1,))
+            db.commit()
+        with self.request("/api/order-window") as response:
+            self.assertEqual(json.load(response)["delivery"],
+                             {"enabled": True, "fee": 30000, "minimum": food + 1, "minutes": 25})
+        delivery = {**self.order, "fulfilment": "delivery", "delivery_address": "12 Ly Tu Trong, District 1"}
+        for order, message in (({**delivery, "delivery_address": "Here"}, "street, number and district"),
+                               (delivery, "at least")):
+            with self.request("/api/orders", order) as response:
+                self.assertEqual(response.status, 409)
+                self.assertIn(message, json.load(response)["error"])
+        with database(self.db_path) as db:
+            db.execute("UPDATE shop_settings SET delivery_minimum = ?", (food,))
+            db.commit()
+        with self.request("/api/orders", {**delivery, "expected_total": food}) as response:
+            self.assertEqual(response.status, 201)
+            result = json.load(response)
+        self.assertEqual((result["total"], result["fulfilment"], result["delivery_fee"]), (food + 30000, "delivery", 30000))
+        pickup = datetime.fromisoformat(result["pickup_at"])
+        self.assertEqual((datetime.fromisoformat(result["arrives_at"]) - pickup).total_seconds(), 25 * 60)
+        with database(self.db_path) as db:
+            row = db.execute("SELECT fulfilment, delivery_address, delivery_fee, paid FROM orders").fetchone()
+            self.assertEqual(tuple(row), ("delivery", "12 Ly Tu Trong, District 1", 30000, 0))
+        with self.request(result["receipt_url"]) as response:
+            receipt = response.read().decode()
+        for text in ("Estimated delivery", "12 Ly Tu Trong, District 1", "Delivery fee", "Card on delivery"):
+            self.assertIn(text, receipt)
+        with database(self.db_path) as db:
+            db.execute("UPDATE shop_settings SET delivery_enabled = 0")
+            db.commit()
+        with self.request("/api/orders", {**delivery, "request_id": "test-delivery-closed-1234567890"}) as response:
+            self.assertEqual(response.status, 409)
+            self.assertIn("Choose pickup instead", json.load(response)["error"])
+
     def test_meal_deals_reprice_choices_and_check_included_items(self):
         selection = "family-pizza-box.garden.funghi.margherita.lemon.water"
         order = {**self.order, "items": {selection: 1}}

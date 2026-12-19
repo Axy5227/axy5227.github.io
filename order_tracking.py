@@ -8,6 +8,11 @@ STAGES = {
     "new": "Received", "accepted": "Preparing", "ready": "Ready for pickup",
     "completed": "Picked up", "cancelled": "Cancelled",
 }
+DELIVERY_STAGES = STAGES | {"ready": "Out for delivery", "completed": "Delivered"}
+
+
+def stages(row):
+    return DELIVERY_STAGES if row["fulfilment"] == "delivery" else STAGES
 
 
 def start_demo(db, row, preparation_minutes, now=None):
@@ -41,7 +46,7 @@ def advance(db, now=None, receipt=None):
 def snapshot(row):
     return {
         "status": row["status"],
-        "status_label": STAGES[row["status"]],
+        "status_label": stages(row)[row["status"]],
         "demo": row["demo_ready_at"] is not None,
         "server_ms": int(time.time() * 1000),
         "ready_ms": row["demo_ready_at"] * 1000 if row["demo_ready_at"] is not None else None,
@@ -55,7 +60,7 @@ def panel(row):
     steps = "".join(
         f'<li data-step="{key}" class="{"done" if position < index else ""}"'
         + (' aria-current="step"' if key == current else "") + f'><span>{label}</span></li>'
-        for position, (key, label) in enumerate(STAGES.items()) if key != "cancelled"
+        for position, (key, label) in enumerate(stages(row).items()) if key != "cancelled"
     )
     has_timer = data["demo"] and current in {"new", "accepted"}
     demo_label = '<p class="tracking-demo">Demo order · Status advances automatically</p>' if data["demo"] else ""
@@ -65,7 +70,7 @@ def panel(row):
       <h2 id="tracking-title">Track your order</h2>
       <p class="tracking-current" role="status"><span class="pill" id="tracking-status">{data["status_label"]}</span></p>
       <div id="tracking-timer" class="tracking-timer" {'' if has_timer else 'hidden'}>
-        <span>Estimated time until pickup</span>
+        <span>{"Estimated time until it leaves the kitchen" if row["fulfilment"] == "delivery" else "Estimated time until pickup"}</span>
         <strong id="tracking-countdown" role="timer"></strong>
       </div>
       <ol class="tracking-steps" aria-label="Order progress" {'hidden' if current == "cancelled" else ''}>{steps}</ol>

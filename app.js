@@ -48,6 +48,8 @@ const mobileOrder = document.querySelector("#mobile-order");
 const mobileOrderTotal = document.querySelector("#mobile-order-total");
 const orderingStatus = document.querySelector("#ordering-status");
 const pickupEstimate = document.querySelector("#pickup-estimate");
+const fulfilment = document.querySelector("#fulfilment");
+const deliveryAddress = orderForm.elements.delivery_address;
 const shopTimezone = "Asia/Ho_Chi_Minh";
 let cartMotion;
 const photoObserver = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
@@ -310,14 +312,16 @@ function showConfirmation(result, restoredAfterEdit = false) {
   confirmation.replaceChildren(
     element("h3", t("Thanks for your order!")),
     element("p", `${t("Order number")} #${result.reference} · ${amount(result.total)}`),
-    element("p", result.pickup_at ? t("Pickup details: {time} Vietnam time", {
+    result.arrives_at ? element("p", t("Estimated delivery: {time} Vietnam time", {
+      time: shopDateFormat.format(new Date(result.arrives_at)) + " · " + pickupTime(result.arrives_at)
+    })) : element("p", result.pickup_at ? t("Pickup details: {time} Vietnam time", {
       time: shopDateFormat.format(new Date(result.pickup_at)) + " · " + pickupTime(result.pickup_at)
     }) : t("Your order has been sent to the restaurant."))
   );
   if (result.gift_amount) {
     confirmation.append(
       element("p", t("Gift card applied") + " · " + amount(result.gift_amount)),
-      element("p", t("Amount due at pickup") + " · " + amount(result.total - result.gift_amount))
+      element("p", t(result.fulfilment === "delivery" ? "Amount due on delivery" : "Amount due at pickup") + " · " + amount(result.total - result.gift_amount))
     );
   }
   const details = result.location;
@@ -383,6 +387,7 @@ async function refreshWindow() {
   if (orderingStatus.textContent !== headline) orderingStatus.textContent = headline;
   orderingStatus.dataset.available = String(state.window?.available === true);
   pickupEstimate.textContent = headline;
+  updateFulfilment();
   updatePickupOptions();
   updateCheckoutControls();
   if (!review.hidden) renderReview();
@@ -414,7 +419,7 @@ function updatePickupOptions(preferAvailable = false) {
     pickupDate.value || previousSlot.slice(0, 10));
   replaceOptions(pickupSlot, [
     new Option(t("Choose a time"), ""),
-    ...slots.filter(value => value.startsWith(pickupDate.value)).map(value => new Option(pickupTime(value), value))
+    ...slots.filter(value => value.startsWith(pickupDate.value)).map(value => new Option(pickupTime(arrivalTime(value)), value))
   ], previousSlot);
   syncSegments();
 }
@@ -460,10 +465,12 @@ function segmented(select) {
 function syncSegments() {
   for (const sync of segmentSyncs) sync();
 }
+segmented(fulfilment);
 segmented(pickupMode);
 segmented(orderForm.elements.payment);
 
 function canPlaceOrder() {
+  if (belowMinimum()) return false;
   if (pickupMode.value === "scheduled") return Boolean(pickupSlot.value);
   return Boolean(state.window?.available || state.request);
 }
@@ -486,6 +493,13 @@ function renderReview() {
     return line;
   }));
   document.querySelector("#review-total").textContent = document.querySelector("#cart-total").textContent;
+  const delivery = delivering();
+  document.querySelector("#review-address-row").hidden = !delivery;
+  document.querySelector("#review-address").textContent = deliveryAddress.value.trim();
+  document.querySelector("#review-fee-row").hidden = !delivery;
+  document.querySelector("#review-fee").textContent = amount(deliveryFee());
+  document.querySelector("#review-time-label").textContent = t(delivery ? "Estimated delivery" : "Pickup time");
+  document.querySelector("#review-due-label").textContent = t(delivery ? "Amount due on delivery" : "Amount due at pickup");
   document.querySelector("#review-payment").textContent = giftPayment && giftPayment.due === 0
     ? t("Paid with gift card") : orderForm.elements.payment.selectedOptions[0].textContent;
   document.querySelector("#review-gift").hidden = !giftPayment;
@@ -494,7 +508,8 @@ function renderReview() {
     document.querySelector("#review-due").textContent = amount(giftPayment.due);
   }
   const slot = pickupMode.value === "scheduled" ? pickupSlot.value : state.window?.pickup_at;
-  const time = slot ? shopDateFormat.format(new Date(slot)) + " · " + pickupTime(slot) : "";
+  const shown = arrivalTime(slot);
+  const time = shown ? shopDateFormat.format(new Date(shown)) + " · " + pickupTime(shown) : "";
   document.querySelector("#review-pickup").textContent = time
     ? t("{time} Vietnam time", { time })
     : t(pickupMode.value === "scheduled" ? "This pickup time is no longer available. Choose another time." : "As soon as possible");
@@ -712,6 +727,57 @@ function filterMenu() {
 }
 menuSearch.addEventListener("input", filterMenu);
 
+// Delivery adds a fee and a driving time to the kitchen's pickup time.
+function deliveryConfig() {
+  return state.window?.delivery || { enabled: false, fee: 0, minimum: 0, minutes: 0 };
+}
+function delivering() {
+  return fulfilment.value === "delivery" && deliveryConfig().enabled;
+}
+function deliveryFee() {
+  return delivering() ? deliveryConfig().fee : 0;
+}
+function belowMinimum() {
+  return delivering() && state.cartTotal < deliveryConfig().minimum;
+}
+function arrivalTime(value) {
+  if (!value || !delivering()) return value;
+  return new Date(new Date(value).getTime() + deliveryConfig().minutes * 60000).toISOString();
+}
+const PAYMENT_LABELS = {
+  pickup: { card: "Card at pickup", cash: "Cash at pickup" },
+  delivery: { card: "Card on delivery", cash: "Cash on delivery" }
+};
+function updateFulfilment() {
+  const config = deliveryConfig();
+  fulfilment.options[1].disabled = !config.enabled;
+  if (!config.enabled && fulfilment.value === "delivery") fulfilment.value = "pickup";
+  const delivery = delivering();
+  const mode = delivery ? "delivery" : "pickup";
+  for (const option of orderForm.elements.payment.options) {
+    if (PAYMENT_LABELS[mode][option.value]) option.textContent = t(PAYMENT_LABELS[mode][option.value]);
+  }
+  pickupMode.options[1].textContent = t(delivery ? "Schedule delivery" : "Schedule pickup");
+  document.querySelector("#delivery-address-field").hidden = !delivery;
+  document.querySelector("#delivery-address-help").hidden = !delivery;
+  deliveryAddress.required = delivery;
+  const help = document.querySelector("#delivery-help");
+  help.hidden = !delivery;
+  help.textContent = t("Delivery fee {fee} · minimum order {minimum} · about {minutes} minutes on the road.", {
+    fee: amount(config.fee), minimum: amount(config.minimum), minutes: config.minutes
+  });
+  help.classList.toggle("error-text", belowMinimum());
+  if (belowMinimum()) help.textContent += " " + t("Add {amount} more to order delivery.", {
+    amount: amount(config.minimum - state.cartTotal)
+  });
+  document.querySelector("#cart-mode").textContent = t(delivery ? "Delivery" : "Pickup");
+  const fee = deliveryFee();
+  document.querySelector("#cart-delivery").hidden = !delivery;
+  document.querySelector("#cart-delivery-fee").textContent = amount(fee);
+  document.querySelector("#cart-total").textContent = amount(state.cartTotal + fee);
+  mobileOrderTotal.textContent = amount(state.cartTotal + fee);
+}
+
 function renderCart() {
   let count = 0;
   let total = 0;
@@ -741,8 +807,7 @@ function renderCart() {
   }
   cartCount.textContent = count;
   state.cartTotal = total;
-  document.querySelector("#cart-total").textContent = amount(total);
-  mobileOrderTotal.textContent = amount(total);
+  updateFulfilment();
   mobileOrder.hidden = !count;
   document.querySelector("#cart-empty").hidden = Boolean(count);
   checkout.hidden = !count;
@@ -751,7 +816,7 @@ function renderCart() {
     checkoutOpen.hidden = false;
     showReview(false, false);
   } else if (!review.hidden) {
-    if (giftPayment && giftPayment.credit + giftPayment.due !== total) showReview(false, false);
+    if (giftPayment && giftPayment.credit + giftPayment.due !== total + deliveryFee()) showReview(false, false);
     else renderReview();
   }
   document.querySelectorAll(".dish-actions button").forEach(button => {
@@ -825,6 +890,11 @@ pickupDate.addEventListener("change", () => {
   updateCheckoutControls();
 });
 pickupSlot.addEventListener("change", updateCheckoutControls);
+fulfilment.addEventListener("change", () => {
+  updateFulfilment();
+  updatePickupOptions();
+  updateCheckoutControls();
+});
 document.querySelector("#review-back").addEventListener("click", () => {
   orderError.hidden = true;
   showReview(false);
@@ -919,9 +989,10 @@ async function previewGiftCard() {
   if (!["card", "cash"].includes(orderForm.elements.payment.value)) {
     throw new Error(t("Gift cards can be combined with cash or card at pickup."));
   }
+  const total = state.cartTotal + deliveryFee();
   const response = await fetch(sitePrefix + "/api/gift-preview", {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ code, total: state.cartTotal })
+    body: JSON.stringify({ code, total })
   });
   const result = await response.json();
   if (!response.ok) throw new Error(result.error);
@@ -956,6 +1027,10 @@ orderForm.addEventListener("submit", async event => {
     const items = Object.fromEntries(Array.from(state.cart).sort(([a], [b]) => a.localeCompare(b)));
     const fields = Object.fromEntries(Array.from(new FormData(orderForm))
       .filter(([key]) => !key.startsWith("ui-")).map(([key, value]) => [key, value.trim()]));
+    if (!delivering()) {
+      fields.fulfilment = "pickup";
+      delete fields.delivery_address;
+    }
     const scheduled = pickupMode.value === "scheduled" ? pickupSlot.value : "";
     const payload = { ...fields, items, ...(scheduled ? { pickup_at: scheduled } : {}),
       ...(giftPayment ? { gift_code: giftPayment.code } : {}) };

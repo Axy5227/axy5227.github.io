@@ -289,6 +289,8 @@ input, select, textarea { color: var(--ink); width: 100%; min-height: 44px; padd
 textarea { resize: vertical; }
 .optional, .field-help { font-size: .87rem; font-weight: 400; }
 .field-help { line-height: 1.35; }
+.field-help.error-text { color: var(--error); font-weight: 600; }
+.delivery-fee-line { font-size: .95rem; color: var(--muted); }
 .error { margin-top: .75rem; color: var(--error); }
 .login .error { margin: 0 0 1rem; padding: .7rem .9rem; border: 1px solid var(--error); border-radius: 8px; background: color-mix(in srgb, var(--error) 8%, transparent); font-weight: 600; }
 .confirmation { margin-top: 1rem; padding: .9rem; border-radius: 8px; background: var(--soft-gray); }
@@ -374,6 +376,8 @@ textarea { resize: vertical; }
 .floor-label { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; line-height: 1.05; pointer-events: none; }
 .floor-label strong { font-size: clamp(.72rem, 1.5vw, .95rem); }
 .floor-line { font-size: clamp(.6rem, 1.1vw, .72rem); font-weight: 600; }
+.floor-name { display: block; max-width: 100%; padding-inline: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(.56rem, 1vw, .7rem); font-weight: 700; }
+.floor-label { min-width: 0; }
 .floor-table:is(a, button) { cursor: pointer; }
 .floor-table:is(a, button):hover .floor-top, .floor-table:focus-visible .floor-top { stroke-width: 12; }
 .floor-table:focus-visible { outline: 3px solid var(--accent-text); outline-offset: 3px; }

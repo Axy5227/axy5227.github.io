@@ -661,3 +661,36 @@ If you saved your details before, we fill in your name from your phone number.|H
 Email|E-mail|Email|E-Mail|E-mail
 Username or email|Brugernavn eller e-mail|Tên đăng nhập hoặc email|Benutzername oder E-Mail|Identifiant ou e-mail
 The login service is unavailable. Try again shortly.|Login-tjenesten er ikke tilgængelig. Prøv igen om lidt.|Dịch vụ đăng nhập hiện không khả dụng. Vui lòng thử lại sau ít phút.|Der Anmeldedienst ist nicht erreichbar. Versuchen Sie es gleich noch einmal.|Le service de connexion est indisponible. Réessayez dans un instant.
+Booked from {time}|Booket fra {time}|Đã có khách đặt từ {time}|Reserviert ab {time}|Réservée à partir de {time}
+For {count} or more guests, please call the restaurant.|Er I {count} personer eller flere, så ring til restauranten.|Nhóm từ {count} người trở lên, vui lòng gọi điện cho nhà hàng.|Ab {count} Personen rufen Sie bitte im Restaurant an.|À partir de {count} personnes, appelez le restaurant.
+Delivery|Levering|Giao hàng|Lieferung|Livraison
+Contact|Kontakt|Liên hệ|Kontakt|Contact
+Pickup or delivery|Afhentning eller levering|Nhận tại quán hoặc giao hàng|Abholung oder Lieferung|Retrait ou livraison
+Delivery address|Leveringsadresse|Địa chỉ giao hàng|Lieferadresse|Adresse de livraison
+Street, house number and district. Add directions for the driver in the note.|Gade, husnummer og distrikt. Skriv vejledning til buddet i bemærkningen.|Tên đường, số nhà và quận. Ghi chỉ dẫn cho tài xế trong phần ghi chú.|Straße, Hausnummer und Bezirk. Hinweise für den Fahrer gehören in die Notiz.|Rue, numéro et quartier. Ajoutez les indications pour le livreur dans la note.
+Delivery fee|Leveringsgebyr|Phí giao hàng|Liefergebühr|Frais de livraison
+Card on delivery|Kort ved levering|Thẻ khi nhận hàng|Karte bei Lieferung|Carte à la livraison
+Cash on delivery|Kontant ved levering|Tiền mặt khi nhận hàng|Bar bei Lieferung|Espèces à la livraison
+Schedule delivery|Vælg leveringstid|Hẹn giờ giao hàng|Lieferung planen|Planifier la livraison
+Estimated delivery|Forventet levering|Dự kiến giao hàng|Voraussichtliche Lieferung|Livraison estimée
+Amount due on delivery|Beløb der betales ved levering|Số tiền thanh toán khi nhận hàng|Bei Lieferung zu zahlen|Montant dû à la livraison
+Estimated delivery: {time} Vietnam time|Forventet levering: {time} vietnamesisk tid|Dự kiến giao hàng: {time} giờ Việt Nam|Voraussichtliche Lieferung: {time} vietnamesische Zeit|Livraison estimée : {time}, heure du Vietnam
+Delivery fee {fee} · minimum order {minimum} · about {minutes} minutes on the road.|Leveringsgebyr {fee} · minimumsordre {minimum} · ca. {minutes} minutter undervejs.|Phí giao hàng {fee} · đơn tối thiểu {minimum} · khoảng {minutes} phút trên đường.|Liefergebühr {fee} · Mindestbestellwert {minimum} · etwa {minutes} Minuten unterwegs.|Frais de livraison {fee} · commande minimum {minimum} · environ {minutes} minutes de trajet.
+Add {amount} more to order delivery.|Tilføj for {amount} mere for at få levering.|Thêm {amount} nữa để được giao hàng.|Fügen Sie noch {amount} hinzu, um liefern zu lassen.|Ajoutez encore {amount} pour être livré.
+Out for delivery|Ude til levering|Đang giao hàng|Unterwegs zu Ihnen|En cours de livraison
+Delivered|Leveret|Đã giao|Geliefert|Livrée
+Send out for delivery|Send ud til levering|Bắt đầu giao hàng|Zur Lieferung übergeben|Envoyer en livraison
+Mark delivered|Markér som leveret|Đánh dấu đã giao|Als geliefert markieren|Marquer comme livrée
+Estimated time until it leaves the kitchen|Forventet tid til den forlader køkkenet|Thời gian dự kiến đến khi rời bếp|Geschätzte Zeit, bis sie die Küche verlässt|Temps estimé avant le départ de la cuisine
+Guests can choose delivery at checkout. The fee is added to the order and the minimum applies to the food before the fee. The delivery time is added to the kitchen's pickup time.|Gæsterne kan vælge levering ved bestilling. Gebyret lægges oven i ordren, og minimumsbeløbet gælder maden før gebyret. Leveringstiden lægges oven i køkkenets afhentningstid.|Khách có thể chọn giao hàng khi đặt món. Phí được cộng vào đơn và mức tối thiểu tính trên tiền món trước phí. Thời gian giao hàng được cộng vào giờ bếp hoàn tất.|Gäste können an der Kasse Lieferung wählen. Die Gebühr kommt zur Bestellung hinzu, der Mindestwert gilt für das Essen ohne Gebühr. Die Lieferzeit kommt zur Abholzeit der Küche hinzu.|Les clients peuvent choisir la livraison en commandant. Les frais s’ajoutent à la commande et le minimum porte sur les plats hors frais. Le temps de livraison s’ajoute à l’heure de retrait de la cuisine.
+Offer delivery|Tilbyd levering|Cho phép giao hàng|Lieferung anbieten|Proposer la livraison
+Delivery fee in VND|Leveringsgebyr i VND|Phí giao hàng (VND)|Liefergebühr in VND|Frais de livraison en VND
+Minimum order in VND|Minimumsordre i VND|Đơn tối thiểu (VND)|Mindestbestellwert in VND|Commande minimum en VND
+Delivery time in minutes|Leveringstid i minutter|Thời gian giao hàng (phút)|Lieferzeit in Minuten|Temps de livraison en minutes
+Save delivery settings|Gem leveringsindstillinger|Lưu cài đặt giao hàng|Liefereinstellungen speichern|Enregistrer les réglages de livraison
+Delivery is not available right now. Choose pickup instead.|Levering er ikke muligt lige nu. Vælg afhentning i stedet.|Hiện chưa thể giao hàng. Vui lòng chọn nhận tại quán.|Lieferung ist gerade nicht möglich. Wählen Sie Abholung.|La livraison n’est pas disponible pour le moment. Choisissez le retrait.
+Enter the delivery address with street, number and district.|Angiv leveringsadressen med gade, nummer og distrikt.|Nhập địa chỉ giao hàng gồm tên đường, số nhà và quận.|Geben Sie die Lieferadresse mit Straße, Hausnummer und Bezirk ein.|Saisissez l’adresse de livraison avec la rue, le numéro et le quartier.
+Delivery needs an order of at least {amount}.|Levering kræver en ordre på mindst {amount}.|Giao hàng cần đơn tối thiểu {amount}.|Lieferung erfordert einen Bestellwert von mindestens {amount}.|La livraison nécessite une commande d’au moins {amount}.
+Enter a delivery fee from 0 to 500,000 VND.|Angiv et leveringsgebyr fra 0 til 500.000 VND.|Nhập phí giao hàng từ 0 đến 500.000 VND.|Geben Sie eine Liefergebühr von 0 bis 500.000 VND ein.|Saisissez des frais de livraison de 0 à 500 000 VND.
+Enter a minimum order from 0 to 5,000,000 VND.|Angiv en minimumsordre fra 0 til 5.000.000 VND.|Nhập đơn tối thiểu từ 0 đến 5.000.000 VND.|Geben Sie einen Mindestbestellwert von 0 bis 5.000.000 VND ein.|Saisissez une commande minimum de 0 à 5 000 000 VND.
+Enter a delivery time from 5 to 120 minutes.|Angiv en leveringstid fra 5 til 120 minutter.|Nhập thời gian giao hàng từ 5 đến 120 phút.|Geben Sie eine Lieferzeit von 5 bis 120 Minuten ein.|Saisissez un temps de livraison de 5 à 120 minutes.

@@ -16,6 +16,7 @@ from app import MENU, RestaurantServer, database, initialize
 import allergens
 import bookings
 import booking_floor
+import location
 import operations
 from operations import LOCAL_ZONE
 
@@ -139,6 +140,35 @@ class BookingTests(unittest.TestCase):
             self.assertEqual(changed["table_numbers"], "10")
             self.assertEqual(changed["starts_at"], source["starts_at"])
             self.assertEqual(changed["ends_at"], source["ends_at"])
+
+    def test_floor_plan_shows_the_guest_name_on_each_booked_table(self):
+        at = datetime(2026, 12, 10, 12, tzinfo=LOCAL_ZONE)
+        with database(self.path) as db:
+            bookings.insert_booking(db, "floor-name", at, 2, "Lan <Nguyen> Thi Mai", "", (8,))
+            rows = db.execute("SELECT * FROM booking_details").fetchall()
+        plan = booking_floor.view(rows, at.replace(minute=15), set(), True)
+        tile = plan[plan.index('data-table="8"'):plan.index('data-table="9"')]
+        self.assertIn('<small class="floor-name" aria-hidden="true" data-user-content>Lan M.</small>', tile)
+        self.assertIn("Lan &lt;Nguyen&gt; Thi Mai", tile)
+        self.assertNotIn("floor-name", plan[plan.index('data-table="9"'):])
+        self.assertEqual(booking_floor.guest_name("  Mai  "), "Mai")
+
+    def test_parties_of_nine_book_online_and_larger_groups_are_told_to_call(self):
+        with database(self.path) as db:
+            db.execute("UPDATE booking_settings SET seats = 88, max_party = 9")
+            location.save(db, {**location.load(db), "phone": "028 1234 5678"})
+        with self.place(0x99, guests="9") as response:
+            self.assertEqual(response.status, 200)
+        with database(self.path) as db:
+            self.assertEqual(db.execute("SELECT guests FROM booking_details").fetchone()[0], 9)
+        with self.place(0x910, guests="10") as response:
+            self.assertGreaterEqual(response.status, 400)
+        with urlopen(self.url + "/book", timeout=5) as response:
+            page = response.read().decode()
+        self.assertIn('<option value="9">', page)
+        self.assertNotIn('<option value="10">', page)
+        self.assertIn("For 10 or more guests, please call the restaurant.", page)
+        self.assertIn('href="tel:', page)
 
     def test_staff_can_move_a_large_booking_to_a_connected_group(self):
         at = datetime(2026, 12, 10, 18, tzinfo=LOCAL_ZONE)

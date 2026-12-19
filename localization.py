@@ -28,6 +28,17 @@ def translate(value, language):
     if match:
         key = "Estimated pickup {time} Vietnam time." if match[1] == "Estimated pickup" else "Pickup {time} Vietnam time"
         return words.get(key, key).format(time=match[2])
+    match = re.fullmatch(r"For ([0-9]+) or more guests, please call the restaurant\.", value)
+    if match:
+        key = "For {count} or more guests, please call the restaurant."
+        return words.get(key, key).format(count=match[1])
+    match = re.fullmatch(r"Delivery needs an order of at least (.+)\.", value)
+    if match:
+        key = "Delivery needs an order of at least {amount}."
+        return words.get(key, key).replace("{amount}", match[1])
+    match = re.fullmatch(r"Booked from ([0-9:]+)", value)
+    if match:
+        return words.get("Booked from {time}", "Booked from {time}").format(time=match[1])
     match = re.fullmatch(r"Set a valid opening time and a later closing time for (\w+)\.", value)
     if match:
         key = "Set a valid opening time and a later closing time for {day}."

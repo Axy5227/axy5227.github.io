@@ -24,6 +24,7 @@ import bookings
 import catalog
 import demo_orders
 import customer_memory
+import delivery
 import gifts
 import payments
 import operations
@@ -71,6 +72,8 @@ STATUS = {
     "cancelled": ("Cancelled", {}),
 }
 DEMO_METHODS = {"demo", "qr"}
+DELIVERY_STATUS = {"ready": "Out for delivery", "completed": "Delivered"}
+DELIVERY_ACTIONS = {"ready": "Send out for delivery", "completed": "Mark delivered"}
 SESSION_SECONDS = 8 * 3600
 CLASSROOM_USERNAME = "Testadmin"
 CLASSROOM_PASSWORD = "admin123"
@@ -166,6 +169,7 @@ def initialize(path):
             db.execute("ALTER TABLE orders ADD COLUMN gift_amount INTEGER NOT NULL DEFAULT 0")
         showcase.initialize(db)
         gifts.initialize(db)
+        delivery.initialize(db)
         customer_memory.initialize(db)
         migrations.apply(db)
         if db.postgres:
@@ -227,8 +231,10 @@ def move_images_to_storage(target):
     return moved
 
 
-def request_hash(name, phone, note, payment, quantities, scheduled_pickup="", gift_code=""):
+def request_hash(name, phone, note, payment, quantities, scheduled_pickup="", gift_code="", address=None):
     fields = [name, phone, note, payment, quantities]
+    if address:
+        fields.append(["delivery", address])
     if scheduled_pickup:
         fields.append(scheduled_pickup)
     if gift_code:
@@ -338,21 +344,21 @@ def order_cards(orders, csrf):
     cards = []
     for order in orders:
         label, transitions = STATUS[order["status"]]
+        if order["fulfilment"] == "delivery":
+            label = DELIVERY_STATUS.get(order["status"], label)
+            transitions = {key: DELIVERY_ACTIONS.get(key, value) for key, value in transitions.items()}
         lines = "".join(kitchen_order_line(item) for item in json.loads(order["items"]))
         actions = "".join(f'<button class="secondary" name="status" value="{key}">{value}</button>'
                           for key, value in transitions.items()
                           if key != "cancelled" or order["payment"] != "online" or not order["paid"])
-        payment = {"card": "Card at pickup", "cash": "Cash at pickup",
-                   "online": "Paid online", "demo": "Card demo · No charge", "qr": "QR demo · No charge"}[order["payment"]]
-        if order["gift_amount"] and order["gift_amount"] == order["total"]:
-            payment = "Paid with gift card"
+        payment = payment_label(order)
         note = f'<p class="order-note" data-user-content>{escape(order["note"])}</p>' if order["note"] else ""
         pickup = f'<p><strong><span>Pickup</span> {pickup_label(order["pickup_at"])}</strong></p>' if order["pickup_at"] else ""
         gift_lines = order_gift_summary(order)
         cards.append(f'''<article class="panel order" data-ref="{order["reference"]}" data-status="{order["status"]}"><header><h3>#{order["reference"]}</h3>
           <span class="pill">{label}</span></header>
           <p><span data-user-content>{escape(order["name"])}{" · " + escape(order["phone"]) if order["phone"] else ""}</span><br>
-          <small>{order["created"][:16]} UTC</small></p>{pickup}<ul>{lines}</ul>{note}
+          <small>{order["created"][:16]} UTC</small></p>{pickup}{delivery.order_lines(order)}<ul>{lines}</ul>{note}
           <p><strong>{money(order["total"])}</strong> · <span>{payment}</span></p>{gift_lines}
           <form method="post" action="/admin/status">{token}
           <input type="hidden" name="order" value="{order["id"]}">{actions}</form></article>''')
@@ -569,6 +575,7 @@ def staff_page(db, csrf, error="", selected="", saved=False, *, selected_categor
           <button>Save special date</button>
         </form>
         <ul>{special_rows}</ul>
+        {delivery.admin_form(delivery.settings(db), token)}
       </section>
       </div>
       {location.admin_panel(location.load(db), csrf)}
@@ -579,10 +586,19 @@ def receipt_url(token):
     return f"/order-status?receipt={token}"
 
 
-def receipt_data(row, details):
-    return {key: row[key] for key in ("reference", "total", "pickup_at", "gift_amount")} | {
-        "receipt_url": receipt_url(row["receipt_token"]), "location": details
-    }
+def receipt_data(row, details, minutes=0):
+    data = {key: row[key] for key in ("reference", "total", "pickup_at", "gift_amount", "fulfilment", "delivery_fee")}
+    if row["fulfilment"] == "delivery" and row["pickup_at"]:
+        data["arrives_at"] = delivery.arrival(row["pickup_at"], minutes)
+    return data | {"receipt_url": receipt_url(row["receipt_token"]), "location": details}
+
+
+def payment_label(row):
+    labels = delivery.LABELS[row["fulfilment"]] | {
+        "online": "Paid online", "demo": "Card demo · No charge", "qr": "QR demo · No charge"}
+    if row["gift_amount"] and row["gift_amount"] == row["total"]:
+        return "Paid with gift card"
+    return labels[row["payment"]]
 
 
 def order_gift_summary(row):
@@ -592,20 +608,23 @@ def order_gift_summary(row):
     if row["status"] == "cancelled":
         return f'<p class="field-help"><span>Gift credit returned</span> <strong>{money(credit)}</strong></p>'
     return (f'<div class="order-gift-summary"><p><span>Gift card applied</span> <strong>{money(credit)}</strong></p>'
-            f'<p><span>Amount due at pickup</span> <strong>{money(row["total"] - credit)}</strong></p></div>')
+            f'<p><span>{"Amount due on delivery" if row["fulfilment"] == "delivery" else "Amount due at pickup"}</span> '
+            f'<strong>{money(row["total"] - credit)}</strong></p></div>')
 
 
 def pickup_label(value):
     return datetime.fromisoformat(value).astimezone(operations.LOCAL_ZONE).strftime("%d-%m-%Y · %H:%M")
 
 
-def order_receipt(row, restaurant_location):
-    payment = {"card": "Card at pickup", "cash": "Cash at pickup",
-               "online": "Paid online", "demo": "Card demo · No charge", "qr": "QR demo · No charge"}[row["payment"]]
-    if row["gift_amount"] and row["gift_amount"] == row["total"]:
-        payment = "Paid with gift card"
+def order_receipt(row, restaurant_location, minutes=0):
+    payment = payment_label(row)
     pickup = (f'<div><dt>Pickup time</dt><dd>{pickup_label(row["pickup_at"])} '
               '<small>Vietnam local time</small></dd></div>') if row["pickup_at"] else ""
+    if row["fulfilment"] == "delivery":
+        pickup = (f'<div><dt>Estimated delivery</dt><dd>{pickup_label(delivery.arrival(row["pickup_at"], minutes))} '
+                  '<small>Vietnam local time</small></dd></div>' if row["pickup_at"] else "")
+        pickup += (f'<div><dt>Delivery address</dt><dd data-user-content>{escape(row["delivery_address"])}</dd></div>'
+                   f'<div><dt>Delivery fee</dt><dd>{money(row["delivery_fee"])}</dd></div>')
     items = "".join(
         f'<li><div><strong>{item["quantity"]} × <span>{escape(item["name"])}</span></strong>'
         + "".join(f'<small>{escape(option)}</small>' for option in item.get("options", ()))
@@ -625,7 +644,7 @@ def order_receipt(row, restaurant_location):
       <p>Save this link to check your order status later.</p>
       <div class="receipt-actions">
         <a class="button" href="{receipt_url(row["receipt_token"])}">Refresh order status</a>
-        <a href="/?bestilt=1#besoeg">Pickup &amp; contact</a><a href="/?bestilt=1">Back to menu</a>
+        <a href="/?bestilt=1#besoeg">Contact</a><a href="/?bestilt=1">Back to menu</a>
       </div></section><script src="/tracking.js" defer></script>""")
 
 
@@ -927,7 +946,7 @@ class Handler(BaseHTTPRequestHandler):
         start = now.date().isoformat()
         end = (now.date() + timedelta(days=operations.PICKUP_DAYS)).isoformat()
         upcoming = {day: hours for day, hours in config["specials"].items() if start <= day < end}
-        return dict(window, scheduled_slots=slots, special_hours=upcoming)
+        return dict(window, scheduled_slots=slots, special_hours=upcoming, delivery=delivery.settings(db))
 
     def do_GET(self):
         path = urlsplit(self.path).path
@@ -1047,9 +1066,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/api/order-receipt":
                 reference = self.headers.get("X-Order-Request", "")
-                row = db.execute("""SELECT reference, total, pickup_at, receipt_token, gift_amount FROM orders
+                row = db.execute("""SELECT reference, total, pickup_at, receipt_token, gift_amount, fulfilment, delivery_fee FROM orders
                     WHERE request_id = ? AND (payment NOT IN ('online', 'demo', 'qr') OR paid = 1)""", (reference,)).fetchone()
-                self.json(200 if row else 404, receipt_data(row, location.summary(db)) if row else {})
+                self.json(200 if row else 404, receipt_data(row, location.summary(db), delivery.settings(db)["minutes"]) if row else {})
                 return
             if path in {"/order-status", "/api/order-status"}:
                 token = parse_qs(urlsplit(self.path).query).get("receipt", [""])[0]
@@ -1062,7 +1081,8 @@ class Handler(BaseHTTPRequestHandler):
                 if path == "/api/order-status":
                     self.json(200 if row else 404, order_tracking.snapshot(row) if row else {})
                 elif row:
-                    self.reply(200, order_receipt(row, location.view(location.load(db), compact=True)))
+                    self.reply(200, order_receipt(row, location.view(location.load(db), compact=True),
+                                                    delivery.settings(db)["minutes"]))
                 else:
                     self.reply(404, layout("Order confirmation", "<h1>Order not found</h1>"))
                 return
@@ -1346,7 +1366,7 @@ class Handler(BaseHTTPRequestHandler):
             self.redirect(receipt_url(row["receipt_token"]))
             return
         if path not in {"/admin/login", "/admin/logout", "/admin/menu", "/admin/menu-edit", "/admin/menu-create", "/admin/menu-category",
-                        "/admin/status", "/admin/pause", "/admin/hours", "/admin/special-hours",
+                        "/admin/status", "/admin/pause", "/admin/hours", "/admin/special-hours", "/admin/delivery",
                         "/admin/bookings/settings", "/admin/bookings/status", "/admin/bookings/move", "/admin/location", "/admin/allergens", "/admin/allergens/demo",
                         "/admin/showcase/photo", "/admin/showcase/review", "/admin/showcase/social",
                         "/admin/gift-cards/redeem", "/admin/gift-cards/find"}:
@@ -1488,10 +1508,12 @@ class Handler(BaseHTTPRequestHandler):
                 db.commit()
                 self.redirect("/admin?" + urlencode(query | {"saved": 1}) + "#menu-admin")
                 return
-            elif path in ("/admin/hours", "/admin/special-hours", "/admin/menu-edit", "/admin/location"):
+            elif path in ("/admin/hours", "/admin/special-hours", "/admin/menu-edit", "/admin/location", "/admin/delivery"):
                 try:
                     if path == "/admin/hours":
                         operations.update_hours(db, form)
+                    elif path == "/admin/delivery":
+                        delivery.update(db, form)
                     elif path == "/admin/special-hours":
                         operations.update_special_hours(db, form)
                     elif path == "/admin/location":
@@ -1506,6 +1528,8 @@ class Handler(BaseHTTPRequestHandler):
                     self.redirect(f'/admin?saved=1&edit={form["item"]}#menu-admin')
                 elif path == "/admin/location":
                     self.redirect("/admin?saved=1#location-admin")
+                elif path == "/admin/delivery":
+                    self.redirect("/admin?saved=1#service")
                 else:
                     self.redirect("/admin?saved=1#service")
                 return
@@ -1620,7 +1644,12 @@ class Handler(BaseHTTPRequestHandler):
             return
         if gift_code and (type(expected_gift) is not int or expected_gift <= 0):
             raise ValueError
-        digest = request_hash(name, phone, note, payment, quantities, scheduled, gift_code)
+        fulfilment = payload.get("fulfilment", "pickup")
+        address = payload.get("delivery_address", "") if fulfilment == "delivery" else ""
+        if fulfilment not in {"pickup", "delivery"} or not isinstance(address, str) or len(address) > 400:
+            raise ValueError
+        address = " ".join(address.split())
+        digest = request_hash(name, phone, note, payment, quantities, scheduled, gift_code, address)
         with database(self.server.db_path) as db:
             db.write_lock()
             existing = db.execute("SELECT * FROM orders WHERE request_id = ?",
@@ -1639,7 +1668,8 @@ class Handler(BaseHTTPRequestHandler):
                 reference, total, payment = existing["reference"], existing["total"], existing["payment"]
                 items = json.loads(existing["items"])
                 pickup, receipt_token = existing["pickup_at"], existing["receipt_token"]
-                credit = existing["gift_amount"]
+                credit, fee = existing["gift_amount"], existing["delivery_fee"]
+                address = existing["delivery_address"] or ""
             else:
                 menu = catalog.load(db)
                 try:
@@ -1652,6 +1682,14 @@ class Handler(BaseHTTPRequestHandler):
                 if expected_total is not None and expected_total != total:
                     self.json(409, {"code": "price_changed", "error": "A menu price changed. Review your updated total."})
                     return
+                try:
+                    fulfilment, address, fee = delivery.check(
+                        {"fulfilment": fulfilment, "delivery_address": address}, delivery.settings(db), total)
+                except ValueError as error:
+                    self.json(409, {"code": "delivery_unavailable", "error": str(error)})
+                    return
+                # The delivery fee is part of what the guest pays.
+                total += fee
                 window = self.pickup_availability(db)
                 if scheduled:
                     if scheduled not in window["scheduled_slots"]:
@@ -1682,17 +1720,22 @@ class Handler(BaseHTTPRequestHandler):
                         return
                     gifts.debit(db, card, credit, "order:" + reference, "Used on an order", reference)
                 db.execute("""INSERT INTO orders
-                    (reference, request_id, name, phone, note, items, total, payment, request_hash, pickup_at, receipt_token, gift_amount)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                    (reference, request_id, name, phone, note, items, total, payment, request_hash, pickup_at, receipt_token,
+                     gift_amount, fulfilment, delivery_address, delivery_fee)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                     (reference, request_id, name, phone, note, json.dumps(items, ensure_ascii=False), total,
-                     payment, digest, pickup, receipt_token, credit))
+                     payment, digest, pickup, receipt_token, credit, fulfilment, address, fee))
                 if payload.get("remember_checkout") is True:
                     browser = customer_memory.browser_key(self.checkout_token())
                     customer_memory.request_save(db, browser, reference)
                     customer_memory.finalize(db, reference)
             details = location.summary(db)
+            minutes = delivery.settings(db)["minutes"]
             db.commit()
-        result = {"reference": reference, "total": total, "pickup_at": pickup, "gift_amount": credit}
+        result = {"reference": reference, "total": total, "pickup_at": pickup, "gift_amount": credit,
+                  "fulfilment": "delivery" if fee or address else "pickup", "delivery_fee": fee}
+        if result["fulfilment"] == "delivery" and pickup:
+            result["arrives_at"] = delivery.arrival(pickup, minutes)
         if payment in DEMO_METHODS and not (existing and existing["paid"]):
             result["checkout"] = "/demo-payment?order=" + request_id
         if payment == "online" and not (existing and existing["paid"]):
@@ -1700,7 +1743,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.json(503, {"error": "Online payment is temporarily unavailable."})
                 return
             try:
-                result["checkout"] = payments.start_checkout(reference, items, self.server.stripe)
+                charged = items + ([{"name": "Delivery", "price": fee, "quantity": 1}] if fee else [])
+                result["checkout"] = payments.start_checkout(reference, charged, self.server.stripe)
             except (URLError, TimeoutError, ValueError, KeyError):
                 self.json(502, {"error": "Could not open checkout. Try again or pay at pickup."})
                 return

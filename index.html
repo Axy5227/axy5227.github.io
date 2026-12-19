@@ -103,16 +103,21 @@
         <div id="menu-items"></div>
       </section>
       <aside class="panel cart" id="bestilling" aria-labelledby="cart-title" tabindex="-1">
-        <div class="cart-heading"><h2 id="cart-title">Your order</h2><span class="pill">Pickup</span></div>
+        <div class="cart-heading"><h2 id="cart-title">Your order</h2><span class="pill" id="cart-mode">Pickup</span></div>
         <p id="cart-feedback" class="visually-hidden" role="status"></p>
         <p id="cart-empty">Add an item from the menu.</p>
         <p id="pickup-estimate" class="field-help"></p>
         <ul id="cart-items" class="cart-items"></ul>
         <div id="checkout" hidden>
+          <div class="total delivery-fee-line" id="cart-delivery" hidden><span>Delivery fee</span><span id="cart-delivery-fee"></span></div>
           <div class="total"><span>Total</span><strong id="cart-total"></strong></div>
           <button id="checkout-open" type="button">Go to checkout</button>
           <form id="order-form" hidden>
             <div class="checkout-fields">
+              <label>Pickup or delivery<select id="fulfilment" name="fulfilment"><option value="pickup">Pickup</option><option value="delivery">Delivery</option></select></label>
+              <p class="field-help" id="delivery-help" hidden></p>
+              <label id="delivery-address-field" hidden>Delivery address<textarea name="delivery_address" maxlength="200" rows="2" autocomplete="street-address" aria-describedby="delivery-address-help"></textarea></label>
+              <p class="field-help" id="delivery-address-help" hidden>Street, house number and district. Add directions for the driver in the note.</p>
               <label>Pickup option<select id="pickup-mode"><option value="asap">As soon as possible</option><option value="scheduled">Schedule pickup</option></select></label>
               <div class="pickup-slots" id="pickup-slots" hidden>
                 <label>Pickup date<select id="pickup-date"></select></label>
@@ -140,13 +145,15 @@
               <h3 id="review-title" tabindex="-1">Review your order</h3>
               <ul id="review-items" class="review-items"></ul>
               <dl class="order-summary">
-                <div><dt>Pickup time</dt><dd id="review-pickup"></dd></div>
+                <div><dt id="review-time-label">Pickup time</dt><dd id="review-pickup"></dd></div>
+                <div id="review-address-row" hidden><dt>Delivery address</dt><dd id="review-address"></dd></div>
+                <div id="review-fee-row" hidden><dt>Delivery fee</dt><dd id="review-fee"></dd></div>
                 <div><dt>Payment method</dt><dd id="review-payment"></dd></div>
               </dl>
               <div class="total"><span>Order total</span><strong id="review-total"></strong></div>
               <dl id="review-gift" class="order-summary" hidden>
                 <div><dt>Gift card applied</dt><dd id="review-credit"></dd></div>
-                <div><dt>Amount due at pickup</dt><dd id="review-due"></dd></div>
+                <div><dt id="review-due-label">Amount due at pickup</dt><dd id="review-due"></dd></div>
               </dl>
               <div class="review-actions">
                 <button id="place-order" type="submit">Place order</button>
