@@ -85,7 +85,7 @@ def status_for(pickup, instant, chance):
     return "new"
 
 
-def refresh(db, menu, now=None):
+def refresh(db, now=None):
     """Add fictional orders from the last two days until closing today.
 
     Orders have fixed request ids, so repeated calls add nothing twice. Orders
@@ -93,10 +93,10 @@ def refresh(db, menu, now=None):
     """
     instant = (now or datetime.now(timezone.utc)).astimezone(operations.LOCAL_ZONE)
     config = operations.settings(db)
-    menu = catalog.load(db, menu)
+    menu = catalog.load(db)
     oldest = (instant - timedelta(days=KEEP_DAYS)).isoformat(timespec="seconds")
     db.execute("DELETE FROM orders WHERE request_id LIKE ? AND pickup_at < ?", (PREFIX + "%", oldest))
-    db.execute("""UPDATE orders SET status = 'completed' WHERE request_id LIKE ? AND status IN ('new', 'accepted', 'ready')
+    db.execute("""UPDATE orders SET status = 'completed', paid = 1 WHERE request_id LIKE ? AND status IN ('new', 'accepted', 'ready')
                   AND pickup_at < ?""", (PREFIX + "%", (instant - timedelta(minutes=20)).isoformat(timespec="seconds")))
     existing = {row[0] for row in db.execute("SELECT request_id FROM orders WHERE request_id LIKE ?", (PREFIX + "%",))}
     values = []
@@ -114,9 +114,12 @@ def refresh(db, menu, now=None):
                 continue
             total = sum(item["price"] * item["quantity"] for item in items)
             payment, gift = ("card", total if chance < .5 else min(total, 200_000)) if method == "gift" else (method, 0)
+            status = status_for(pickup, instant, chance)
+            # Demo and QR are paid online at once; card and cash when the guest picks up.
+            paid = payment in ("demo", "qr") or status == "completed"
             values.append((secrets.token_hex(5).upper(), key, name, "", note, json.dumps(items, ensure_ascii=False),
-                           total, status_for(pickup, instant, chance), placed.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
-                           payment, int(payment in ("demo", "qr")), pickup.isoformat(timespec="seconds"),
+                           total, status, placed.astimezone(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),
+                           payment, int(paid), pickup.isoformat(timespec="seconds"),
                            secrets.token_hex(24), gift))
     db.executemany("""INSERT INTO orders (reference, request_id, name, phone, note, items, total, status, created,
                       payment, paid, pickup_at, receipt_token, gift_amount)

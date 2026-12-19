@@ -18,7 +18,9 @@ def initialize(db):
             phone_key TEXT, name TEXT, consent INTEGER
         );
         CREATE TABLE IF NOT EXISTS checkout_profile_pending (
-            reference TEXT PRIMARY KEY, browser TEXT NOT NULL, consent INTEGER NOT NULL, expires INTEGER NOT NULL
+            reference TEXT PRIMARY KEY
+                REFERENCES orders(reference) ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED,
+            browser TEXT NOT NULL, consent INTEGER NOT NULL, expires INTEGER NOT NULL
         );
     """)
     purge(db)

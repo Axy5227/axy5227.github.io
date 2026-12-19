@@ -20,7 +20,8 @@ def initialize(db):
             id INTEGER PRIMARY KEY, card_id INTEGER NOT NULL REFERENCES gift_cards(id),
             request_key TEXT NOT NULL UNIQUE, kind TEXT NOT NULL,
             amount INTEGER NOT NULL CHECK (amount > 0), before_balance INTEGER NOT NULL,
-            after_balance INTEGER NOT NULL, order_ref TEXT NOT NULL DEFAULT '',
+            after_balance INTEGER NOT NULL,
+            order_ref TEXT REFERENCES orders(reference) ON DELETE SET NULL DEFERRABLE INITIALLY DEFERRED,
             created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
         );
         CREATE INDEX IF NOT EXISTS gift_events_by_card ON gift_events(card_id, id);
@@ -58,7 +59,7 @@ def integer(value):
 
 def event(db, card_id, key, kind, amount, before, after, reference=""):
     db.execute("""INSERT INTO gift_events (card_id, request_key, kind, amount, before_balance, after_balance, order_ref)
-                  VALUES (?, ?, ?, ?, ?, ?, ?)""", (card_id, key, kind, amount, before, after, reference))
+                  VALUES (?, ?, ?, ?, ?, ?, ?)""", (card_id, key, kind, amount, before, after, reference or None))
 
 
 def purchase(db, form):

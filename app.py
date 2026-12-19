@@ -35,6 +35,7 @@ from storage import DATABASE_UNAVAILABLE, PostgresDatabase, database
 import localization
 import location
 import menu_options
+import migrations
 
 try:
     import streamlit as st
@@ -42,7 +43,8 @@ except ImportError:
     st = None
 
 ROOT = Path(__file__).resolve().parent
-# menu.json seeds the menu_items table. After initialize() MENU holds the rows of that table.
+# menu.json only seeds the menu tables; catalog.load() reads the menu. MENU is the
+# original menu, used to tell built-in dishes and their generated photos apart.
 MENU_SEED = json.loads((ROOT / "menu.json").read_text(encoding="utf-8"))
 MENU = {item["id"]: item for item in MENU_SEED}
 ASSETS = {
@@ -97,6 +99,7 @@ def initialize(path):
     with database(path) as db:
         if db.postgres:
             db.write_lock()
+        migrations.initialize(db)
         db.executescript("""
             CREATE TABLE IF NOT EXISTS admin (
                 id INTEGER PRIMARY KEY CHECK (id = 1), salt BLOB NOT NULL, digest BLOB NOT NULL
@@ -157,8 +160,6 @@ def initialize(path):
         db.execute("CREATE INDEX IF NOT EXISTS orders_by_pickup ON orders(pickup_at)")
         bookings.initialize(db)
         catalog.initialize(db, MENU_SEED)
-        MENU.clear()
-        MENU.update(catalog.base_menu(db))
         location.initialize(db)
         allergens.initialize(db)
         if "gift_amount" not in columns:
@@ -166,6 +167,7 @@ def initialize(path):
         showcase.initialize(db)
         gifts.initialize(db)
         customer_memory.initialize(db)
+        migrations.apply(db)
         if db.postgres:
             protect_tables(db)
 
@@ -322,8 +324,7 @@ def kitchen_order_line(item):
     if removals is None:
         # Existing orders stored ingredient removals alongside ordinary options.
         dish = item.get("dish_id", item["id"].split(".")[0])
-        defaults = menu_options.REMOVABLE_INGREDIENTS.get(dish, ())
-        removals = [option for option in options if option in {entry[2] for entry in defaults}]
+        removals = [option for option in options if option in menu_options.known_omissions(dish)]
     details = "".join(f'<small class="order-option">{escape(option)}</small>'
                       for option in options if option not in removals)
     omissions = "".join(f'<li>{escape(option)}</li>' for option in removals)
@@ -401,11 +402,11 @@ def menu_create_forms(names, token, category, draft=None):
 
 
 def edit_menu(db, token, selected, selected_category="", draft=None):
-    names = catalog.categories(db, MENU)
+    names = catalog.categories(db)
     categories = {name: [] for name in names}
     open_category = selected_category
     unavailable = {row[0] for row in db.execute("SELECT item_id FROM sold_out")}
-    for key, item in catalog.load(db, MENU).items():
+    for key, item in catalog.load(db).items():
         category = item["category"]
         cards = categories.setdefault(category, [])
         if key == selected:
@@ -672,10 +673,10 @@ class ChatUnavailable(Exception):
 
 def chatbot_context(db):
     """Describe the restaurant from the live database, so answers match the site."""
-    menu = catalog.load(db, MENU)
+    menu = catalog.load(db)
     sold_out = {row[0] for row in db.execute("SELECT item_id FROM sold_out")}
     lines = ["MENU (prices in Vietnamese dong):"]
-    for category in catalog.categories(db, MENU):
+    for category in catalog.categories(db):
         lines.append(f"{category}:")
         for key, item in menu.items():
             if item["category"] != category:
@@ -900,7 +901,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self.server.next_demo_bookings = time.monotonic() + 300
         bookings.refresh_demo(db)
-        demo_orders.refresh(db, MENU)
+        demo_orders.refresh(db)
         db.commit()
 
     def session(self, db):
@@ -966,7 +967,7 @@ class Handler(BaseHTTPRequestHandler):
                     self.reply(200, layout("Book a table", bookings.booking_view(db, fields)))
                 elif path == "/booking-confirmation":
                     token = fields.get("booking", "")
-                    row = db.execute("SELECT * FROM bookings WHERE token = ?", (token,)).fetchone() if bookings.identifier(token, 48) else None
+                    row = db.execute("SELECT * FROM booking_details WHERE token = ?", (token,)).fetchone() if bookings.identifier(token, 48) else None
                     if row:
                         details = location.view(location.load(db), compact=True)
                         self.reply(200, layout("Booking details", bookings.confirmation_view(row, details)))
@@ -988,7 +989,7 @@ class Handler(BaseHTTPRequestHandler):
                 fields = parse_qs(urlsplit(self.path).query)
                 item = fields.get("item", [""])[0]
                 self.reply(200, admin_page(allergens.admin_view(
-                    db, MENU, session["csrf"], item, saved=fields.get("saved") == ["1"],
+                    db, session["csrf"], item, saved=fields.get("saved") == ["1"],
                     demo=self.server.demo_payments)))
                 return
             if path in {"/gift-cards", "/gift-card-confirmation", "/admin/gift-cards"}:
@@ -1117,8 +1118,8 @@ class Handler(BaseHTTPRequestHandler):
                 unavailable = {row[0] for row in db.execute("SELECT item_id FROM sold_out")}
                 language = self.language()
                 output = []
-                menu, reviews = catalog.load(db, MENU), allergens.load(db)
-                category_order = {name: index for index, name in enumerate(catalog.categories(db, MENU))}
+                menu, reviews = catalog.load(db), allergens.load(db)
+                category_order = {name: index for index, name in enumerate(catalog.categories(db))}
                 samples = allergens.demo_reviews(db, reviews) if self.server.demo_payments else {}
                 example_reviews = reviews | samples
                 for key, item in sorted(menu.items(), key=lambda pair: category_order[pair[1]["category"]]):
@@ -1417,9 +1418,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/admin/allergens":
                 item = form.get("item", "")
                 try:
-                    allergens.save(db, MENU, form)
+                    allergens.save(db, form)
                 except ValueError as error:
-                    self.reply(400, admin_page(allergens.admin_view(db, MENU, session["csrf"], item, error=str(error), demo=self.server.demo_payments)))
+                    self.reply(400, admin_page(allergens.admin_view(db, session["csrf"], item, error=str(error), demo=self.server.demo_payments)))
                     return
                 db.commit()
                 self.redirect(f"/admin/allergens?item={item}&saved=1")
@@ -1464,7 +1465,9 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 if status == "cancelled":
                     gifts.return_order_credit(db, row["reference"])
-                db.execute("UPDATE orders SET status = ? WHERE id = ?", (status, form["order"]))
+                # Card and cash are paid at the counter when the guest picks the order up.
+                db.execute("""UPDATE orders SET status = ?, paid = CASE WHEN ? = 'completed' THEN 1 ELSE paid END
+                              WHERE id = ?""", (status, status, form["order"]))
             elif path == "/admin/pause":
                 if form.get("paused") not in {"0", "1"}:
                     self.json(400, {"error": "Invalid ordering status."})
@@ -1474,9 +1477,9 @@ class Handler(BaseHTTPRequestHandler):
                 category_action = path == "/admin/menu-category"
                 try:
                     if category_action:
-                        query = {"category": catalog.add_category(db, MENU, form.get("category_name", ""))}
+                        query = {"category": catalog.add_category(db, form.get("category_name", ""))}
                     else:
-                        query = {"edit": catalog.create_dish(db, MENU, form)}
+                        query = {"edit": catalog.create_dish(db, form)}
                 except ValueError as error:
                     draft = ({"category_name": form.get("category_name", "")} if category_action else
                              {field: form.get(field, "") for field in ("name", "description", "price", "category", "create_id")})
@@ -1494,7 +1497,7 @@ class Handler(BaseHTTPRequestHandler):
                     elif path == "/admin/location":
                         location.save(db, form)
                     else:
-                        catalog.update(db, MENU, form)
+                        catalog.update(db, form)
                 except ValueError as error:
                     self.reply(400, staff_page(db, session["csrf"], str(error), selected=form.get("item", "")))
                     return
@@ -1508,7 +1511,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             else:
                 item, available = form.get("item"), form.get("available")
-                if item not in catalog.load(db, MENU) or available not in {"0", "1"}:
+                if item not in catalog.load(db) or available not in {"0", "1"}:
                     self.json(400, {"error": "Invalid menu item."})
                     return
                 if available == "1":
@@ -1638,7 +1641,7 @@ class Handler(BaseHTTPRequestHandler):
                 pickup, receipt_token = existing["pickup_at"], existing["receipt_token"]
                 credit = existing["gift_amount"]
             else:
-                menu = catalog.load(db, MENU)
+                menu = catalog.load(db)
                 try:
                     items = [menu_options.resolve(menu, key, count) for key, count in quantities.items()]
                 except menu_options.UnavailableRemoval:
