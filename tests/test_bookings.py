@@ -82,7 +82,7 @@ class BookingTests(unittest.TestCase):
             added = bookings.refresh_demo(db)
             self.assertGreater(added, 150)
             self.assertEqual(bookings.refresh_demo(db), 0)
-            rows = db.execute("SELECT * FROM bookings WHERE is_demo = 1 ORDER BY starts_at").fetchall()
+            rows = db.execute("SELECT * FROM booking_details WHERE is_demo = 1 ORDER BY starts_at").fetchall()
             self.assertEqual(len(rows), added)
             self.assertEqual({row["status"] for row in rows if row["ends_at"] <= "2026-12-10T10"},
                              {"completed", "cancelled", "no_show"})
@@ -112,10 +112,10 @@ class BookingTests(unittest.TestCase):
             dish = MENU["margherita"]
             self.assertEqual(allergens.own_recipe(dish, real), (set(), False))
             self.assertEqual(allergens.own_recipe(dish, samples), ({"Wheat", "Milk"}, True))
-            page = allergens.admin_view(db, MENU, "csrf", "margherita", demo=True)
+            page = allergens.admin_view(db, "csrf", "margherita", demo=True)
             self.assertIn("Simulated review", page)
             self.assertIn("Awaiting kitchen approval", page)
-            self.assertNotIn("Simulated review", allergens.admin_view(db, MENU, "csrf", "margherita"))
+            self.assertNotIn("Simulated review", allergens.admin_view(db, "csrf", "margherita"))
 
     def test_staff_move_checks_the_whole_interval_and_capacity(self):
         at = datetime(2026, 12, 10, 12, tzinfo=LOCAL_ZONE)
@@ -123,7 +123,7 @@ class BookingTests(unittest.TestCase):
             token = bookings.insert_booking(db, "move-source", at, 4, "Test group", "", (8,))
             bookings.insert_booking(db, "move-overlap", at.replace(minute=30), 4, "Later group", "", (9,))
             bookings.insert_booking(db, "move-next", at.replace(hour=13, minute=30), 4, "Next group", "", (10,))
-            source = db.execute("SELECT * FROM bookings WHERE token = ?", (token,)).fetchone()
+            source = db.execute("SELECT * FROM booking_details WHERE token = ?", (token,)).fetchone()
             move = {"reference": source["reference"], "assigned": "8"}
             targets = booking_floor.move_targets(db, source)
             self.assertEqual(targets[12], ((), "Too small"))
@@ -135,7 +135,7 @@ class BookingTests(unittest.TestCase):
             bookings.move_booking(db, {**move, "tables": "10"})
             with self.assertRaisesRegex(ValueError, "changed"):
                 bookings.move_booking(db, {**move, "tables": "11"})
-            changed = db.execute("SELECT * FROM bookings WHERE token = ?", (token,)).fetchone()
+            changed = db.execute("SELECT * FROM booking_details WHERE token = ?", (token,)).fetchone()
             self.assertEqual(changed["table_numbers"], "10")
             self.assertEqual(changed["starts_at"], source["starts_at"])
             self.assertEqual(changed["ends_at"], source["ends_at"])
@@ -144,14 +144,14 @@ class BookingTests(unittest.TestCase):
         at = datetime(2026, 12, 10, 18, tzinfo=LOCAL_ZONE)
         with database(self.path) as db:
             token = bookings.insert_booking(db, "move-large", at, 10, "Large group", "", (5, 6))
-            row = db.execute("SELECT * FROM bookings WHERE token = ?", (token,)).fetchone()
+            row = db.execute("SELECT * FROM booking_details WHERE token = ?", (token,)).fetchone()
             group, _ = booking_floor.move_targets(db, row)[7]
             self.assertIn(7, group)
             self.assertTrue(booking_floor.connected(group))
             self.assertGreaterEqual(sum(booking_floor.SEATS[number] for number in group), row["guests"])
             value = ",".join(map(str, group))
             bookings.move_booking(db, {"reference": row["reference"], "assigned": "5,6", "tables": value})
-            self.assertEqual(db.execute("SELECT table_numbers FROM bookings WHERE token = ?", (token,)).fetchone()[0], value)
+            self.assertEqual(db.execute("SELECT table_numbers FROM booking_details WHERE token = ?", (token,)).fetchone()[0], value)
 
     def test_larger_room_reseats_upcoming_bookings(self):
         with database(self.path) as db:
@@ -162,7 +162,7 @@ class BookingTests(unittest.TestCase):
             bookings.insert_booking(db, "old-pair", at, 2, "Old layout", "", (1,))
             bookings.initialize(db)
             self.assertEqual(bookings.settings(db)["seats"], booking_floor.CAPACITY)
-            rows = db.execute("SELECT guests, table_numbers FROM bookings ORDER BY guests").fetchall()
+            rows = db.execute("SELECT guests, table_numbers FROM booking_details ORDER BY guests").fetchall()
             for row in rows:
                 seats = sum(booking_floor.SEATS[int(table)] for table in row["table_numbers"].split(","))
                 self.assertGreaterEqual(seats, row["guests"])

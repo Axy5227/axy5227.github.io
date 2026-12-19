@@ -9,7 +9,9 @@ import re
 import secrets
 
 import booking_floor
+import migrations
 import operations
+from storage import INTEGRITY_ERRORS
 
 
 DAYS_AHEAD = 30
@@ -49,13 +51,66 @@ def initialize(db):
         CREATE INDEX IF NOT EXISTS bookings_by_time ON bookings(starts_at);
     """)
     columns = db.columns("bookings")
-    if "table_numbers" not in columns:
-        db.execute("ALTER TABLE bookings ADD COLUMN table_numbers TEXT NOT NULL DEFAULT ''")
-        booking_floor.backfill(db)
     if "is_demo" not in columns:
         db.execute("ALTER TABLE bookings ADD COLUMN is_demo INTEGER NOT NULL DEFAULT 0")
+    # Each table of a booking is its own row. The start and end are copied from
+    # the booking so Postgres itself can refuse two active bookings at one table.
+    moment = "TIMESTAMPTZ" if db.postgres else "TEXT"
+    db.execute(f"""CREATE TABLE IF NOT EXISTS booking_tables (
+                       booking_id INTEGER NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+                       table_no INTEGER NOT NULL CHECK (table_no BETWEEN 1 AND 99),
+                       starts_at {moment} NOT NULL, ends_at {moment} NOT NULL,
+                       active INTEGER NOT NULL DEFAULT 1, PRIMARY KEY (booking_id, table_no))""")
+    db.execute("CREATE INDEX IF NOT EXISTS booking_tables_by_table ON booking_tables(table_no, starts_at)")
+    if "table_numbers" in columns:
+        move_table_numbers(db)
+    create_details_view(db)
+    migrations.add_constraint(db, "booking_tables", "booking_tables_no_double_booking", """EXCLUDE USING gist (
+        int4range(table_no::int, table_no::int, '[]') WITH &&, tstzrange(starts_at, ends_at) WITH &&) WHERE (active = 1)""")
     if "floor_layout" not in db.columns("booking_settings"):
         move_to_larger_room(db)
+
+
+ACTIVE = ("confirmed", "seated")
+
+
+def move_table_numbers(db):
+    """Copy the old comma-separated table_numbers into booking_tables, once.
+
+    The old column is kept as legacy_table_numbers, so nothing is lost and the
+    change can be rolled back.
+    """
+    if migrations.once(db, "2026-12-booking-tables"):
+        rows = db.execute("SELECT id, starts_at, ends_at, status, table_numbers FROM bookings").fetchall()
+        db.executemany("""INSERT INTO booking_tables (booking_id, table_no, starts_at, ends_at, active)
+                          VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING""",
+                       [(row["id"], int(number), row["starts_at"], row["ends_at"], row["status"] in ACTIVE)
+                        for row in rows for number in row["table_numbers"].split(",") if number.strip()])
+    db.execute("ALTER TABLE bookings RENAME COLUMN table_numbers TO legacy_table_numbers")
+
+
+def create_details_view(db):
+    """booking_details is bookings with its tables as "3,4", as the views and floor plan read them."""
+    tables = ("string_agg(t.table_no::text, ',' ORDER BY t.table_no)" if db.postgres
+              else "group_concat(t.table_no, ',' ORDER BY t.table_no)")
+    db.execute("DROP VIEW IF EXISTS booking_details")
+    db.execute(f"""CREATE VIEW booking_details AS SELECT b.*, COALESCE((SELECT {tables} FROM booking_tables t
+                   WHERE t.booking_id = b.id), '') AS table_numbers FROM bookings b""")
+
+
+def set_tables(db, booking_id, tables):
+    """Give a booking these tables. On Postgres an overlapping active booking raises an error."""
+    row = db.execute("SELECT starts_at, ends_at, status FROM bookings WHERE id = ?", (booking_id,)).fetchone()
+    db.execute("DELETE FROM booking_tables WHERE booking_id = ?", (booking_id,))
+    db.executemany("INSERT INTO booking_tables (booking_id, table_no, starts_at, ends_at, active) VALUES (?, ?, ?, ?, ?)",
+                   [(booking_id, int(table), row["starts_at"], row["ends_at"], row["status"] in ACTIVE)
+                    for table in tables])
+
+
+def sync_active(db):
+    """Free the tables of bookings that are no longer confirmed or seated."""
+    db.execute("""UPDATE booking_tables SET active = 0 WHERE active = 1 AND booking_id IN
+                  (SELECT id FROM bookings WHERE status NOT IN ('confirmed', 'seated'))""")
 
 
 def move_to_larger_room(db):
@@ -63,13 +118,15 @@ def move_to_larger_room(db):
     db.execute("ALTER TABLE booking_settings ADD COLUMN floor_layout INTEGER NOT NULL DEFAULT 2")
     db.execute("UPDATE booking_settings SET seats = ? WHERE seats >= ?",
                (booking_floor.CAPACITY, booking_floor.OLD_CAPACITY))
-    rows = db.execute("""SELECT * FROM bookings WHERE ends_at > ? AND status IN ('confirmed', 'seated')
+    rows = db.execute("""SELECT * FROM booking_details WHERE ends_at > ? AND status IN ('confirmed', 'seated')
                          ORDER BY starts_at, id""", (now().isoformat(),)).fetchall()
+    for row in rows:
+        set_tables(db, row["id"], ())
     placed = []
     for row in rows:
         tables = booking_floor.allocate(placed, row["starts_at"], row["ends_at"], row["guests"], booking_floor.CAPACITY)
         numbers = ",".join(map(str, tables))
-        db.execute("UPDATE bookings SET table_numbers = ? WHERE id = ?", (numbers, row["id"]))
+        set_tables(db, row["id"], tables)
         if tables:
             placed.append(dict(row, table_numbers=numbers))
 
@@ -153,16 +210,24 @@ def book(db, form):
                                     guests, config["seats"])
     if not tables:
         return None, "This table time is no longer available. Choose another time.", 409
-    return insert_booking(db, key, start, guests, name, phone, tables), "", 303
+    try:
+        with db.savepoint():
+            token = insert_booking(db, key, start, guests, name, phone, tables)
+    except INTEGRITY_ERRORS:
+        # Another guest took the table at the same moment; the database refused the second booking.
+        return None, "This table time is no longer available. Choose another time.", 409
+    return token, "", 303
 
 
 def insert_booking(db, key, start, guests, name, phone, tables, status="confirmed", demo=False):
     token = secrets.token_hex(24)
     db.execute("""INSERT INTO bookings
-                  (reference, token, request_id, starts_at, ends_at, guests, name, phone, table_numbers, status, is_demo)
-                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                  (reference, token, request_id, starts_at, ends_at, guests, name, phone, status, is_demo)
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                (secrets.token_hex(5).upper(), token, key, start.isoformat(), (start + VISIT).isoformat(),
-                guests, name, phone, ",".join(map(str, tables)), status, demo))
+                guests, name, phone, status, demo))
+    booking = db.execute("SELECT id FROM bookings WHERE token = ?", (token,)).fetchone()
+    set_tables(db, booking["id"], tables)
     return token
 
 
@@ -226,6 +291,7 @@ def refresh_demo(db):
                   AND status IN ('confirmed', 'seated') AND ends_at <= ?""", (instant.isoformat(),))
     db.execute("""UPDATE bookings SET status = 'seated' WHERE is_demo = 1
                   AND status = 'confirmed' AND starts_at <= ?""", (instant.isoformat(),))
+    sync_active(db)
     first = instant.date() - timedelta(days=DEMO_PAST_DAYS)
     window = [first + timedelta(days=offset) for offset in range(DEMO_PAST_DAYS + DEMO_FUTURE_DAYS + 1)]
     low = datetime.combine(window[0], datetime.min.time(), operations.LOCAL_ZONE).isoformat()
@@ -233,7 +299,7 @@ def refresh_demo(db):
     plans = {day: demo_plan(day, service, config["max_party"]) for day in window}
     keys = {sha256(f"booking-demo-v3:{day}:{index}".encode()).hexdigest()[:32]
             for day, plan in plans.items() for index in range(len(plan))}
-    rows = db.execute("SELECT * FROM bookings WHERE starts_at >= ? AND starts_at < ?", (low, high)).fetchall()
+    rows = db.execute("SELECT * FROM booking_details WHERE starts_at >= ? AND starts_at < ?", (low, high)).fetchall()
     stale = [row["id"] for row in rows if row["is_demo"] and row["request_id"] not in keys]
     db.executemany("DELETE FROM bookings WHERE id = ?", [(number,) for number in stale])
     existing = {row["request_id"] for row in rows}
@@ -251,15 +317,22 @@ def refresh_demo(db):
             # A host would not seat a couple at the eight-person table.
             if not tables or sum(booking_floor.SEATS[table] for table in tables) - guests > 2:
                 continue
-            table_numbers = ",".join(map(str, tables))
             placed.append({"starts_at": start.isoformat(), "ends_at": end.isoformat(),
-                           "guests": guests, "table_numbers": table_numbers})
-            values.append((secrets.token_hex(5).upper(), secrets.token_hex(24), key, start.isoformat(),
-                           end.isoformat(), guests, name, "", table_numbers,
-                           demo_status(start, end, instant, chance), 1))
+                           "guests": guests, "table_numbers": ",".join(map(str, tables))})
+            values.append(((secrets.token_hex(5).upper(), secrets.token_hex(24), key, start.isoformat(),
+                            end.isoformat(), guests, name, "", demo_status(start, end, instant, chance), 1), tables))
     db.executemany("""INSERT INTO bookings
-                      (reference, token, request_id, starts_at, ends_at, guests, name, phone, table_numbers, status, is_demo)
-                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (request_id) DO NOTHING""", values)
+                      (reference, token, request_id, starts_at, ends_at, guests, name, phone, status, is_demo)
+                      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (request_id) DO NOTHING""",
+                   [row for row, _ in values])
+    if values:
+        ids = {row["request_id"]: row["id"] for row in db.execute(
+            "SELECT id, request_id FROM bookings WHERE starts_at >= ? AND starts_at < ?", (low, high))}
+        statuses = {row[2]: row[8] for row, _ in values}
+        db.executemany("""INSERT INTO booking_tables (booking_id, table_no, starts_at, ends_at, active)
+                          VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING""",
+                       [(ids[row[2]], table, row[3], row[4], statuses[row[2]] in ACTIVE)
+                        for row, tables in values for table in tables])
     return len(values)
 
 
@@ -279,10 +352,11 @@ def change_status(db, form):
     if not row or status not in TRANSITIONS[row["status"]]:
         raise ValueError("The booking status has changed. Reload the page.")
     db.execute("UPDATE bookings SET status = ? WHERE id = ?", (status, row["id"]))
+    sync_active(db)
 
 
 def movable_booking(db, reference, instant):
-    return db.execute("""SELECT * FROM bookings WHERE reference = ? AND ends_at > ?
+    return db.execute("""SELECT * FROM booking_details WHERE reference = ? AND ends_at > ?
                          AND status IN ('confirmed', 'seated')""", (reference, instant.isoformat())).fetchone()
 
 
@@ -295,7 +369,11 @@ def move_booking(db, form):
     selected = next((group for group, _ in targets.values() if group and ",".join(map(str, group)) == requested), ())
     if not selected:
         raise ValueError("This table choice is unavailable for the full booking. Choose another table.")
-    db.execute("UPDATE bookings SET table_numbers = ? WHERE id = ?", (requested, booking["id"]))
+    try:
+        with db.savepoint():
+            set_tables(db, booking["id"], selected)
+    except INTEGRITY_ERRORS:
+        raise ValueError("This table choice is unavailable for the full booking. Choose another table.") from None
 
 
 def display_time(value):
@@ -405,7 +483,7 @@ def management_view(db, csrf, query, error=""):
     elif selected == "active":
         clauses.append("status IN ('confirmed', 'seated')")
     where = " WHERE " + " AND ".join(clauses) if clauses else ""
-    rows = db.execute("SELECT * FROM bookings" + where + " ORDER BY starts_at, id", params).fetchall()
+    rows = db.execute("SELECT * FROM booking_details" + where + " ORDER BY starts_at, id", params).fetchall()
     option_tags = "".join(
         f'<option value="{value}"{" selected" if value == selected else ""}>{label}</option>'
         for value, label in filters.items()

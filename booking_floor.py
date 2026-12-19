@@ -56,7 +56,7 @@ TABLE_GROUPS = sorted(
 
 
 def active_between(db, start, end):
-    return db.execute("""SELECT * FROM bookings WHERE starts_at < ? AND ends_at > ?
+    return db.execute("""SELECT * FROM booking_details WHERE starts_at < ? AND ends_at > ?
                          AND status IN ('confirmed', 'seated') ORDER BY starts_at, id""",
                       (end.isoformat(), start.isoformat())).fetchall()
 
@@ -73,16 +73,6 @@ def allocate(rows, start, end, guests, seat_limit):
     taken = {int(table) for row in overlapping for table in row["table_numbers"].split(",")}
     return next((group for seats, _, group in TABLE_GROUPS
                  if seats >= guests and taken.isdisjoint(group)), ())
-
-
-def backfill(db):
-    allocated = []
-    for row in db.execute("SELECT * FROM bookings WHERE status IN ('confirmed', 'seated') ORDER BY starts_at, id"):
-        tables = allocate(allocated, row["starts_at"], row["ends_at"], row["guests"], CAPACITY)
-        if tables:
-            assigned = dict(row, table_numbers=','.join(map(str, tables)))
-            db.execute("UPDATE bookings SET table_numbers = ? WHERE id = ?", (assigned["table_numbers"], row["id"]))
-            allocated.append(assigned)
 
 
 def move_targets(db, booking):
