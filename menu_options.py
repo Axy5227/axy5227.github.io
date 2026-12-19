@@ -43,22 +43,27 @@ def initialize(db):
 
 
 def seed(db, item_ids):
-    """Add the seed options and ingredients of dishes that were just added to menu_items."""
-    for item_id in item_ids:
-        for position, group in enumerate(SEED["groups"].get(item_id, ())):
-            db.execute("INSERT INTO option_groups (item_id, position, label) VALUES (?, ?, ?)",
-                       (item_id, position, group["label"]))
-            group_id = db.execute("SELECT id FROM option_groups WHERE item_id = ? AND position = ?",
-                                  (item_id, position)).fetchone()["id"]
-            db.executemany("""INSERT INTO option_choices (group_id, choice_key, position, label, price, component, parts)
-                              VALUES (?, ?, ?, ?, ?, ?, ?)""",
-                           [(group_id, entry["id"], index, entry.get("label"), entry.get("price", 0),
-                             entry.get("component"), json.dumps(entry["parts"]) if "parts" in entry else None)
-                            for index, entry in enumerate(group["choices"])])
-            db.executemany("INSERT INTO option_choice_allergens (group_id, choice_key, allergen) VALUES (?, ?, ?)",
-                           [(group_id, entry["id"], name) for entry in group["choices"]
-                            for name in entry.get("allergens", ())])
-        set_ingredients(db, item_id, [tuple(entry) for entry in SEED["ingredients"].get(item_id, ())])
+    """Add the seed options and ingredients of dishes that were just added to menu_items.
+
+    Everything goes in a few batches, so a new database fills quickly over a slow connection.
+    """
+    groups = [(item_id, position, group) for item_id in item_ids
+              for position, group in enumerate(SEED["groups"].get(item_id, ()))]
+    db.executemany("INSERT INTO option_groups (item_id, position, label) VALUES (?, ?, ?)",
+                   [(item_id, position, group["label"]) for item_id, position, group in groups])
+    ids = {(row["item_id"], row["position"]): row["id"] for row in db.execute("SELECT id, item_id, position FROM option_groups")}
+    choices = [(ids[item_id, position], index, entry) for item_id, position, group in groups
+               for index, entry in enumerate(group["choices"])]
+    db.executemany("""INSERT INTO option_choices (group_id, choice_key, position, label, price, component, parts)
+                      VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                   [(group_id, entry["id"], index, entry.get("label"), entry.get("price", 0), entry.get("component"),
+                     json.dumps(entry["parts"]) if "parts" in entry else None) for group_id, index, entry in choices])
+    db.executemany("INSERT INTO option_choice_allergens (group_id, choice_key, allergen) VALUES (?, ?, ?)",
+                   [(group_id, entry["id"], name) for group_id, _, entry in choices for name in entry.get("allergens", ())])
+    db.executemany("""INSERT INTO menu_item_ingredients (item_id, ingredient_key, position, label, omission)
+                      VALUES (?, ?, ?, ?, ?)""",
+                   [(item_id, key, position, label, omission) for item_id in item_ids
+                    for position, (key, label, omission) in enumerate(SEED["ingredients"].get(item_id, ()))])
 
 
 def choice(key, label, price=0, component=None, allergens=(), parts=None):

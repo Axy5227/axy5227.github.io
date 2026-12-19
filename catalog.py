@@ -77,8 +77,9 @@ def seed_menu(db, items):
                      json.dumps({k: v for k, v in item.items() if k not in ("id", "allergens", *BASE_FIELDS)},
                                 ensure_ascii=False))
                     for item in new])
-    for item in new:
-        set_allergens(db, item["id"], item.get("allergens", ()))
+    db.executemany("INSERT INTO menu_item_allergens (item_id, allergen, position) VALUES (?, ?, ?)",
+                   [(item["id"], name, position) for item in new
+                    for position, name in enumerate(dict.fromkeys(item.get("allergens", ())))])
     menu_options.seed(db, [item["id"] for item in new])
 
 
