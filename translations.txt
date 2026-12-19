@@ -695,3 +695,4 @@ Delivery needs an order of at least {amount}.|Levering kræver en ordre på mind
 Enter a delivery fee from 0 to 500,000 VND.|Angiv et leveringsgebyr fra 0 til 500.000 VND.|Nhập phí giao hàng từ 0 đến 500.000 VND.|Geben Sie eine Liefergebühr von 0 bis 500.000 VND ein.|Saisissez des frais de livraison de 0 à 500 000 VND.
 Enter a minimum order from 0 to 5,000,000 VND.|Angiv en minimumsordre fra 0 til 5.000.000 VND.|Nhập đơn tối thiểu từ 0 đến 5.000.000 VND.|Geben Sie einen Mindestbestellwert von 0 bis 5.000.000 VND ein.|Saisissez une commande minimum de 0 à 5 000 000 VND.
 Enter a delivery time from 5 to 120 minutes.|Angiv en leveringstid fra 5 til 120 minutter.|Nhập thời gian giao hàng từ 5 đến 120 phút.|Geben Sie eine Lieferzeit von 5 bis 120 Minuten ein.|Saisissez un temps de livraison de 5 à 120 minutes.
+Ready for the driver|Klar til buddet|Sẵn sàng cho tài xế|Bereit für den Fahrer|Prête pour le livreur

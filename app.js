@@ -386,7 +386,7 @@ async function refreshWindow() {
   }) : message;
   if (orderingStatus.textContent !== headline) orderingStatus.textContent = headline;
   orderingStatus.dataset.available = String(state.window?.available === true);
-  pickupEstimate.textContent = headline;
+  state.headline = headline;
   updateFulfilment();
   updatePickupOptions();
   updateCheckoutControls();
@@ -770,6 +770,12 @@ function updateFulfilment() {
   if (belowMinimum()) help.textContent += " " + t("Add {amount} more to order delivery.", {
     amount: amount(config.minimum - state.cartTotal)
   });
+  const leaves = state.window?.available && state.window.pickup_at;
+  if (state.headline !== undefined) {
+    pickupEstimate.textContent = delivery && leaves ? t("Estimated delivery: {time} Vietnam time", {
+      time: pickupTime(arrivalTime(leaves))
+    }) : state.headline;
+  }
   document.querySelector("#cart-mode").textContent = t(delivery ? "Delivery" : "Pickup");
   const fee = deliveryFee();
   document.querySelector("#cart-delivery").hidden = !delivery;

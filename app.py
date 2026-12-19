@@ -353,7 +353,8 @@ def order_cards(orders, csrf):
                           if key != "cancelled" or order["payment"] != "online" or not order["paid"])
         payment = payment_label(order)
         note = f'<p class="order-note" data-user-content>{escape(order["note"])}</p>' if order["note"] else ""
-        pickup = f'<p><strong><span>Pickup</span> {pickup_label(order["pickup_at"])}</strong></p>' if order["pickup_at"] else ""
+        when = "Ready for the driver" if order["fulfilment"] == "delivery" else "Pickup"
+        pickup = f'<p><strong><span>{when}</span> {pickup_label(order["pickup_at"])}</strong></p>' if order["pickup_at"] else ""
         gift_lines = order_gift_summary(order)
         cards.append(f'''<article class="panel order" data-ref="{order["reference"]}" data-status="{order["status"]}"><header><h3>#{order["reference"]}</h3>
           <span class="pill">{label}</span></header>
