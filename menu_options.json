@@ -1,0 +1,1063 @@
+{
+ "groups": {
+  "margherita": [
+   {
+    "label": "Size",
+    "choices": [
+     {
+      "id": "regular",
+      "label": "Regular"
+     },
+     {
+      "id": "large",
+      "label": "Large",
+      "price": 45000
+     }
+    ]
+   },
+   {
+    "label": "Extra topping",
+    "choices": [
+     {
+      "id": "none",
+      "label": "No extra topping",
+      "parts": []
+     },
+     {
+      "id": "mozzarella",
+      "label": "Extra mozzarella",
+      "price": 25000,
+      "allergens": [
+       "Milk"
+      ],
+      "parts": [
+       "mozzarella"
+      ]
+     },
+     {
+      "id": "mushrooms",
+      "label": "Extra mushrooms",
+      "price": 20000,
+      "parts": [
+       "mushrooms"
+      ]
+     },
+     {
+      "id": "mozzarella-mushrooms",
+      "label": "Extra mozzarella and mushrooms",
+      "price": 45000,
+      "allergens": [
+       "Milk"
+      ],
+      "parts": [
+       "mozzarella",
+       "mushrooms"
+      ]
+     }
+    ]
+   }
+  ],
+  "diavola": [
+   {
+    "label": "Size",
+    "choices": [
+     {
+      "id": "regular",
+      "label": "Regular"
+     },
+     {
+      "id": "large",
+      "label": "Large",
+      "price": 45000
+     }
+    ]
+   },
+   {
+    "label": "Extra topping",
+    "choices": [
+     {
+      "id": "none",
+      "label": "No extra topping",
+      "parts": []
+     },
+     {
+      "id": "mozzarella",
+      "label": "Extra mozzarella",
+      "price": 25000,
+      "allergens": [
+       "Milk"
+      ],
+      "parts": [
+       "mozzarella"
+      ]
+     },
+     {
+      "id": "mushrooms",
+      "label": "Extra mushrooms",
+      "price": 20000,
+      "parts": [
+       "mushrooms"
+      ]
+     },
+     {
+      "id": "mozzarella-mushrooms",
+      "label": "Extra mozzarella and mushrooms",
+      "price": 45000,
+      "allergens": [
+       "Milk"
+      ],
+      "parts": [
+       "mozzarella",
+       "mushrooms"
+      ]
+     }
+    ]
+   }
+  ],
+  "funghi": [
+   {
+    "label": "Size",
+    "choices": [
+     {
+      "id": "regular",
+      "label": "Regular"
+     },
+     {
+      "id": "large",
+      "label": "Large",
+      "price": 45000
+     }
+    ]
+   },
+   {
+    "label": "Extra topping",
+    "choices": [
+     {
+      "id": "none",
+      "label": "No extra topping",
+      "parts": []
+     },
+     {
+      "id": "mozzarella",
+      "label": "Extra mozzarella",
+      "price": 25000,
+      "allergens": [
+       "Milk"
+      ],
+      "parts": [
+       "mozzarella"
+      ]
+     },
+     {
+      "id": "mushrooms",
+      "label": "Extra mushrooms",
+      "price": 20000,
+      "parts": [
+       "mushrooms"
+      ]
+     },
+     {
+      "id": "mozzarella-mushrooms",
+      "label": "Extra mozzarella and mushrooms",
+      "price": 45000,
+      "allergens": [
+       "Milk"
+      ],
+      "parts": [
+       "mozzarella",
+       "mushrooms"
+      ]
+     }
+    ]
+   }
+  ],
+  "prosciutto": [
+   {
+    "label": "Size",
+    "choices": [
+     {
+      "id": "regular",
+      "label": "Regular"
+     },
+     {
+      "id": "large",
+      "label": "Large",
+      "price": 45000
+     }
+    ]
+   },
+   {
+    "label": "Extra topping",
+    "choices": [
+     {
+      "id": "none",
+      "label": "No extra topping",
+      "parts": []
+     },
+     {
+      "id": "mozzarella",
+      "label": "Extra mozzarella",
+      "price": 25000,
+      "allergens": [
+       "Milk"
+      ],
+      "parts": [
+       "mozzarella"
+      ]
+     },
+     {
+      "id": "mushrooms",
+      "label": "Extra mushrooms",
+      "price": 20000,
+      "parts": [
+       "mushrooms"
+      ]
+     },
+     {
+      "id": "mozzarella-mushrooms",
+      "label": "Extra mozzarella and mushrooms",
+      "price": 45000,
+      "allergens": [
+       "Milk"
+      ],
+      "parts": [
+       "mozzarella",
+       "mushrooms"
+      ]
+     }
+    ]
+   }
+  ],
+  "garden": [
+   {
+    "label": "Size",
+    "choices": [
+     {
+      "id": "regular",
+      "label": "Regular"
+     },
+     {
+      "id": "large",
+      "label": "Large",
+      "price": 45000
+     }
+    ]
+   },
+   {
+    "label": "Extra topping",
+    "choices": [
+     {
+      "id": "none",
+      "label": "No extra topping",
+      "parts": []
+     },
+     {
+      "id": "mozzarella",
+      "label": "Extra mozzarella",
+      "price": 25000,
+      "allergens": [
+       "Milk"
+      ],
+      "parts": [
+       "mozzarella"
+      ]
+     },
+     {
+      "id": "mushrooms",
+      "label": "Extra mushrooms",
+      "price": 20000,
+      "parts": [
+       "mushrooms"
+      ]
+     },
+     {
+      "id": "mozzarella-mushrooms",
+      "label": "Extra mozzarella and mushrooms",
+      "price": 45000,
+      "allergens": [
+       "Milk"
+      ],
+      "parts": [
+       "mozzarella",
+       "mushrooms"
+      ]
+     }
+    ]
+   }
+  ],
+  "marinara": [
+   {
+    "label": "Size",
+    "choices": [
+     {
+      "id": "regular",
+      "label": "Regular"
+     },
+     {
+      "id": "large",
+      "label": "Large",
+      "price": 45000
+     }
+    ]
+   },
+   {
+    "label": "Extra topping",
+    "choices": [
+     {
+      "id": "none",
+      "label": "No extra topping",
+      "parts": []
+     },
+     {
+      "id": "mozzarella",
+      "label": "Extra mozzarella",
+      "price": 25000,
+      "allergens": [
+       "Milk"
+      ],
+      "parts": [
+       "mozzarella"
+      ]
+     },
+     {
+      "id": "mushrooms",
+      "label": "Extra mushrooms",
+      "price": 20000,
+      "parts": [
+       "mushrooms"
+      ]
+     },
+     {
+      "id": "mozzarella-mushrooms",
+      "label": "Extra mozzarella and mushrooms",
+      "price": 45000,
+      "allergens": [
+       "Milk"
+      ],
+      "parts": [
+       "mozzarella",
+       "mushrooms"
+      ]
+     }
+    ]
+   }
+  ],
+  "potato-leek": [
+   {
+    "label": "Size",
+    "choices": [
+     {
+      "id": "regular",
+      "label": "Regular"
+     },
+     {
+      "id": "large",
+      "label": "Large",
+      "price": 45000
+     }
+    ]
+   },
+   {
+    "label": "Extra topping",
+    "choices": [
+     {
+      "id": "none",
+      "label": "No extra topping",
+      "parts": []
+     },
+     {
+      "id": "mozzarella",
+      "label": "Extra mozzarella",
+      "price": 25000,
+      "allergens": [
+       "Milk"
+      ],
+      "parts": [
+       "mozzarella"
+      ]
+     },
+     {
+      "id": "mushrooms",
+      "label": "Extra mushrooms",
+      "price": 20000,
+      "parts": [
+       "mushrooms"
+      ]
+     },
+     {
+      "id": "mozzarella-mushrooms",
+      "label": "Extra mozzarella and mushrooms",
+      "price": 45000,
+      "allergens": [
+       "Milk"
+      ],
+      "parts": [
+       "mozzarella",
+       "mushrooms"
+      ]
+     }
+    ]
+   }
+  ],
+  "salsiccia": [
+   {
+    "label": "Size",
+    "choices": [
+     {
+      "id": "regular",
+      "label": "Regular"
+     },
+     {
+      "id": "large",
+      "label": "Large",
+      "price": 45000
+     }
+    ]
+   },
+   {
+    "label": "Extra topping",
+    "choices": [
+     {
+      "id": "none",
+      "label": "No extra topping",
+      "parts": []
+     },
+     {
+      "id": "mozzarella",
+      "label": "Extra mozzarella",
+      "price": 25000,
+      "allergens": [
+       "Milk"
+      ],
+      "parts": [
+       "mozzarella"
+      ]
+     },
+     {
+      "id": "mushrooms",
+      "label": "Extra mushrooms",
+      "price": 20000,
+      "parts": [
+       "mushrooms"
+      ]
+     },
+     {
+      "id": "mozzarella-mushrooms",
+      "label": "Extra mozzarella and mushrooms",
+      "price": 45000,
+      "allergens": [
+       "Milk"
+      ],
+      "parts": [
+       "mozzarella",
+       "mushrooms"
+      ]
+     }
+    ]
+   }
+  ],
+  "four-cheese": [
+   {
+    "label": "Size",
+    "choices": [
+     {
+      "id": "regular",
+      "label": "Regular"
+     },
+     {
+      "id": "large",
+      "label": "Large",
+      "price": 45000
+     }
+    ]
+   },
+   {
+    "label": "Extra topping",
+    "choices": [
+     {
+      "id": "none",
+      "label": "No extra topping",
+      "parts": []
+     },
+     {
+      "id": "mozzarella",
+      "label": "Extra mozzarella",
+      "price": 25000,
+      "allergens": [
+       "Milk"
+      ],
+      "parts": [
+       "mozzarella"
+      ]
+     },
+     {
+      "id": "mushrooms",
+      "label": "Extra mushrooms",
+      "price": 20000,
+      "parts": [
+       "mushrooms"
+      ]
+     },
+     {
+      "id": "mozzarella-mushrooms",
+      "label": "Extra mozzarella and mushrooms",
+      "price": 45000,
+      "allergens": [
+       "Milk"
+      ],
+      "parts": [
+       "mozzarella",
+       "mushrooms"
+      ]
+     }
+    ]
+   }
+  ],
+  "smoked-chicken": [
+   {
+    "label": "Size",
+    "choices": [
+     {
+      "id": "regular",
+      "label": "Regular"
+     },
+     {
+      "id": "large",
+      "label": "Large",
+      "price": 45000
+     }
+    ]
+   },
+   {
+    "label": "Extra topping",
+    "choices": [
+     {
+      "id": "none",
+      "label": "No extra topping",
+      "parts": []
+     },
+     {
+      "id": "mozzarella",
+      "label": "Extra mozzarella",
+      "price": 25000,
+      "allergens": [
+       "Milk"
+      ],
+      "parts": [
+       "mozzarella"
+      ]
+     },
+     {
+      "id": "mushrooms",
+      "label": "Extra mushrooms",
+      "price": 20000,
+      "parts": [
+       "mushrooms"
+      ]
+     },
+     {
+      "id": "mozzarella-mushrooms",
+      "label": "Extra mozzarella and mushrooms",
+      "price": 45000,
+      "allergens": [
+       "Milk"
+      ],
+      "parts": [
+       "mozzarella",
+       "mushrooms"
+      ]
+     }
+    ]
+   }
+  ],
+  "focaccia": [
+   {
+    "label": "Dip",
+    "choices": [
+     {
+      "id": "none",
+      "label": "No dip"
+     },
+     {
+      "id": "oil",
+      "label": "Rosemary olive oil",
+      "price": 15000
+     },
+     {
+      "id": "tomato",
+      "label": "Tomato dip",
+      "price": 15000
+     }
+    ]
+   }
+  ],
+  "salad": [
+   {
+    "label": "Dressing",
+    "choices": [
+     {
+      "id": "mixed",
+      "label": "Mixed in"
+     },
+     {
+      "id": "aside",
+      "label": "On the side"
+     },
+     {
+      "id": "without",
+      "label": "No dressing"
+     }
+    ]
+   }
+  ],
+  "chicken-caesar": [
+   {
+    "label": "Dressing",
+    "choices": [
+     {
+      "id": "mixed",
+      "label": "Mixed in"
+     },
+     {
+      "id": "aside",
+      "label": "On the side"
+     },
+     {
+      "id": "without",
+      "label": "No dressing"
+     }
+    ]
+   }
+  ],
+  "penne-arrabbiata": [
+   {
+    "label": "Parmesan",
+    "choices": [
+     {
+      "id": "none",
+      "label": "No Parmesan"
+     },
+     {
+      "id": "extra",
+      "label": "Add Parmesan",
+      "price": 15000,
+      "allergens": [
+       "Milk"
+      ]
+     }
+    ]
+   }
+  ],
+  "cola": [
+   {
+    "label": "Flavour",
+    "choices": [
+     {
+      "id": "cola",
+      "label": "Cola"
+     },
+     {
+      "id": "cola-zero",
+      "label": "Cola Zero"
+     },
+     {
+      "id": "orange",
+      "label": "Orange soda"
+     },
+     {
+      "id": "lemon-lime",
+      "label": "Lemon-lime soda"
+     }
+    ]
+   }
+  ],
+  "gelato": [
+   {
+    "label": "Flavour",
+    "choices": [
+     {
+      "id": "vanilla",
+      "label": "Vanilla"
+     },
+     {
+      "id": "dark-chocolate",
+      "label": "Dark chocolate"
+     }
+    ]
+   }
+  ],
+  "pizza-deal": [
+   {
+    "label": "Pizza",
+    "choices": [
+     {
+      "id": "margherita",
+      "component": "margherita"
+     },
+     {
+      "id": "funghi",
+      "component": "funghi",
+      "price": 30000
+     },
+     {
+      "id": "diavola",
+      "component": "diavola",
+      "price": 40000
+     },
+     {
+      "id": "garden",
+      "component": "garden",
+      "price": 40000
+     },
+     {
+      "id": "marinara",
+      "component": "marinara"
+     },
+     {
+      "id": "salsiccia",
+      "component": "salsiccia",
+      "price": 50000
+     }
+    ]
+   },
+   {
+    "label": "Drink",
+    "choices": [
+     {
+      "id": "water",
+      "component": "vand"
+     },
+     {
+      "id": "lemon",
+      "component": "limonata",
+      "price": 14000
+     },
+     {
+      "id": "peach",
+      "component": "peach-tea",
+      "price": 20000
+     }
+    ]
+   }
+  ],
+  "pizza-for-two": [
+   {
+    "label": "First pizza",
+    "choices": [
+     {
+      "id": "margherita",
+      "component": "margherita"
+     },
+     {
+      "id": "funghi",
+      "component": "funghi",
+      "price": 30000
+     },
+     {
+      "id": "diavola",
+      "component": "diavola",
+      "price": 40000
+     },
+     {
+      "id": "garden",
+      "component": "garden",
+      "price": 40000
+     },
+     {
+      "id": "marinara",
+      "component": "marinara"
+     },
+     {
+      "id": "salsiccia",
+      "component": "salsiccia",
+      "price": 50000
+     }
+    ]
+   },
+   {
+    "label": "Second pizza",
+    "choices": [
+     {
+      "id": "margherita",
+      "component": "margherita"
+     },
+     {
+      "id": "funghi",
+      "component": "funghi",
+      "price": 30000
+     },
+     {
+      "id": "diavola",
+      "component": "diavola",
+      "price": 40000
+     },
+     {
+      "id": "garden",
+      "component": "garden",
+      "price": 40000
+     },
+     {
+      "id": "marinara",
+      "component": "marinara"
+     },
+     {
+      "id": "salsiccia",
+      "component": "salsiccia",
+      "price": 50000
+     }
+    ]
+   },
+   {
+    "label": "First drink",
+    "choices": [
+     {
+      "id": "water",
+      "component": "vand"
+     },
+     {
+      "id": "lemon",
+      "component": "limonata",
+      "price": 14000
+     },
+     {
+      "id": "peach",
+      "component": "peach-tea",
+      "price": 20000
+     }
+    ]
+   },
+   {
+    "label": "Second drink",
+    "choices": [
+     {
+      "id": "water",
+      "component": "vand"
+     },
+     {
+      "id": "lemon",
+      "component": "limonata",
+      "price": 14000
+     },
+     {
+      "id": "peach",
+      "component": "peach-tea",
+      "price": 20000
+     }
+    ]
+   }
+  ],
+  "family-pizza-box": [
+   {
+    "label": "First pizza",
+    "choices": [
+     {
+      "id": "margherita",
+      "component": "margherita"
+     },
+     {
+      "id": "funghi",
+      "component": "funghi",
+      "price": 30000
+     },
+     {
+      "id": "diavola",
+      "component": "diavola",
+      "price": 40000
+     },
+     {
+      "id": "garden",
+      "component": "garden",
+      "price": 40000
+     },
+     {
+      "id": "marinara",
+      "component": "marinara"
+     },
+     {
+      "id": "salsiccia",
+      "component": "salsiccia",
+      "price": 50000
+     }
+    ]
+   },
+   {
+    "label": "Second pizza",
+    "choices": [
+     {
+      "id": "margherita",
+      "component": "margherita"
+     },
+     {
+      "id": "funghi",
+      "component": "funghi",
+      "price": 30000
+     },
+     {
+      "id": "diavola",
+      "component": "diavola",
+      "price": 40000
+     },
+     {
+      "id": "garden",
+      "component": "garden",
+      "price": 40000
+     },
+     {
+      "id": "marinara",
+      "component": "marinara"
+     },
+     {
+      "id": "salsiccia",
+      "component": "salsiccia",
+      "price": 50000
+     }
+    ]
+   },
+   {
+    "label": "Third pizza",
+    "choices": [
+     {
+      "id": "margherita",
+      "component": "margherita"
+     },
+     {
+      "id": "funghi",
+      "component": "funghi",
+      "price": 30000
+     },
+     {
+      "id": "diavola",
+      "component": "diavola",
+      "price": 40000
+     },
+     {
+      "id": "garden",
+      "component": "garden",
+      "price": 40000
+     },
+     {
+      "id": "marinara",
+      "component": "marinara"
+     },
+     {
+      "id": "salsiccia",
+      "component": "salsiccia",
+      "price": 50000
+     }
+    ]
+   },
+   {
+    "label": "First drink",
+    "choices": [
+     {
+      "id": "water",
+      "component": "vand"
+     },
+     {
+      "id": "lemon",
+      "component": "limonata",
+      "price": 14000
+     },
+     {
+      "id": "peach",
+      "component": "peach-tea",
+      "price": 20000
+     }
+    ]
+   },
+   {
+    "label": "Second drink",
+    "choices": [
+     {
+      "id": "water",
+      "component": "vand"
+     },
+     {
+      "id": "lemon",
+      "component": "limonata",
+      "price": 14000
+     },
+     {
+      "id": "peach",
+      "component": "peach-tea",
+      "price": 20000
+     }
+    ]
+   }
+  ]
+ },
+ "ingredients": {
+  "margherita": [
+   [
+    "basil",
+    "Basil",
+    "No basil"
+   ]
+  ],
+  "prosciutto": [
+   [
+    "rocket",
+    "Rocket",
+    "No rocket"
+   ],
+   [
+    "parmesan",
+    "Parmesan",
+    "No Parmesan"
+   ]
+  ],
+  "buratta": [
+   [
+    "tomatoes",
+    "Cherry tomatoes",
+    "No cherry tomatoes"
+   ],
+   [
+    "basil",
+    "Basil",
+    "No basil"
+   ]
+  ],
+  "salad": [
+   [
+    "tomatoes",
+    "Cherry tomatoes",
+    "No cherry tomatoes"
+   ],
+   [
+    "rocket",
+    "Rocket",
+    "No rocket"
+   ],
+   [
+    "cucumber",
+    "Cucumber",
+    "No cucumber"
+   ]
+  ],
+  "chicken-caesar": [
+   [
+    "lettuce",
+    "Romaine lettuce",
+    "No romaine lettuce"
+   ],
+   [
+    "parmesan",
+    "Parmesan",
+    "No Parmesan"
+   ],
+   [
+    "croutons",
+    "Croutons",
+    "No croutons"
+   ]
+  ],
+  "beef-ragu": [
+   [
+    "parmesan",
+    "Parmesan",
+    "No Parmesan"
+   ]
+  ]
+ }
+}

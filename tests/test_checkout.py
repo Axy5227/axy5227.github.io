@@ -150,20 +150,20 @@ class CheckoutTests(unittest.TestCase):
 
     def test_custom_categories_and_dishes_remain_orderable_after_moving(self):
         with database(self.db_path) as db:
-            category = catalog.add_category(db, MENU, "  Lunch   Specials  ")
+            category = catalog.add_category(db, "  Lunch   Specials  ")
             self.assertEqual(category, "Lunch Specials")
             with self.assertRaisesRegex(ValueError, "already exists"):
-                catalog.add_category(db, MENU, "lunch specials")
+                catalog.add_category(db, "lunch specials")
             with self.assertRaisesRegex(ValueError, "already exists"):
-                catalog.add_category(db, MENU, "pizza")
+                catalog.add_category(db, "pizza")
             form = {"create_id": "a" * 24, "name": "Lunch focaccia", "description": "Tomato and herbs.",
                     "price": "49000", "category": category}
-            key = catalog.create_dish(db, MENU, form)
-            self.assertEqual(catalog.create_dish(db, MENU, form), key)
+            key = catalog.create_dish(db, form)
+            self.assertEqual(catalog.create_dish(db, form), key)
             with self.assertRaisesRegex(ValueError, "Choose a category"):
-                catalog.update(db, MENU, {**form, "item": key, "category": "Missing"})
-            catalog.update(db, MENU, {**form, "item": key, "category": "Sides"})
-            catalog.update(db, MENU, {"item": "vand", "name": MENU["vand"]["name"],
+                catalog.update(db, {**form, "item": key, "category": "Missing"})
+            catalog.update(db, {**form, "item": key, "category": "Sides"})
+            catalog.update(db, {"item": "vand", "name": MENU["vand"]["name"],
                                       "description": MENU["vand"]["description"], "price": "35000",
                                       "category": category})
         with self.request("/api/menu") as response:
@@ -176,7 +176,7 @@ class CheckoutTests(unittest.TestCase):
 
     def test_menu_override_is_persistent_and_old_total_is_rejected(self):
         with database(self.db_path) as db:
-            catalog.update(db, MENU, {"item": "margherita", "name": "House Margherita",
+            catalog.update(db, {"item": "margherita", "name": "House Margherita",
                                       "description": "Tomato and cheese.", "price": "145000", "allergens": "Wheat, Milk"})
         with self.request("/api/menu") as response:
             item = next(value for value in json.load(response) if value["id"] == "margherita")
@@ -320,15 +320,15 @@ class CheckoutTests(unittest.TestCase):
                 "price": str(MENU["salad"]["price"]), "edit_removable_ingredients": "1",
                 "removable_ingredients": "Cucumber, Red onion, red onion"}
         with database(self.db_path) as db:
-            catalog.update(db, MENU, dish)
-            item = catalog.load(db, MENU)["salad"]
+            catalog.update(db, dish)
+            item = catalog.load(db)["salad"]
         key = next(key for key, label, _ in menu_options.removable_ingredients(item) if label == "Red onion")
         with self.request("/api/orders", {**self.order, "items": {f"salad.mixed.no-{key}": 1}}) as response:
             self.assertEqual(response.code, 201)
         with database(self.db_path) as db:
-            catalog.update(db, MENU, {**dish, "removable_ingredients": ""})
+            catalog.update(db, {**dish, "removable_ingredients": ""})
             row = db.execute("SELECT items FROM orders").fetchone()
-            self.assertEqual(catalog.load(db, MENU)["salad"]["removable_ingredients"], [])
+            self.assertEqual(catalog.load(db)["salad"]["ingredients"], [])
         line = kitchen_order_line(json.loads(row["items"])[0])
         self.assertIn("kitchen-removals", line)
         self.assertIn("No Red onion", line)

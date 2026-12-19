@@ -21,9 +21,9 @@ class DemoOrderTests(unittest.TestCase):
 
     def test_orders_look_like_a_busy_restaurant_and_are_added_once(self):
         with database(self.path) as db:
-            added = demo_orders.refresh(db, MENU, self.now)
+            added = demo_orders.refresh(db, self.now)
             self.assertGreater(added, 60)
-            self.assertEqual(demo_orders.refresh(db, MENU, self.now), 0)
+            self.assertEqual(demo_orders.refresh(db, self.now), 0)
             rows = db.execute("SELECT * FROM orders").fetchall()
             self.assertEqual(len(rows), added)
             self.assertLessEqual({"new", "accepted", "ready", "completed"}, {row["status"] for row in rows})
@@ -40,9 +40,9 @@ class DemoOrderTests(unittest.TestCase):
 
     def test_past_orders_are_completed_later_and_old_ones_removed(self):
         with database(self.path) as db:
-            demo_orders.refresh(db, MENU, self.now)
+            demo_orders.refresh(db, self.now)
             later = datetime(2026, 12, 26, 3, tzinfo=timezone.utc)
-            demo_orders.refresh(db, MENU, later)
+            demo_orders.refresh(db, later)
             statuses = {row[0] for row in db.execute("SELECT status FROM orders WHERE pickup_at < '2026-12-25'")}
             self.assertLessEqual(statuses, {"completed", "cancelled"})
             self.assertIsNone(db.execute("SELECT 1 FROM orders WHERE pickup_at < '2026-12-19'").fetchone())

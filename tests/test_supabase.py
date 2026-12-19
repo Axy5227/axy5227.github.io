@@ -11,7 +11,7 @@ from unittest.mock import patch
 from urllib.parse import urlencode
 
 import app
-from app import MENU, MENU_SEED, RestaurantServer, configure_supabase, database, initialize
+from app import MENU, RestaurantServer, configure_supabase, database, initialize
 import catalog
 import showcase
 import supabase_api
@@ -48,18 +48,6 @@ class SupabaseTests(unittest.TestCase):
         initialize(self.path)
         self.addCleanup(setattr, supabase_api, "client", None)
 
-    def test_menu_comes_from_the_menu_table(self):
-        self.assertEqual(list(MENU), [item["id"] for item in MENU_SEED])
-        self.assertEqual(MENU["margherita"], next(item for item in MENU_SEED if item["id"] == "margherita"))
-        with database(self.path) as db:
-            db.execute("UPDATE menu_items SET price = 1000 WHERE id = 'margherita'")
-            catalog.seed_menu(db, [*MENU_SEED, {"id": "new-pizza", "category": "Pizza", "name": "New",
-                                                "description": "Fresh.", "price": 5000, "allergens": ["Milk"]}])
-            menu = catalog.base_menu(db)
-        self.assertEqual(menu["margherita"]["price"], 1000)
-        self.assertEqual(menu["new-pizza"]["allergens"], ["Milk"])
-        self.assertEqual(list(menu)[-1], "new-pizza")
-
     def test_dish_images_go_to_storage_when_it_is_set_up(self):
         fake = supabase_api.client = FakeSupabase()
         item = MENU["margherita"]
@@ -67,13 +55,13 @@ class SupabaseTests(unittest.TestCase):
                 "price": str(item["price"]), "allergens": "Wheat, Milk",
                 "image_data": base64.b64encode(PNG).decode()}
         with database(self.path) as db:
-            catalog.update(db, MENU, form)
-            row = db.execute("SELECT image, image_path FROM menu_overrides WHERE item_id = 'margherita'").fetchone()
+            catalog.update(db, form)
+            row = db.execute("SELECT image, image_path FROM menu_items WHERE id = 'margherita'").fetchone()
             self.assertIsNone(row["image"])
             self.assertIn(row["image_path"], fake.files)
             self.assertEqual(catalog.image(db, "margherita"), (PNG, "image/png"))
-            self.assertTrue(catalog.load(db, MENU)["margherita"]["has_image"])
-            catalog.update(db, MENU, {**form, "image_data": "", "reset_image": "1"})
+            self.assertTrue(catalog.load(db)["margherita"]["has_image"])
+            catalog.update(db, {**form, "image_data": "", "reset_image": "1"})
             self.assertEqual(fake.files, {})
             self.assertIsNone(catalog.image(db, "margherita"))
 

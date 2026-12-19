@@ -1,12 +1,64 @@
-"""Server-authoritative dish options and meal deals."""
+"""Server-authoritative dish options, meal deals and removable ingredients.
+
+The options live in the option_groups and option_choices tables, and the
+ingredients a guest may leave out in menu_item_ingredients. A choice that is
+another dish (a pizza or drink in a meal deal) points at menu_items and takes
+its name from there. menu_options.json only seeds dishes that are new.
+"""
 
 from hashlib import blake2s
+import json
+from pathlib import Path
+
+SEED = json.loads(Path(__file__).with_name("menu_options.json").read_text(encoding="utf-8"))
+# item id -> option groups, read from the database by load(). Options are not
+# edited at runtime, so the app reads them once at startup.
+GROUPS = {}
 
 
-PIZZAS = {
-    "margherita", "diavola", "funghi", "prosciutto", "garden",
-    "marinara", "potato-leek", "salsiccia", "four-cheese", "smoked-chicken",
-}
+def initialize(db):
+    db.executescript("""
+        CREATE TABLE IF NOT EXISTS option_groups (
+            id INTEGER PRIMARY KEY, item_id TEXT NOT NULL REFERENCES menu_items(id) ON DELETE CASCADE,
+            position INTEGER NOT NULL, label TEXT NOT NULL, UNIQUE (item_id, position)
+        );
+        CREATE TABLE IF NOT EXISTS option_choices (
+            group_id INTEGER NOT NULL REFERENCES option_groups(id) ON DELETE CASCADE,
+            choice_key TEXT NOT NULL, position INTEGER NOT NULL, label TEXT,
+            price INTEGER NOT NULL DEFAULT 0, component TEXT REFERENCES menu_items(id),
+            parts TEXT, PRIMARY KEY (group_id, choice_key),
+            CHECK ((label IS NULL) <> (component IS NULL))
+        );
+        CREATE TABLE IF NOT EXISTS option_choice_allergens (
+            group_id INTEGER NOT NULL, choice_key TEXT NOT NULL, allergen TEXT NOT NULL,
+            PRIMARY KEY (group_id, choice_key, allergen),
+            FOREIGN KEY (group_id, choice_key) REFERENCES option_choices(group_id, choice_key) ON DELETE CASCADE
+        );
+        CREATE TABLE IF NOT EXISTS menu_item_ingredients (
+            item_id TEXT NOT NULL REFERENCES menu_items(id) ON DELETE CASCADE,
+            ingredient_key TEXT NOT NULL, position INTEGER NOT NULL, label TEXT NOT NULL, omission TEXT NOT NULL,
+            PRIMARY KEY (item_id, ingredient_key)
+        )
+    """)
+
+
+def seed(db, item_ids):
+    """Add the seed options and ingredients of dishes that were just added to menu_items."""
+    for item_id in item_ids:
+        for position, group in enumerate(SEED["groups"].get(item_id, ())):
+            db.execute("INSERT INTO option_groups (item_id, position, label) VALUES (?, ?, ?)",
+                       (item_id, position, group["label"]))
+            group_id = db.execute("SELECT id FROM option_groups WHERE item_id = ? AND position = ?",
+                                  (item_id, position)).fetchone()["id"]
+            db.executemany("""INSERT INTO option_choices (group_id, choice_key, position, label, price, component, parts)
+                              VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                           [(group_id, entry["id"], index, entry.get("label"), entry.get("price", 0),
+                             entry.get("component"), json.dumps(entry["parts"]) if "parts" in entry else None)
+                            for index, entry in enumerate(group["choices"])])
+            db.executemany("INSERT INTO option_choice_allergens (group_id, choice_key, allergen) VALUES (?, ?, ?)",
+                           [(group_id, entry["id"], name) for entry in group["choices"]
+                            for name in entry.get("allergens", ())])
+        set_ingredients(db, item_id, [tuple(entry) for entry in SEED["ingredients"].get(item_id, ())])
 
 
 def choice(key, label, price=0, component=None, allergens=(), parts=None):
@@ -18,92 +70,55 @@ def choice(key, label, price=0, component=None, allergens=(), parts=None):
     return option
 
 
-def meal_groups(pizzas, drinks):
-    pizza_choices = [
-        choice("margherita", "Margherita", component="margherita"),
-        choice("funghi", "Funghi", 30000, "funghi"),
-        choice("diavola", "Diavola", 40000, "diavola"),
-        choice("garden", "Nordic Garden", 40000, "garden"),
-        choice("marinara", "Marinara", component="marinara"),
-        choice("salsiccia", "Salsiccia & Fennel", 50000, "salsiccia"),
-    ]
-    drink_choices = [
-        choice("water", "Sparkling water", component="vand"),
-        choice("lemon", "Limonata", 14000, "limonata"),
-        choice("peach", "Peach Lemongrass Iced Tea", 20000, "peach-tea"),
-    ]
-    return [
-        *({"label": label, "choices": pizza_choices} for label in pizzas),
-        *({"label": label, "choices": drink_choices} for label in drinks),
-    ]
+def load(db):
+    """Read every dish's option groups into GROUPS."""
+    allergens = {}
+    for row in db.execute("SELECT group_id, choice_key, allergen FROM option_choice_allergens ORDER BY allergen"):
+        allergens.setdefault((row["group_id"], row["choice_key"]), []).append(row["allergen"])
+    choices = {}
+    for row in db.execute("""SELECT c.*, m.name AS component_name FROM option_choices c
+                             LEFT JOIN menu_items m ON m.id = c.component ORDER BY c.group_id, c.position"""):
+        choices.setdefault(row["group_id"], []).append(choice(
+            row["choice_key"], row["component_name"] if row["component"] else row["label"], row["price"],
+            row["component"], tuple(allergens.get((row["group_id"], row["choice_key"]), ())),
+            json.loads(row["parts"]) if row["parts"] is not None else None))
+    GROUPS.clear()
+    for row in db.execute("SELECT id, item_id, label FROM option_groups ORDER BY item_id, position"):
+        GROUPS.setdefault(row["item_id"], []).append({"label": row["label"], "choices": choices.get(row["id"], [])})
 
 
 def groups(dish):
-    if dish in PIZZAS:
-        return [
-            {"label": "Size", "choices": [choice("regular", "Regular"), choice("large", "Large", 45000)]},
-            {"label": "Extra topping", "choices": [
-                choice("none", "No extra topping", parts=[]),
-                choice("mozzarella", "Extra mozzarella", 25000, allergens=("Milk",), parts=["mozzarella"]),
-                choice("mushrooms", "Extra mushrooms", 20000, parts=["mushrooms"]),
-                choice("mozzarella-mushrooms", "Extra mozzarella and mushrooms", 45000, allergens=("Milk",),
-                       parts=["mozzarella", "mushrooms"]),
-            ]},
-        ]
-    if dish in {"salad", "chicken-caesar"}:
-        return [{"label": "Dressing", "choices": [choice("mixed", "Mixed in"), choice("aside", "On the side"),
-                                                 choice("without", "No dressing")]}]
-    if dish == "focaccia":
-        return [{"label": "Dip", "choices": [choice("none", "No dip"),
-                choice("oil", "Rosemary olive oil", 15000), choice("tomato", "Tomato dip", 15000)]}]
-    if dish == "penne-arrabbiata":
-        return [{"label": "Parmesan", "choices": [
-            choice("none", "No Parmesan"), choice("extra", "Add Parmesan", 15000, allergens=("Milk",)),
-        ]}]
-    if dish == "cola":
-        return [{"label": "Flavour", "choices": [
-            choice("cola", "Cola"), choice("cola-zero", "Cola Zero"),
-            choice("orange", "Orange soda"), choice("lemon-lime", "Lemon-lime soda"),
-        ]}]
-    if dish == "gelato":
-        return [{"label": "Flavour", "choices": [
-            choice("vanilla", "Vanilla"), choice("dark-chocolate", "Dark chocolate"),
-        ]}]
-    if dish == "pizza-deal":
-        return meal_groups(["Pizza"], ["Drink"])
-    if dish == "pizza-for-two":
-        return meal_groups(["First pizza", "Second pizza"], ["First drink", "Second drink"])
-    if dish == "family-pizza-box":
-        return meal_groups(["First pizza", "Second pizza", "Third pizza"], ["First drink", "Second drink"])
-    return []
+    return GROUPS.get(dish, [])
 
 
-REMOVABLE_INGREDIENTS = {
-    "margherita": [("basil", "Basil", "No basil")],
-    "prosciutto": [("rocket", "Rocket", "No rocket"), ("parmesan", "Parmesan", "No Parmesan")],
-    "buratta": [("tomatoes", "Cherry tomatoes", "No cherry tomatoes"), ("basil", "Basil", "No basil")],
-    "salad": [("tomatoes", "Cherry tomatoes", "No cherry tomatoes"), ("rocket", "Rocket", "No rocket"),
-              ("cucumber", "Cucumber", "No cucumber")],
-    "chicken-caesar": [("lettuce", "Romaine lettuce", "No romaine lettuce"),
-                       ("parmesan", "Parmesan", "No Parmesan"), ("croutons", "Croutons", "No croutons")],
-    "beef-ragu": [("parmesan", "Parmesan", "No Parmesan")],
-}
+def ingredient_entries(current, labels):
+    """Turn the labels typed in admin into (key, label, omission), keeping known keys so carts stay valid."""
+    known = {label.casefold(): (key, label, omission) for key, label, omission in current}
+    entries = []
+    for label in labels:
+        normalized = label.casefold()
+        if normalized in known:
+            entries.append(known[normalized])
+        else:
+            key = blake2s(normalized.encode(), digest_size=8).hexdigest()
+            entries.append((key, label, f"No {label}"))
+    return entries
+
+
+def set_ingredients(db, item_id, entries):
+    db.execute("DELETE FROM menu_item_ingredients WHERE item_id = ?", (item_id,))
+    db.executemany("""INSERT INTO menu_item_ingredients (item_id, ingredient_key, position, label, omission)
+                      VALUES (?, ?, ?, ?, ?)""",
+                   [(item_id, key, position, label, omission) for position, (key, label, omission) in enumerate(entries)])
 
 
 def removable_ingredients(item):
-    defaults = REMOVABLE_INGREDIENTS.get(item["id"], ())
-    if "removable_ingredients" not in item:
-        return defaults
-    known = {label.casefold(): (key, label, omission) for key, label, omission in defaults}
-    ingredients = []
-    for label in item["removable_ingredients"]:
-        normalized = label.casefold()
-        if normalized in known:
-            ingredients.append(known[normalized])
-        else:
-            key = blake2s(normalized.encode(), digest_size=8).hexdigest()
-            ingredients.append((key, label, f"No {label}"))
-    return ingredients
+    return item.get("ingredients", ())
+
+
+def known_omissions(dish):
+    """The omission texts seeded for a dish, for orders saved before removals were stored apart."""
+    return {entry[2] for entry in SEED["ingredients"].get(dish, ())}
 
 
 def removal_groups(item):

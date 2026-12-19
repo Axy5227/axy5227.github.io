@@ -35,7 +35,7 @@ DEMO_RECIPE_EXAMPLES = {
 
 
 def seed_demo(db, defaults):
-    menu = catalog.load(db, defaults)
+    menu = catalog.load(db)
     reviews = load(db)
     entries = []
     for key, item in menu.items():
@@ -120,9 +120,9 @@ def revision(digest, verified):
     return fingerprint([digest, verified])
 
 
-def save(db, defaults, form):
+def save(db, form):
     key = form.get("item", "")
-    menu = catalog.load(db, defaults)
+    menu = catalog.load(db)
     if key not in menu:
         raise ValueError("Unknown menu item.")
     slot = form.get("option", "")
@@ -192,8 +192,8 @@ def form_html(item_id, slot, title, names, verified, csrf, version, demo_names=N
     </section>"""
 
 
-def admin_view(db, defaults, csrf, requested="", saved=False, error="", demo=False):
-    menu, reviews = catalog.load(db, defaults), load(db)
+def admin_view(db, csrf, requested="", saved=False, error="", demo=False):
+    menu, reviews = catalog.load(db), load(db)
     samples = demo_reviews(db, reviews) if demo else {}
     key = requested if requested in menu else next(iter(menu))
     item = menu[key]
