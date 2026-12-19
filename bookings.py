@@ -9,6 +9,7 @@ import re
 import secrets
 
 import booking_floor
+import location
 import migrations
 import operations
 from storage import INTEGRITY_ERRORS
@@ -40,7 +41,7 @@ def initialize(db):
             id INTEGER PRIMARY KEY CHECK (id = 1),
             seats INTEGER NOT NULL, max_party INTEGER NOT NULL, enabled INTEGER NOT NULL
         );
-        INSERT INTO booking_settings (id, seats, max_party, enabled) VALUES (1, 88, 8, 1) ON CONFLICT DO NOTHING;
+        INSERT INTO booking_settings (id, seats, max_party, enabled) VALUES (1, 88, 9, 1) ON CONFLICT DO NOTHING;
         CREATE TABLE IF NOT EXISTS bookings (
             id INTEGER PRIMARY KEY,
             reference TEXT NOT NULL UNIQUE, token TEXT NOT NULL UNIQUE,
@@ -69,6 +70,9 @@ def initialize(db):
         int4range(table_no::int, table_no::int, '[]') WITH &&, tstzrange(starts_at, ends_at) WITH &&) WHERE (active = 1)""")
     if "floor_layout" not in db.columns("booking_settings"):
         move_to_larger_room(db)
+    if migrations.once(db, "2026-12-parties-of-nine"):
+        # Online bookings take up to 9 guests; larger groups call the restaurant.
+        db.execute("UPDATE booking_settings SET max_party = 9 WHERE max_party = 8")
 
 
 ACTIVE = ("confirmed", "seated")
@@ -384,6 +388,14 @@ def display_date(value):
     return date.fromisoformat(value[:10]).strftime("%d-%m-%Y")
 
 
+def large_party_help(db, max_party):
+    """Tell larger groups to call, with the restaurant's number when it is set."""
+    phone = location.load(db)["phone"]
+    call = (f' <a href="tel:{escape(location.dial(phone), quote=True)}">{escape(phone)}</a>' if phone else "")
+    return (f'<p class="field-help" id="large-party-help"><span>For {max_party + 1} or more guests, '
+            f'please call the restaurant.</span>{call}</p>')
+
+
 def booking_view(db, fields, message=""):
     config, instant = settings(db), now()
     first, last = day_bounds(instant)
@@ -411,8 +423,9 @@ def booking_view(db, fields, message=""):
     lookup = f"""<form class="booking-lookup" method="get" action="/book">
       <div class="booking-fields">
         <label>Date<input name="date" type="date" min="{first}" max="{last}" value="{day}" required></label>
-        <label><span id="party-label">Guests</span><select name="guests" aria-labelledby="party-label">{guest_options}</select></label>
+        <label><span id="party-label">Guests</span><select name="guests" aria-labelledby="party-label" aria-describedby="large-party-help">{guest_options}</select></label>
       </div>
+      {large_party_help(db, config["max_party"])}
       <button type="submit" class="secondary">See available times</button>
     </form>"""
     if not config["enabled"]:
