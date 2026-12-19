@@ -47,6 +47,41 @@ i en tom database og skal være 12–256 tegn. `NORDIC_DEMO_PAYMENTS = "1"` akti
 simuleret kort- og QR-betaling samt gavekort. Demoen bruger simulerede betalinger
 som standard.
 
+## Supabase Auth, Storage og RLS
+
+Alle tre er valgfrie. Uden de nye Secrets kører appen præcis som før.
+
+**Admin-login med Supabase Auth.** Sæt `SUPABASE_URL` (fx `https://<ref>.supabase.co`)
+og `SUPABASE_PUBLISHABLE_KEY` (eller den gamle `SUPABASE_ANON_KEY`). Opret
+medarbejderne under **Authentication → Users** i Supabase, og skriv deres e-mails
+kommasepareret i `NORDIC_ADMIN_EMAILS`. Kun e-mails i tabellen `staff` med
+`active = 1` kan logge ind; appen tilføjer adresserne fra `NORDIC_ADMIN_EMAILS` ved
+start med rollen `owner`. Når Supabase Auth er slået til, virker den lokale
+`admin`-adgangskode ikke længere i den private tilstand. I undervisningsdemoen
+virker `Testadmin` / `admin123` stadig; sæt `NORDIC_CLASSROOM_EMAIL` til en
+Supabase-bruger med adgangskoden `admin123`, hvis også demo-login skal gå gennem
+Supabase. Slå **Allow new users to sign up** fra under Authentication, så kun de
+brugere, du selv opretter, findes.
+
+**Billeder i Supabase Storage.** Sæt `SUPABASE_SECRET_KEY` (eller den gamle
+`SUPABASE_SERVICE_ROLE_KEY`). Nye billeder fra menueditoren og galleriet gemmes da
+i den private bucket `nordic-napels` (skift navn med `SUPABASE_STORAGE_BUCKET`),
+som appen selv opretter. Appen henter billederne og viser dem fra sin egen adresse.
+Gamle billeder i databasen virker fortsat; flyt dem med
+`python app.py --move-images-to-storage`. Kan Storage ikke nås under en upload,
+gemmes billedet i databasen som før. Nøglen giver fuld adgang til projektet: gem den
+kun i Secrets.
+
+**Row level security.** Ved start slår appen RLS til på alle tabeller, den ejer i sit
+skema. Appen forbinder som tabellernes ejer og påvirkes ikke, mens Supabases roller
+`anon` og `authenticated` ikke kan se eller ændre rækker. `supabase/rls_nordic_napels_demo.sql`
+gør det samme manuelt og fjerner desuden alle rettigheder for de to roller.
+
+**Menuen i databasen.** Grundmenuen ligger i tabellen `menu_items`. `menu.json`
+fylder tabellen i en ny database og tilføjer retter, der er nye i filen, men
+overskriver aldrig rækker, der allerede findes. Rettelser i admin gemmes som før i
+`menu_overrides`.
+
 ## Chatbot
 
 Forsiden har en chatbot nederst til højre, der svarer med Google Gemini
@@ -59,7 +94,7 @@ den ikke er sat op. Hver gæst kan sende 20 beskeder pr. 5 minutter.
 
 ## Tilpas restauranten
 
-Redigér retter, priser i hele VND, allergener, oversættelser og billeder i admin under *Menu editor*. `menu.json` indeholder grundmenuen for en ny installation. Størrelser, ekstra tilvalg og kombinationer ligger i `menu_options.py`. Retternes beskrivelser og brugerfladen har engelsk, dansk og vietnamesisk i `translations.txt`. Genstart appen efter kildeændringer. Tilpas adresse, kortlink, telefon, parkering og offentlig transport i admin under *Contact and location*. Oplysningerne vises på kundesiden. Adresse, kortlink og telefon vises også på bekræftelserne.
+Redigér retter, priser i hele VND, allergener, oversættelser og billeder i admin under *Menu editor*. `menu.json` fylder tabellen `menu_items` i en ny installation. Størrelser, ekstra tilvalg og kombinationer ligger i `menu_options.py`. Retternes beskrivelser og brugerfladen har engelsk, dansk og vietnamesisk i `translations.txt`. Genstart appen efter kildeændringer. Tilpas adresse, kortlink, telefon, parkering og offentlig transport i admin under *Contact and location*. Oplysningerne vises på kundesiden. Adresse, kortlink og telefon vises også på bekræftelserne.
 
 ## Aktivér onlinebetaling
 
