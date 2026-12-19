@@ -32,6 +32,7 @@ ALTER TABLE sessions DROP COLUMN IF EXISTS role;
 -- If the new code comes back later, copy bookings and menu edits made in the
 -- meantime again instead of trusting the tables from before the rollback.
 DELETE FROM booking_tables;
-DELETE FROM schema_migrations WHERE name IN ('2026-12-booking-tables', '2026-12-menu-overrides');
+DELETE FROM schema_migrations
+WHERE name IN ('2026-12-booking-tables', '2026-12-menu-overrides', '2026-12-gift-order-ref-null');
 
 COMMIT;
