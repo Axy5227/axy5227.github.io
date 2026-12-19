@@ -29,6 +29,8 @@ import payments
 import operations
 import order_tracking
 import showcase
+import supabase_api
+from supabase_api import SupabaseError
 from storage import DATABASE_UNAVAILABLE, PostgresDatabase, database
 import localization
 import location
@@ -40,7 +42,9 @@ except ImportError:
     st = None
 
 ROOT = Path(__file__).resolve().parent
-MENU = {item["id"]: item for item in json.loads((ROOT / "menu.json").read_text(encoding="utf-8"))}
+# menu.json seeds the menu_items table. After initialize() MENU holds the rows of that table.
+MENU_SEED = json.loads((ROOT / "menu.json").read_text(encoding="utf-8"))
+MENU = {item["id"]: item for item in MENU_SEED}
 ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/favicon.ico": ("favicon.ico", "image/vnd.microsoft.icon"),
@@ -68,6 +72,9 @@ DEMO_METHODS = {"demo", "qr"}
 SESSION_SECONDS = 8 * 3600
 CLASSROOM_USERNAME = "Testadmin"
 CLASSROOM_PASSWORD = "admin123"
+# Staff roles for Supabase logins. Only owners exist so far; later roles can
+# limit what a member of staff may change in admin.
+STAFF_ROLES = {"owner": "Owner"}
 
 
 def setting(key, default=""):
@@ -97,6 +104,10 @@ def initialize(path):
             CREATE TABLE IF NOT EXISTS sessions (
                 token TEXT PRIMARY KEY, csrf TEXT NOT NULL, expires INTEGER NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS staff (
+                email TEXT PRIMARY KEY, role TEXT NOT NULL DEFAULT 'owner',
+                active INTEGER NOT NULL DEFAULT 1, created TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );
             CREATE TABLE IF NOT EXISTS sold_out (
                 item_id TEXT PRIMARY KEY
             );
@@ -119,6 +130,11 @@ def initialize(path):
                 lead INTEGER NOT NULL, paused INTEGER NOT NULL DEFAULT 0
             );
         """)
+        session_columns = db.columns("sessions")
+        if "email" not in session_columns:
+            db.execute("ALTER TABLE sessions ADD COLUMN email TEXT")
+        if "role" not in session_columns:
+            db.execute("ALTER TABLE sessions ADD COLUMN role TEXT NOT NULL DEFAULT 'owner'")
         columns = db.columns("orders")
         if "request_hash" not in columns:
             db.execute("ALTER TABLE orders ADD COLUMN request_hash TEXT")
@@ -140,7 +156,9 @@ def initialize(path):
                    (json.dumps(operations.DEFAULT_HOURS),))
         db.execute("CREATE INDEX IF NOT EXISTS orders_by_pickup ON orders(pickup_at)")
         bookings.initialize(db)
-        catalog.initialize(db)
+        catalog.initialize(db, MENU_SEED)
+        MENU.clear()
+        MENU.update(catalog.base_menu(db))
         location.initialize(db)
         allergens.initialize(db)
         if "gift_amount" not in columns:
@@ -148,6 +166,63 @@ def initialize(path):
         showcase.initialize(db)
         gifts.initialize(db)
         customer_memory.initialize(db)
+        if db.postgres:
+            protect_tables(db)
+
+
+def protect_tables(db):
+    """Turn on row level security for the app's tables in its schema.
+
+    The app connects as the role that owns the tables, and owners are not bound by
+    row level security, so the app works as before. Supabase's anon and
+    authenticated roles (the public Data API) see no rows, because there are no
+    policies for them.
+    """
+    rows = db.execute("""SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+                         WHERE n.nspname = current_schema() AND c.relkind = 'r' AND NOT c.relrowsecurity
+                         AND c.relowner = (SELECT oid FROM pg_roles WHERE rolname = current_user)""").fetchall()
+    for row in rows:
+        name = row["relname"].replace('"', '""')
+        db.execute(f'ALTER TABLE "{name}" ENABLE ROW LEVEL SECURITY')
+
+
+def staff_emails(classroom_demo):
+    emails = str(setting("NORDIC_ADMIN_EMAILS")).split(",")
+    if classroom_demo:
+        emails.append(str(setting("NORDIC_CLASSROOM_EMAIL")))
+    return [email for email in dict.fromkeys(value.strip().casefold() for value in emails)
+            if "@" in email and len(email) <= 254]
+
+
+def configure_supabase(target, classroom_demo):
+    """Set up optional Supabase Auth and Storage, and add the staff named in settings."""
+    client = supabase_api.configure(setting, getattr(target, "schema", "local"))
+    with database(target) as db:
+        db.executemany("INSERT INTO staff (email, role) VALUES (?, 'owner') ON CONFLICT (email) DO NOTHING",
+                       [(email,) for email in staff_emails(classroom_demo)])
+    return client
+
+
+def move_images_to_storage(target):
+    """Upload images kept in the database to Supabase Storage. Returns how many moved."""
+    client = supabase_api.storage()
+    if not client:
+        raise ValueError("Set SUPABASE_URL and SUPABASE_SECRET_KEY first.")
+    moved = 0
+    with database(target) as db:
+        for row in db.execute("""SELECT item_id, image, image_type FROM menu_overrides
+                                 WHERE image IS NOT NULL AND image_path IS NULL""").fetchall():
+            path = client.upload("menu", row["item_id"], bytes(row["image"]), row["image_type"])
+            db.execute("UPDATE menu_overrides SET image = NULL, image_path = ? WHERE item_id = ?", (path, row["item_id"]))
+            db.commit()
+            moved += 1
+        for row in db.execute("""SELECT id, image, mime FROM showcase_photos
+                                 WHERE image_path IS NULL AND length(image) > 0""").fetchall():
+            path = client.upload("gallery", "photo", bytes(row["image"]), row["mime"])
+            db.execute("UPDATE showcase_photos SET image = ?, image_path = ? WHERE id = ?", (b"", path, row["id"]))
+            db.commit()
+            moved += 1
+    return moved
 
 
 def request_hash(name, phone, note, payment, quantities, scheduled_pickup="", gift_code=""):
@@ -215,13 +290,19 @@ def admin_page(body):
     return layout("Admin", body, admin_subpage=True)
 
 
-def login_page(provisioned, error="", *, classroom_demo=False):
+def login_page(provisioned, error="", *, classroom_demo=False, email_login=False):
     message = f'<p role="alert" class="error">{escape(error)}</p>' if error else ""
-    form = '''<form action="/admin/login" method="post">
-      <label>Username<input name="username" autocomplete="username" required maxlength="40"></label>
+    if email_login:
+        label = "Username or email" if classroom_demo else "Email"
+        kind = "text" if classroom_demo else "email"
+        user_field = f'<label>{label}<input name="username" type="{kind}" autocomplete="username" required maxlength="254"></label>'
+    else:
+        user_field = '<label>Username<input name="username" autocomplete="username" required maxlength="40"></label>'
+    form = f'''<form action="/admin/login" method="post">
+      {user_field}
       <label>Password<input name="password" type="password" autocomplete="current-password" required maxlength="256"></label>
       <button>Log in</button></form>'''
-    if not provisioned:
+    if not provisioned and not email_login:
         form = '<p>Set up the admin account from the project folder with <code>python app.py --set-admin</code>.</p>'
     login = f'<section class="panel login"><h1>Admin</h1>{message}{form}</section>'
     if classroom_demo:
@@ -946,10 +1027,9 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 raw = parse_qs(urlsplit(self.path).query).get("id", [""])[0]
                 key = showcase.identifier(raw)
-                row = db.execute("SELECT image, mime FROM showcase_photos WHERE id = ? AND (visible = 1 OR ?)",
-                                 (key, staff)).fetchone()
-                if row:
-                    self.reply(200, row["image"], row["mime"])
+                found = showcase.image(db, key, staff) if key is not None else None
+                if found:
+                    self.reply(200, *found)
                 else:
                     self.reply(404, "")
                 return
@@ -958,9 +1038,9 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/menu-image":
                 key = parse_qs(urlsplit(self.path).query).get("id", [""])[0]
-                image = db.execute("SELECT image, image_type FROM menu_overrides WHERE item_id = ?", (key,)).fetchone()
-                if image and image["image"]:
-                    self.reply(200, image["image"], image["image_type"])
+                found = catalog.image(db, key)
+                if found:
+                    self.reply(200, *found)
                 else:
                     self.reply(404, "")
                 return
@@ -1108,7 +1188,7 @@ class Handler(BaseHTTPRequestHandler):
                     self.redirect("/admin/login")
                     return
                 exists = db.execute("SELECT 1 FROM admin").fetchone()
-                self.reply(200, login_page(exists, classroom_demo=self.server.classroom_demo))
+                self.reply(200, self.login_view(exists))
                 return
         self.reply(404, layout("Page not found", "<h1>Page not found</h1>"))
 
@@ -1441,30 +1521,57 @@ class Handler(BaseHTTPRequestHandler):
             db.commit()
             self.redirect("/admin")
 
+    def login_view(self, provisioned, error=""):
+        return login_page(provisioned, error, classroom_demo=self.server.classroom_demo,
+                          email_login=supabase_api.auth() is not None)
+
     def login(self, db, form):
         admin = db.execute("SELECT * FROM admin").fetchone()
         address = self.client_address[0]
         if self.server.trusted_local_proxy:
             address = self.headers.get("X-Nordic-Client", address)
         if not self.server.allow_login(address):
-            self.reply(429, login_page(admin, "Too many attempts. Try again shortly.", classroom_demo=self.server.classroom_demo))
+            self.reply(429, self.login_view(admin, "Too many attempts. Try again shortly."))
             return
-        username = CLASSROOM_USERNAME if self.server.classroom_demo else "admin"
         password = form.get("password", "")
         given = form.get("username", "").strip()
+        demo_account = self.server.classroom_demo and given.casefold() == CLASSROOM_USERNAME.casefold()
         if self.server.classroom_demo:
             # Accept the demo login as shown on the page, even when copied with spaces.
             password = password.strip()
+        classroom_email = str(setting("NORDIC_CLASSROOM_EMAIL")).strip().casefold() if demo_account else ""
+        auth = supabase_api.auth()
+        if auth and not (demo_account and not classroom_email):
+            # Supabase Auth checks the password; the staff table says who may use admin.
+            email = classroom_email or given.casefold()
+            staff = db.execute("SELECT role FROM staff WHERE email = ? AND active = 1", (email,)).fetchone() if (
+                "@" in email and len(email) <= 254 and 1 <= len(password) <= 256) else None
+            try:
+                confirmed = auth.sign_in(email, password) if staff else None
+            except SupabaseError:
+                self.reply(503, self.login_view(admin, "The login service is unavailable. Try again shortly."))
+                return
+            if not staff or confirmed != email:
+                self.reply(401, self.login_view(admin, "Incorrect username or password."))
+                return
+            self.start_session(db, email, staff["role"])
+            return
+        username = CLASSROOM_USERNAME if self.server.classroom_demo else "admin"
+        if self.server.classroom_demo:
             given = given.casefold()
             username = username.casefold()
         if not admin or not 1 <= len(password) <= 256 or given != username or not secrets.compare_digest(
                 admin["digest"], password_digest(password, admin["salt"])):
-            self.reply(401, login_page(admin, "Incorrect username or password.", classroom_demo=self.server.classroom_demo))
+            self.reply(401, self.login_view(admin, "Incorrect username or password."))
             return
+        self.start_session(db, None, "owner")
+
+    def start_session(self, db, email, role):
         token = secrets.token_urlsafe(32)
         db.execute("DELETE FROM sessions WHERE expires <= ?", (int(time.time()),))
-        db.execute("INSERT INTO sessions VALUES (?, ?, ?)", (
-            sha256(token.encode()).hexdigest(), secrets.token_urlsafe(24), int(time.time()) + SESSION_SECONDS))
+        db.execute("INSERT INTO sessions (token, csrf, expires, email, role) VALUES (?, ?, ?, ?, ?)", (
+            sha256(token.encode()).hexdigest(), secrets.token_urlsafe(24), int(time.time()) + SESSION_SECONDS,
+            email, role))
         db.commit()
         self.redirect("/admin", self.cookie(token, SESSION_SECONDS))
 
@@ -1605,6 +1712,8 @@ def main():
     parser.add_argument("--port", type=int, default=8030)
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--set-admin", action="store_true")
+    parser.add_argument("--move-images-to-storage", action="store_true",
+                        help="Upload images kept in the database to Supabase Storage.")
     parser.add_argument("--secure-cookie", action="store_true", help="Use behind HTTPS.")
     parser.add_argument("--demo-payments", action="store_true", help="Enable simulated card and QR checkout on loopback only.")
     args = parser.parse_args()
@@ -1619,6 +1728,10 @@ def main():
         parser.error("Set SUPABASE_DATABASE_URL in .streamlit/secrets.toml or in your environment.")
     with restaurant_database(url, classroom_demo) as target:
         initialize(target)
+        configure_supabase(target, classroom_demo)
+        if args.move_images_to_storage:
+            print(f"Moved {move_images_to_storage(target)} images to Supabase Storage.")
+            return
         if args.set_admin:
             password = getpass("New admin password (at least 12 characters): ")
             if not 12 <= len(password) <= 256 or password != getpass("Repeat the password: "):

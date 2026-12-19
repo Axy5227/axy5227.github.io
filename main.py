@@ -14,7 +14,7 @@ from starlette.responses import HTMLResponse, PlainTextResponse, Response
 from starlette.routing import Route
 
 from app import (
-    ASSETS, RestaurantServer, initialize, main as local_main,
+    ASSETS, RestaurantServer, configure_supabase, initialize, main as local_main,
     maximum_form_size, provision_admin, restaurant_database, setting,
 )
 
@@ -31,6 +31,7 @@ def run_restaurant(url, state, stop):
         log("connecting to the database")
         with restaurant_database(url, classroom_demo) as target:
             initialize(target)
+            configure_supabase(target, classroom_demo)
             provision_admin(target, setting("NORDIC_ADMIN_PASSWORD"), classroom_demo=classroom_demo)
             with RestaurantServer(("127.0.0.1", 0), target, True, demo_payments,
                                   trusted_local_proxy=True, classroom_demo=classroom_demo) as server:
