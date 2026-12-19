@@ -77,10 +77,28 @@ skema. Appen forbinder som tabellernes ejer og påvirkes ikke, mens Supabases ro
 `anon` og `authenticated` ikke kan se eller ændre rækker. `supabase/rls_nordic_napels_demo.sql`
 gør det samme manuelt og fjerner desuden alle rettigheder for de to roller.
 
-**Menuen i databasen.** Grundmenuen ligger i tabellen `menu_items`. `menu.json`
-fylder tabellen i en ny database og tilføjer retter, der er nye i filen, men
-overskriver aldrig rækker, der allerede findes. Rettelser i admin gemmes som før i
-`menu_overrides`.
+## Datamodel
+
+- **Menuen** ligger i `menu_items` (én række pr. ret), `menu_categories`,
+  `menu_item_allergens`, `menu_item_translations` og `menu_item_ingredients`
+  (ingredienser gæsten kan fravælge). Tilvalg ligger i `option_groups`,
+  `option_choices` og `option_choice_allergens`; et tilvalg, der er en anden ret
+  (fx pizzaen i en kombimenu), peger på `menu_items.id` og får navnet derfra.
+  Rettelser i admin ændrer rækkerne direkte. `menu.json` og `menu_options.json`
+  fylder kun tabellerne med retter, der ikke findes endnu, og overskriver aldrig
+  noget. Den gamle tabel `menu_overrides` flyttes én gang ind i tabellerne og
+  bliver derefter liggende urørt som backup.
+- **Køkkenets allergengodkendelser** i `allergen_reviews` er et bevidst øjebliksbillede
+  med fingeraftryk, så en ændret opskrift kræver ny godkendelse.
+- **Bordene i en booking** ligger i `booking_tables` (én række pr. bord). Postgres
+  afviser selv to aktive bookinger på samme bord på samme tid. Visningen
+  `booking_details` viser bordene som `3,4`. Den gamle kolonne hedder nu
+  `legacy_table_numbers` og bruges ikke længere.
+- **Betaling:** kort og kontant betales ved afhentning, så `paid` bliver 1, når
+  ordren markeres som afhentet. Demo og QR er betalt med det samme.
+- **Fremmednøgler** binder gavekorthændelser og ventende kundeprofiler til ordren
+  og udsolgt-markeringer og allergengodkendelser til retten.
+- Engangsmigreringer registreres i `schema_migrations`, så de kun kører én gang.
 
 ## Chatbot
 
