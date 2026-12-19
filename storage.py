@@ -1,14 +1,15 @@
 """Postgres storage for the app, with a SQLite fixture for offline tests."""
 
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import re
 import sqlite3
 
-from psycopg import OperationalError, sql
+from psycopg import IntegrityError, OperationalError, sql
 from psycopg.conninfo import conninfo_to_dict
 from psycopg_pool import ConnectionPool, PoolTimeout
 
 DATABASE_UNAVAILABLE = (OperationalError, PoolTimeout, sqlite3.OperationalError)
+INTEGRITY_ERRORS = (IntegrityError, sqlite3.IntegrityError)
 
 
 class PostgresRow:
@@ -61,8 +62,10 @@ class Connection:
 
     def executemany(self, statement, values):
         if self.postgres:
-            with self.connection.cursor() as cursor:
-                cursor.executemany(statement.replace("?", "%s"), values)
+            rows = [tuple(int(value) if isinstance(value, bool) else value for value in row) for row in values]
+            if rows:
+                with self.connection.cursor() as cursor:
+                    cursor.executemany(statement.replace("?", "%s"), rows)
         else:
             self.connection.executemany(statement, values)
 
@@ -87,6 +90,10 @@ class Connection:
             self.execute("SELECT pg_advisory_xact_lock(hashtext(current_schema()), 1)")
         else:
             self.execute("BEGIN IMMEDIATE")
+
+    def savepoint(self):
+        """Undo only the statements inside the block when one of them fails (Postgres)."""
+        return self.connection.transaction() if self.postgres else nullcontext()
 
     def commit(self):
         self.connection.commit()
@@ -142,6 +149,7 @@ def database(target):
 
     connection = sqlite3.connect(target)
     connection.row_factory = sqlite3.Row
+    connection.execute("PRAGMA foreign_keys = ON")
     try:
         with connection:
             yield Connection(connection)
