@@ -170,6 +170,86 @@ class BookingTests(unittest.TestCase):
         self.assertIn("For 10 or more guests, please call the restaurant.", page)
         self.assertIn('href="tel:', page)
 
+    def test_booking_filters_narrow_the_list_and_the_floor_plan(self):
+        import booking_filters
+        at = datetime(2026, 12, 10, 18, tzinfo=LOCAL_ZONE)
+        with database(self.path) as db:
+            db.execute("UPDATE booking_settings SET seats = 88, max_party = 9")
+            bookings.insert_booking(db, "filter-nut", at, 2, "Lan Pham", "0912 345 678", (8,), note="Nut allergy")
+            bookings.insert_booking(db, "filter-late", at.replace(hour=19), 4, "Oliver Smith", "", (9,))
+            bookings.insert_booking(db, "filter-none", at.replace(hour=19), 2, "No Table", "", ())
+            bookings.insert_booking(db, "filter-gone", at, 2, "Gone Guest", "", (10,), status="cancelled")
+            rows = {row["name"]: row for row in db.execute("SELECT * FROM booking_details")}
+        instant = at.replace(hour=17, minute=45)
+        values, chosen = booking_filters.parse({}, date(2026, 12, 10), booking_floor.TABLES)
+
+        def names(**changes):
+            chosen_values = values | changes
+            return sorted(name for name, row in rows.items() if booking_filters.matches(row, chosen_values, instant))
+
+        self.assertEqual(names(), ["Lan Pham", "No Table", "Oliver Smith"])
+        self.assertEqual(names(filter="cancelled"), ["Gone Guest"])
+        self.assertEqual(names(**{"from": "18:30", "until": "19:30"}), ["No Table", "Oliver Smith"])
+        self.assertEqual(names(table="9"), ["Oliver Smith"])
+        self.assertEqual(names(q="345678"), ["Lan Pham"])
+        self.assertEqual(names(q="oliver"), ["Oliver Smith"])
+        self.assertEqual(names(q=rows["No Table"]["reference"].lower()), ["No Table"])
+        self.assertEqual(names(special="1"), ["Lan Pham"])
+        self.assertEqual(names(quick="soon"), ["Lan Pham"])
+        self.assertEqual(names(quick="unassigned"), ["No Table"])
+        self.assertEqual(sorted(n for n, r in rows.items() if booking_filters.matches(
+            r, values | {"quick": "late"}, at.replace(hour=19, minute=10))), ["Lan Pham", "No Table", "Oliver Smith"])
+        occupied = {8: rows["Lan Pham"]}
+        self.assertEqual(booking_filters.dimmed_tables((8, 9), occupied, values | {"occupancy": "free"}, instant), {8})
+        self.assertEqual(booking_filters.dimmed_tables((8, 9), occupied, values | {"occupancy": "taken"}, instant), {9})
+        self.assertEqual(booking_filters.dimmed_tables((8, 9), occupied, values | {"q": "nobody"}, instant), {8, 9})
+        week, _ = booking_filters.parse({"period": "week", "date": "2026-12-10"}, date(2026, 12, 10), booking_floor.TABLES)
+        self.assertEqual(booking_filters.days(week, date(2026, 12, 10)), (date(2026, 12, 7), date(2026, 12, 14)))
+        self.assertEqual(booking_filters.active_count(values), 0)
+        self.assertEqual(booking_filters.active_count(values | {"q": "x", "special": "1", "period": "week"}), 3)
+        bad, _ = booking_filters.parse({"table": "99", "from": "25:00", "filter": "nope"}, date(2026, 12, 10),
+                                       booking_floor.TABLES)
+        self.assertEqual((bad["table"], bad["from"], bad["filter"]), ("", "", "active"))
+
+    def test_booking_page_keeps_filters_and_shows_notes(self):
+        at = datetime(2026, 12, 10, 18, tzinfo=LOCAL_ZONE)
+        with database(self.path) as db:
+            db.execute("UPDATE booking_settings SET seats = 88, max_party = 9")
+            bookings.insert_booking(db, "page-note", at, 2, "Lan Pham", "", (8,), note="Nut allergy")
+            bookings.insert_booking(db, "page-plain", at, 4, "Oliver Smith", "", (9,))
+            reference = db.execute("SELECT reference FROM bookings WHERE request_id = 'page-plain'").fetchone()[0]
+        html = bookings.management_view
+        with database(self.path) as db:
+            page = html(db, "token", {"date": "2026-12-10", "time": "18:15", "special": "1", "q": "lan"})
+        self.assertIn("Nut allergy", page)
+        self.assertNotIn(f'id="booking-{reference}"', page)
+        self.assertIn('data-table="9" title="Oliver Smith · 4 · 18:00–19:30" data-filtered="out"', page.replace('class="floor-table" data-state="confirmed" ', ''))
+        self.assertIn('<span class="floor-note" aria-hidden="true">!</span>', page)
+        self.assertIn('<input type="hidden" name="special" value="1">', page)
+        self.assertIn('<input type="hidden" name="q" value="lan">', page)
+        self.assertIn("Reset filters", page)
+        with database(self.path) as db:
+            plain = html(db, "token", {"date": "2026-12-10", "time": "18:15", "special": "1", "reset": "1"})
+        self.assertIn(f'id="booking-{reference}"', plain)
+        self.assertIn("No filters active", plain)
+
+    def test_guests_can_leave_allergies_or_requests(self):
+        data = urlencode({"date": "2026-12-10", "guests": "2", "time": "2026-12-10T12:00:00+07:00",
+                          "name": "Note Guest", "phone": "0912345678", "request_id": "a" * 32,
+                          "note": "  Nut   allergy "}).encode()
+        with urlopen(Request(self.url + "/book", data=data), timeout=5) as response:
+            self.assertIn("Nut allergy", response.read().decode())
+        with database(self.path) as db:
+            self.assertEqual(db.execute("SELECT note FROM bookings").fetchone()[0], "Nut allergy")
+        long = urlencode({"date": "2026-12-10", "guests": "2", "time": "2026-12-10T12:30:00+07:00",
+                          "name": "Note Guest", "phone": "0912345678", "request_id": "b" * 32, "note": "x" * 301}).encode()
+        try:
+            urlopen(Request(self.url + "/book", data=long), timeout=5)
+            self.fail("Long note accepted")
+        except HTTPError as error:
+            with error:
+                self.assertEqual(error.code, 400)
+
     def test_staff_can_move_a_large_booking_to_a_connected_group(self):
         at = datetime(2026, 12, 10, 18, tzinfo=LOCAL_ZONE)
         with database(self.path) as db:

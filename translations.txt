@@ -696,3 +696,35 @@ Enter a delivery fee from 0 to 500,000 VND.|Angiv et leveringsgebyr fra 0 til 50
 Enter a minimum order from 0 to 5,000,000 VND.|Angiv en minimumsordre fra 0 til 5.000.000 VND.|Nhập đơn tối thiểu từ 0 đến 5.000.000 VND.|Geben Sie einen Mindestbestellwert von 0 bis 5.000.000 VND ein.|Saisissez une commande minimum de 0 à 5 000 000 VND.
 Enter a delivery time from 5 to 120 minutes.|Angiv en leveringstid fra 5 til 120 minutter.|Nhập thời gian giao hàng từ 5 đến 120 phút.|Geben Sie eine Lieferzeit von 5 bis 120 Minuten ein.|Saisissez un temps de livraison de 5 à 120 minutes.
 Ready for the driver|Klar til buddet|Sẵn sàng cho tài xế|Bereit für den Fahrer|Prête pour le livreur
+Tomorrow|I morgen|Ngày mai|Morgen|Demain
+active|aktive|đang bật|aktiv|actifs
+Upcoming|Kommende|Sắp đến|Bevorstehend|À venir
+Arrived|Ankommet|Đã đến|Angekommen|Arrivés
+Period|Periode|Khoảng thời gian|Zeitraum|Période
+Chosen date|Valgt dato|Ngày đã chọn|Gewähltes Datum|Date choisie
+This week|Denne uge|Tuần này|Diese Woche|Cette semaine
+All tables|Alle borde|Tất cả bàn|Alle Tische|Toutes les tables
+Free tables only|Kun ledige borde|Chỉ bàn trống|Nur freie Tische|Tables libres uniquement
+Occupied tables only|Kun optagede borde|Chỉ bàn có khách|Nur belegte Tische|Tables occupées uniquement
+Arriving soon|Ankommer snart|Sắp đến nơi|Kommen bald|Arrivent bientôt
+Not arrived yet|Ikke ankommet endnu|Chưa đến|Noch nicht angekommen|Pas encore arrivés
+No table|Uden bord|Chưa có bàn|Ohne Tisch|Sans table
+Due in the next 30 minutes|Ankommer inden for 30 minutter|Đến trong 30 phút tới|In den nächsten 30 Minuten erwartet|Attendus dans les 30 prochaines minutes
+Start time passed, not seated|Tidspunktet er passeret, ikke placeret|Đã quá giờ, chưa vào bàn|Startzeit vorbei, nicht platziert|Heure passée, pas encore installés
+Active bookings without a table|Aktive bookinger uden bord|Đặt bàn đang hoạt động chưa có bàn|Aktive Reservierungen ohne Tisch|Réservations actives sans table
+Arriving from|Ankomst fra|Đến từ|Ankunft ab|Arrivée à partir de
+Arriving until|Ankomst til|Đến trước|Ankunft bis|Arrivée jusqu’à
+Floor plan tables|Borde på plantegningen|Bàn trên sơ đồ|Tische im Raumplan|Tables du plan de salle
+Search bookings|Søg i bookinger|Tìm đặt bàn|Reservierungen suchen|Rechercher des réservations
+Name, phone or booking number|Navn, telefon eller bookingnummer|Tên, số điện thoại hoặc mã đặt bàn|Name, Telefon oder Reservierungsnummer|Nom, téléphone ou numéro de réservation
+Only allergies or notes|Kun allergier eller noter|Chỉ dị ứng hoặc ghi chú|Nur Allergien oder Notizen|Allergies ou notes uniquement
+Reset filters|Nulstil filtre|Xóa bộ lọc|Filter zurücksetzen|Réinitialiser les filtres
+No filters active|Ingen aktive filtre|Không có bộ lọc nào|Keine Filter aktiv|Aucun filtre actif
+Quick filters|Hurtigfiltre|Lọc nhanh|Schnellfilter|Filtres rapides
+Previous week|Forrige uge|Tuần trước|Vorherige Woche|Semaine précédente
+Next week|Næste uge|Tuần sau|Nächste Woche|Semaine suivante
+Allergies or requests|Allergier eller ønsker|Dị ứng hoặc yêu cầu|Allergien oder Wünsche|Allergies ou demandes
+Tell us about allergies, a high chair or a celebration.|Fortæl os om allergier, en høj stol eller en fejring.|Cho chúng tôi biết về dị ứng, ghế trẻ em hoặc dịp đặc biệt.|Erzählen Sie uns von Allergien, einem Kinderstuhl oder einem Anlass.|Signalez-nous allergies, chaise haute ou célébration.
+Keep allergies and requests to 300 characters.|Skriv højst 300 tegn om allergier og ønsker.|Ghi dị ứng và yêu cầu tối đa 300 ký tự.|Allergien und Wünsche höchstens 300 Zeichen.|Allergies et demandes : 300 caractères maximum.
+Has allergies or requests|Har allergier eller ønsker|Có dị ứng hoặc yêu cầu|Hat Allergien oder Wünsche|A des allergies ou demandes
+Tables the filters leave out are faded.|Borde, som filtrene udelader, er nedtonet.|Bàn bị bộ lọc loại ra được làm mờ.|Von den Filtern ausgeblendete Tische sind blass.|Les tables exclues par les filtres sont estompées.

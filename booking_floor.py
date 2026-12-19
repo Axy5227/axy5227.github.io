@@ -154,7 +154,7 @@ def guest_name(name):
     return words[0] if len(words) == 1 else f"{words[0]} {words[-1][0]}."
 
 
-def view(rows, instant, visible_references, service_open, *, move_links=None, targets=None, drag_bookings=None,
+def view(rows, instant, visible_references, service_open, *, move_links=None, targets=None, drag_bookings=None, dimmed=(),
          upcoming=()):
     clock = instant.isoformat()
     active = [row for row in rows if row["starts_at"] <= clock < row["ends_at"]]
@@ -178,6 +178,11 @@ def view(rows, instant, visible_references, service_open, *, move_links=None, ta
             # name is read out with the details; the short visible one is skipped.
             name = (f'<small class="floor-name" aria-hidden="true" data-user-content>'
                     f'{escape(guest_name(reservation["name"]))}</small>')
+            if reservation["note"]:
+                # A mark on the tile tells the waiter to read the allergies or requests.
+                name += '<span class="floor-note" aria-hidden="true">!</span>'
+                details += '<span class="visually-hidden"><span>Has allergies or requests</span></span>'
+                hint += f' · {escape(reservation["note"], quote=True)}'
         else:
             line = f'{seats}<span class="visually-hidden"> <span>seats</span></span>'
             details = (f'<span class="visually-hidden"><span>Next booking</span> {following[table]}</span>'
@@ -189,6 +194,8 @@ def view(rows, instant, visible_references, service_open, *, move_links=None, ta
                 f'<small class="floor-line">{line}</small>{name}'
                 f'<span class="visually-hidden floor-state">{label}</span>{details}</span>')
         attributes = f'class="floor-table" data-state="{state}" data-table="{table}" title="{hint}"'
+        if table in dimmed:
+            attributes += ' data-filtered="out"'
         if targets is not None:
             group, reason = targets[table]
             if group:

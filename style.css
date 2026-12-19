@@ -315,7 +315,23 @@ textarea { resize: vertical; }
 .booking-panel .booking-lookup { padding-bottom: 1rem; border-bottom: 1px solid var(--line); }
 .booking-panel .booking-selection { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .6rem; background: var(--soft-gray); border-radius: 7px; padding: .6rem .75rem; }
 .booking-panel form .field-help { margin-top: 0; }
-.bookings-admin .booking-admin-filter { max-width: 560px; margin-top: 1rem; }
+.bookings-admin .booking-admin-filter { margin-top: 1rem; }
+.booking-filter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .65rem; align-items: end; }
+.booking-filter-grid :is(input, select) { min-width: 0; }
+.booking-filter-grid .booking-search { grid-column: span 2; }
+.booking-filter-grid .booking-special { display: flex; align-items: center; gap: .5rem; min-height: 44px; }
+.booking-filter-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: .7rem; }
+.booking-filter-actions button { width: auto; margin: 0; }
+.booking-reset { margin: 0; }
+.filter-count { display: inline-grid; place-items: center; min-width: 1.4rem; height: 1.4rem; margin-left: .3rem; border-radius: 999px; background: var(--forest); color: var(--paper); font-size: .8rem; }
+.quick-filters { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .7rem; }
+.quick-filters .button { padding-inline: .8rem; font-size: .9rem; }
+.quick-filters [aria-pressed="false"] { background: transparent; color: var(--forest); border: 1px solid var(--forest); }
+.quick-filters [aria-pressed="true"] { background: var(--forest); color: var(--paper); }
+.floor-table[data-filtered="out"] { opacity: .28; filter: grayscale(.7); }
+.floor-note { position: absolute; top: 12%; right: 12%; display: grid; place-items: center; width: 1.05rem; height: 1.05rem; border-radius: 50%; background: var(--error); color: #fff; font-size: .7rem; font-weight: 800; }
+.booking-note { padding: .45rem .6rem; border-left: 3px solid var(--error); background: color-mix(in srgb, var(--error) 7%, transparent); }
+@media (max-width: 520px) { .booking-filter-grid .booking-search { grid-column: auto; } }
 .bookings-admin .staff-heading a { font-weight: 650; }
 #booking-settings { scroll-margin-top: 5.5rem; }
 .admin-subpage-tools { display: flex; align-items: center; justify-content: space-between; gap: .75rem 1.2rem; flex-wrap: wrap; margin-bottom: 1rem; }

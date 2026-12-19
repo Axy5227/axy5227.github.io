@@ -24,6 +24,7 @@ import bookings
 import catalog
 import demo_orders
 import customer_memory
+import booking_filters
 import delivery
 import gifts
 import payments
@@ -56,6 +57,7 @@ ASSETS = {
     "/tracking.js": ("tracking.js", "text/javascript; charset=utf-8"),
     "/admin.js": ("admin.js", "text/javascript; charset=utf-8"),
     "/booking-drag.js": ("booking-drag.js", "text/javascript; charset=utf-8"),
+    "/booking-filters.js": ("booking-filters.js", "text/javascript; charset=utf-8"),
     "/image-upload.js": ("image-upload.js", "text/javascript; charset=utf-8"),
     "/chatbot.js": ("chatbot.js", "text/javascript; charset=utf-8"),
     "/hero.webp": ("hero.webp", "image/webp"),
@@ -1455,7 +1457,7 @@ class Handler(BaseHTTPRequestHandler):
                         str(error))))
                     return
                 db.commit()
-                query = {key: form[key] for key in ("date", "time", "filter") if form.get(key)}
+                query = {key: form[key] for key in booking_filters.KEYS if form.get(key)}
                 self.redirect("/admin/bookings?" + urlencode(query | {"moved": "1"}) + "#booking-floor")
                 return
             if path in {"/admin/bookings/settings", "/admin/bookings/status"}:
@@ -1472,7 +1474,7 @@ class Handler(BaseHTTPRequestHandler):
                 if path == "/admin/bookings/settings":
                     self.redirect("/admin/bookings?saved=1#booking-settings")
                 else:
-                    query = urlencode({key: form[key] for key in ("date", "filter", "time") if form.get(key)})
+                    query = urlencode({key: form[key] for key in booking_filters.KEYS if form.get(key)})
                     self.redirect("/admin/bookings" + ("?" + query if query else ""))
                 return
             if path == "/admin/status":
