@@ -146,6 +146,14 @@ def placement_css():
         for table, (_, _, left, top, width, height) in TABLES.items())
 
 
+def guest_name(name):
+    """Return the name a waiter uses on a small table tile: first name and last initial."""
+    words = name.split()
+    if not words:
+        return ""
+    return words[0] if len(words) == 1 else f"{words[0]} {words[-1][0]}."
+
+
 def view(rows, instant, visible_references, service_open, *, move_links=None, targets=None, drag_bookings=None,
          upcoming=()):
     clock = instant.isoformat()
@@ -166,14 +174,19 @@ def view(rows, instant, visible_references, service_open, *, move_links=None, ta
             details = (f'<span class="visually-hidden">–{end} <span data-user-content>{escape(reservation["name"])}</span>'
                        f' · {reservation["guests"]} <span>guests</span></span>')
             hint = f'{escape(reservation["name"], quote=True)} · {reservation["guests"]} · {start}–{end}'
+            # Waiters greet arriving guests by name, so the tile shows it. The full
+            # name is read out with the details; the short visible one is skipped.
+            name = (f'<small class="floor-name" aria-hidden="true" data-user-content>'
+                    f'{escape(guest_name(reservation["name"]))}</small>')
         else:
             line = f'{seats}<span class="visually-hidden"> <span>seats</span></span>'
             details = (f'<span class="visually-hidden"><span>Next booking</span> {following[table]}</span>'
                        if table in following and state == "free" else "")
             hint = f"{seats} · {following.get(table, '')}".rstrip(" ·")
+            name = ""
         tile = (f'{furniture(shape, seats, *TABLES[table][4:])}<span class="floor-label">'
                 f'<strong><span class="visually-hidden">Table</span> {table:02d}</strong>'
-                f'<small class="floor-line">{line}</small>'
+                f'<small class="floor-line">{line}</small>{name}'
                 f'<span class="visually-hidden floor-state">{label}</span>{details}</span>')
         attributes = f'class="floor-table" data-state="{state}" data-table="{table}" title="{hint}"'
         if targets is not None:
