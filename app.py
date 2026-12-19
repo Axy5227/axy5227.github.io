@@ -45,6 +45,8 @@ except ImportError:
     st = None
 
 ROOT = Path(__file__).resolve().parent
+# Photo addresses carry the file size, so a replaced photo is not taken from a day-old browser cache.
+PHOTO_VERSIONS = {photo.stem: photo.stat().st_size for photo in (ROOT / "dish-photos").glob("*.webp")}
 # menu.json only seeds the menu tables; catalog.load() reads the menu. MENU is the
 # original menu, used to tell built-in dishes and their generated photos apart.
 MENU_SEED = json.loads((ROOT / "menu.json").read_text(encoding="utf-8"))
@@ -1180,7 +1182,7 @@ class Handler(BaseHTTPRequestHandler):
                     if item.get("has_image"):
                         image_url = f"/menu-image?id={key}"
                     elif item.get("generated_photo"):
-                        image_url = f"/dish-photos/{key}.webp"
+                        image_url = f"/dish-photos/{key}.webp?v={PHOTO_VERSIONS.get(key, 0)}"
                     output.append(dict(
                         item, available=available, groups=groups,
                         category=localization.translate(item["category"], language),
