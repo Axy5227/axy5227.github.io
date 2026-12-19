@@ -494,8 +494,8 @@ Smoked Chicken & Mushroom|Røget kylling og svampe|Pizza gà hun khói và nấm
 Smoked chicken, mushrooms, mozzarella and thyme cream.|Røget kylling, svampe, mozzarella og timiancreme.|Gà hun khói, nấm, mozzarella và sốt kem cỏ xạ hương.|Geräuchertes Hähnchen, Pilze, Mozzarella und Thymiancreme.|Poulet fumé, champignons, mozzarella et crème au thym.
 Warm Marinated Olives|Lune marinerede oliven|Ô liu ướp ấm|Warme marinierte Oliven|Olives marinées chaudes
 Green and black olives warmed with lemon peel, garlic and rosemary.|Grønne og sorte oliven lunet med citronskal, hvidløg og rosmarin.|Ô liu xanh và đen làm ấm cùng vỏ chanh, tỏi và hương thảo.|Warme grüne und schwarze Oliven mit Zitronenschale, Knoblauch und Rosmarin.|Olives vertes et noires réchauffées avec zeste de citron, ail et romarin.
-Mushroom Arancini|Arancini med svampe|Cơm viên chiên nhân nấm|Pilz-Arancini|Arancini aux champignons
-Three crisp risotto bites with mushrooms, mozzarella and tomato dip.|Tre sprøde risottokugler med svampe, mozzarella og tomatdip.|Ba viên risotto giòn với nấm, mozzarella và sốt cà chua.|Drei knusprige Risottobällchen mit Pilzen, Mozzarella und Tomatendip.|Trois bouchées croustillantes de risotto, champignons, mozzarella et sauce tomate.
+Arancini al ragù|Arancini al ragù|Arancini al ragù (cơm viên chiên nhân bò hầm)|Arancini al ragù|Arancini al ragù
+Three crisp risotto balls filled with slow-cooked beef ragù and mozzarella, served with tomato dip.|Tre sprøde risottokugler fyldt med langtidsbraiseret okseragù og mozzarella, serveret med tomatdip.|Ba viên cơm risotto chiên giòn nhân sốt bò hầm và mozzarella, kèm sốt cà chua.|Drei knusprige Risottobällchen mit geschmortem Rinderragù und Mozzarella, dazu Tomatendip.|Trois boulettes de risotto croustillantes farcies au ragù de bœuf mijoté et à la mozzarella, servies avec une sauce tomate.
 Roasted Broccoli|Bagt broccoli|Bông cải xanh nướng|Gerösteter Brokkoli|Brocoli rôti
 Oven-roasted broccoli with lemon, chilli and toasted almonds.|Ovnbagt broccoli med citron, chili og ristede mandler.|Bông cải xanh nướng lò với chanh, ớt và hạnh nhân rang.|Ofen-Brokkoli mit Zitrone, Chili und gerösteten Mandeln.|Brocoli rôti au four, citron, piment et amandes grillées.
 Chicken Caesar Salad|Caesarsalat med kylling|Salad Caesar gà|Caesar-Salat mit Hähnchen|Salade César au poulet
@@ -598,6 +598,7 @@ Example allergen list: {allergens}|Eksempel på allergenliste: {allergens}|Danh 
 No allergens entered for this example.|Ingen allergener angivet i eksemplet.|Ví dụ này chưa nhập chất gây dị ứng.|Für dieses Beispiel sind keine Allergene eingetragen.|Aucun allergène saisi pour cet exemple.
 Almonds|Mandler|Hạnh nhân|Mandeln|Amandes
 Fish|Fisk|Cá|Fisch|Poisson
+Celery|Selleri|Cần tây|Sellerie|Céleri
 Mustard|Sennep|Mù tạt|Senf|Moutarde
 
 Move a booking|Flyt en booking|Chuyển bàn đặt|Reservierung verschieben|Déplacer une réservation

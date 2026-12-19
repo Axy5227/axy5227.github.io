@@ -127,6 +127,30 @@ class DataModelTests(unittest.TestCase):
             paid = dict(db.execute("SELECT reference, paid FROM orders").fetchall())
         self.assertEqual(paid, {"R0": 1, "R1": 1, "R2": 0, "R3": 0})
 
+    def test_mushroom_arancini_becomes_arancini_al_ragu_and_needs_a_new_approval(self):
+        import allergens
+        import migrations
+        with database(self.path) as db:
+            db.execute("UPDATE menu_items SET name = 'Mushroom Arancini', description = 'Old' WHERE id = 'arancini'")
+            old = catalog.load(db)["arancini"]
+            db.execute("""INSERT INTO allergen_reviews (item_id, option_key, names, fingerprint, reviewed_at)
+                          VALUES ('arancini', '', '["Milk"]', ?, '2026-12-01')""", (allergens.base_fingerprint(old),))
+            db.execute("INSERT INTO demo_allergen_reviews VALUES ('arancini', '', '[]', 'old')")
+            db.execute("DELETE FROM schema_migrations WHERE name = '2026-12-arancini-al-ragu'")
+            migrations.apply(db)
+            item = catalog.load(db)["arancini"]
+            review = db.execute("SELECT fingerprint FROM allergen_reviews WHERE item_id = 'arancini'").fetchone()[0]
+            demo = db.execute("SELECT COUNT(*) FROM demo_allergen_reviews WHERE item_id = 'arancini'").fetchone()[0]
+            # A dish staff renamed themselves is left as it is.
+            db.execute("UPDATE menu_items SET name = 'Staff name' WHERE id = 'arancini'")
+            db.execute("DELETE FROM schema_migrations WHERE name = '2026-12-arancini-al-ragu'")
+            migrations.apply(db)
+            kept = catalog.load(db)["arancini"]["name"]
+        self.assertEqual((item["name"], item["description"]), (MENU["arancini"]["name"], MENU["arancini"]["description"]))
+        self.assertEqual(item["name"], "Arancini al ragù")
+        self.assertNotEqual(review, allergens.base_fingerprint(item))
+        self.assertEqual((demo, kept), (0, "Staff name"))
+
     def test_foreign_keys_are_enforced(self):
         with database(self.path) as db:
             with self.assertRaises(Exception):

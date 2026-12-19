@@ -13,7 +13,7 @@
   {"id": "buratta", "category": "Sides", "name": "Burrata", "description": "Creamy burrata with cherry tomatoes and basil.", "price": 119000, "allergens": ["Milk"], "default_photo": true},
   {"id": "salad", "category": "Sides", "name": "Market Salad", "description": "Rocket, cucumber, cherry tomatoes and lemon dressing.", "price": 89000, "default_photo": true},
   {"id": "warm-olives", "category": "Sides", "name": "Warm Marinated Olives", "description": "Green and black olives warmed with lemon peel, garlic and rosemary.", "price": 49000, "generated_photo": true},
-  {"id": "arancini", "category": "Sides", "name": "Mushroom Arancini", "description": "Three crisp risotto bites with mushrooms, mozzarella and tomato dip.", "price": 89000, "generated_photo": true},
+  {"id": "arancini", "category": "Sides", "name": "Arancini al ragù", "description": "Three crisp risotto balls filled with slow-cooked beef ragù and mozzarella, served with tomato dip.", "price": 89000, "generated_photo": true},
   {"id": "broccoli", "category": "Sides", "name": "Roasted Broccoli", "description": "Oven-roasted broccoli with lemon, chilli and toasted almonds.", "price": 79000, "generated_photo": true},
   {"id": "chicken-caesar", "category": "Sides", "name": "Chicken Caesar Salad", "description": "Romaine, roasted chicken, Parmesan, croutons and Caesar dressing.", "price": 129000, "generated_photo": true},
   {"id": "penne-arrabbiata", "category": "Pasta", "name": "Penne Arrabbiata", "description": "Penne in a slow-cooked tomato, garlic and chilli sauce.", "price": 139000, "generated_photo": true},

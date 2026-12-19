@@ -53,6 +53,20 @@ FOREIGN_KEYS = (
 )
 
 
+def rename_arancini(db):
+    """Mushroom Arancini became Arancini al ragù. Leave the dish alone if staff already changed it.
+
+    The kitchen's allergen approval covers the name and description, so the new
+    text makes it stale and the dish needs a fresh approval. The simulated
+    example is removed so staff can load the ragù version.
+    """
+    renamed = db.execute("""UPDATE menu_items SET name = ?, description = ? WHERE id = 'arancini' AND name = ?""",
+                         ("Arancini al ragù", "Three crisp risotto balls filled with slow-cooked beef ragù and mozzarella, "
+                          "served with tomato dip.", "Mushroom Arancini")).rowcount
+    if renamed:
+        db.execute("DELETE FROM demo_allergen_reviews WHERE item_id = 'arancini' AND option_key = ''")
+
+
 def apply(db):
     """Run the data fixes, then add the foreign keys the schema was missing."""
     if once(db, "2026-12-paid-at-pickup"):
@@ -63,5 +77,7 @@ def apply(db):
         db.execute("ALTER TABLE gift_events ALTER COLUMN order_ref DROP NOT NULL")
         db.execute("ALTER TABLE gift_events ALTER COLUMN order_ref DROP DEFAULT")
         db.execute("UPDATE gift_events SET order_ref = NULL WHERE order_ref = ''")
+    if once(db, "2026-12-arancini-al-ragu"):
+        rename_arancini(db)
     for table, name, definition in FOREIGN_KEYS:
         add_constraint(db, table, name, definition)

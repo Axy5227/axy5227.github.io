@@ -25,7 +25,7 @@ def initialize(db):
 DEMO_RECIPE_EXAMPLES = {
     "marinara": ("Wheat",), "potato-leek": ("Wheat", "Milk"),
     "salsiccia": ("Wheat", "Milk"), "four-cheese": ("Wheat", "Milk"),
-    "smoked-chicken": ("Wheat", "Milk"), "arancini": ("Wheat", "Milk", "Eggs"),
+    "smoked-chicken": ("Wheat", "Milk"), "arancini": ("Wheat", "Milk", "Eggs", "Celery"),
     "broccoli": ("Almonds",), "chicken-caesar": ("Wheat", "Milk", "Eggs", "Fish", "Mustard"),
     "penne-arrabbiata": ("Wheat",), "beef-ragu": ("Wheat", "Milk", "Eggs"),
     "ricotta-ravioli": ("Wheat", "Milk", "Eggs"), "vietnamese-coffee": ("Milk",),
