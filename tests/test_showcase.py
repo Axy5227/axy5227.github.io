@@ -24,23 +24,23 @@ class ShowcaseTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "HTTPS"):
                 showcase.update_review(db, {**form, "confirmed": "1", "source_url": "/reviews"})
             showcase.update_review(db, {**form, "confirmed": "1"})
-            markup, nav, _ = showcase.public(db)
+            markup, nav = showcase.public(db)
             self.assertIn("&lt;photo&gt;", markup)
             self.assertIn("https://reviews.example.test/1", markup)
             self.assertIn("4 / 5", markup)
             self.assertIn("#guest-reviews", nav)
             showcase.update_review(db, {**form, "id": "1", "visible": ""})
-            self.assertEqual(showcase.public(db), ("", "", ""))
+            self.assertEqual(showcase.public(db), ("", ""))
 
     def test_social_links_can_be_removed_and_require_https(self):
         with database(self.path) as db:
             showcase.update_social(db, {"instagram": "https://www.instagram.com/example/"})
-            self.assertIn("Instagram", showcase.public(db)[2])
+            self.assertIn("instagram", showcase.socials(db))
             with self.assertRaisesRegex(ValueError, "HTTPS"):
                 showcase.update_social(db, {"facebook": "http://example.test"})
-            self.assertIn("Instagram", showcase.public(db)[2])
+            self.assertIn("instagram", showcase.socials(db))
             showcase.update_social(db, {})
-            self.assertEqual(showcase.public(db)[2], "")
+            self.assertEqual(showcase.socials(db), {})
 
 
 if __name__ == "__main__":

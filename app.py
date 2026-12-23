@@ -26,6 +26,7 @@ import demo_orders
 import customer_memory
 import booking_filters
 import delivery
+import footer
 import gifts
 import payments
 import operations
@@ -295,7 +296,7 @@ def layout(title, body, *, admin_subpage=False):
     <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light">
     <title>{escape(title)} | Nordic Napels</title><link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/style.css"></head>
     <body><header class="site-head"><div class="wrap mast"><a class="brand" href="/">Nordic <span>Napels</span></a>
-    <a href="/">Back to menu</a></div></header><main class="wrap staff">{languages}{body}</main></body></html>'''
+    <a href="/">Back to menu</a></div></header><main class="wrap staff">{languages}{body}</main><!-- site-footer --></body></html>'''
 
 
 def admin_page(body):
@@ -809,6 +810,15 @@ class RestaurantServer(ThreadingHTTPServer):
         self.lock = threading.Lock()
         self.next_memory_cleanup = time.monotonic() + 3600
         self.next_demo_bookings = 0.0
+        with database(db_path) as db:
+            self.refresh_footer(db)
+
+    def refresh_footer(self, db):
+        # Kept in memory so that error pages can show it without a database query.
+        self.footer_details = footer.load(db)
+
+    def footer(self, *, storefront=False):
+        return footer.view(self.footer_details, gift_cards=self.demo_payments, storefront=storefront)
 
     def service_actions(self):
         if time.monotonic() < self.next_memory_cleanup:
@@ -870,6 +880,7 @@ class Handler(BaseHTTPRequestHandler):
     def reply(self, status, content, mime="text/html; charset=utf-8", headers=None):
         if mime.startswith("text/html") and content:
             source = content.decode() if isinstance(content, bytes) else content
+            source = source.replace("<!-- site-footer -->", self.server.footer())
             content = localization.html(source, self.language())
         body = content.encode() if isinstance(content, str) else content
         self.send_response(status)
@@ -963,14 +974,15 @@ class Handler(BaseHTTPRequestHandler):
                 if path == "/":
                     with database(self.server.db_path) as db:
                         details = location.view(location.load(db), self.language())
-                        gallery, nav, links = showcase.public(db)
+                        gallery, nav = showcase.public(db)
+                        self.server.refresh_footer(db)
                     gift_link = '<a href="/gift-cards">Gift cards</a>' if self.server.demo_payments else ""
                     gift_cta = '<a class="button gift-cta" href="/gift-cards">Buy a gift card</a>' if gift_link else ""
                     for marker, value in ((b"<!-- gift-link -->", gift_link), (b"<!-- gift-cta -->", gift_cta),
                                           (b"<!-- restaurant-location -->", details),
                                           (b"<!-- restaurant-showcase -->", gallery),
                                           (b"<!-- showcase-navigation -->", nav),
-                                          (b"<!-- restaurant-social-links -->", links)):
+                                          (b"<!-- site-footer -->", self.server.footer(storefront=True))):
                         content = content.replace(marker, value.encode())
                 self.reply(200, content, mime)
                 return
@@ -1429,6 +1441,7 @@ class Handler(BaseHTTPRequestHandler):
                     self.reply(400, admin_page(showcase.admin_view(db, session["csrf"], error=str(error))))
                     return
                 db.commit()
+                self.server.refresh_footer(db)
                 self.redirect(f"/admin/showcase?saved=1#{anchor}")
                 return
             if path == "/admin/allergens/demo":
@@ -1532,6 +1545,7 @@ class Handler(BaseHTTPRequestHandler):
                 if path == "/admin/menu-edit":
                     self.redirect(f'/admin?saved=1&edit={form["item"]}#menu-admin')
                 elif path == "/admin/location":
+                    self.server.refresh_footer(db)
                     self.redirect("/admin?saved=1#location-admin")
                 elif path == "/admin/delivery":
                     self.redirect("/admin?saved=1#service")

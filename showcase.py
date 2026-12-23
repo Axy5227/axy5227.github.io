@@ -126,6 +126,10 @@ def update_social(db, form):
             db.execute("DELETE FROM showcase_social WHERE platform = ?", (key,))
 
 
+def socials(db):
+    return {row["platform"]: row["url"] for row in db.execute("SELECT * FROM showcase_social")}
+
+
 def public(db):
     photos = []
     for row in db.execute("SELECT id, alt, caption FROM showcase_photos WHERE visible = 1 ORDER BY id DESC"):
@@ -140,16 +144,13 @@ def public(db):
           <figcaption><strong data-user-content>{escape(row["author"])}</strong>
           <a href="{escape(row["source_url"], quote=True)}">View original review</a></figcaption>
         </figure>""")
-    socials = {row["platform"]: row["url"] for row in db.execute("SELECT * FROM showcase_social")}
-    links = "".join(f'<a href="{escape(socials[key], quote=True)}">{label}</a>'
-                    for key, label in NETWORKS.items() if key in socials)
     gallery = (f'<section class="wrap showcase-section" id="gallery"><h2>Restaurant photos</h2>'
                f'<div class="restaurant-gallery">{"".join(photos)}</div></section>') if photos else ""
     review_section = (f'<section class="wrap showcase-section" id="guest-reviews"><h2>Guest reviews</h2>'
                       f'<div class="guest-reviews">{"".join(reviews)}</div></section>') if reviews else ""
     nav = ('<a href="#gallery">Restaurant photos</a>' if photos else "") + (
            '<a href="#guest-reviews">Guest reviews</a>' if reviews else "")
-    return gallery + review_section, nav, links
+    return gallery + review_section, nav
 
 
 def toggle(visible):
@@ -204,7 +205,7 @@ def admin_view(db, token, saved=False, error=""):
     reviews = "".join(
         f'<details class="menu-edit-card"><summary><span data-user-content>{escape(row["author"])}</span> {visibility(row["visible"])}</summary>{review_form(row, csrf)}</details>'
         for row in db.execute("SELECT * FROM showcase_reviews ORDER BY id DESC"))
-    urls = {row["platform"]: row["url"] for row in db.execute("SELECT * FROM showcase_social")}
+    urls = socials(db)
     fields = "".join(f'<label>{name}<input name="{key}" type="url" maxlength="900" value="{escape(urls.get(key, ""), quote=True)}"></label>'
                      for key, name in NETWORKS.items())
     note = '<p class="confirmation" role="status">Changes saved.</p>' if saved else ""
@@ -223,7 +224,7 @@ def admin_view(db, token, saved=False, error=""):
         <details class="menu-edit-card"><summary>Add review</summary>{review_form(None, csrf)}</details>{reviews}
       </section>
       <section class="panel availability" id="manage-social"><h2>Social links</h2>
-        <p class="field-help">Add the restaurant's official pages. Empty links stay hidden.</p>
+        <p class="field-help">Add the restaurant's official pages. Empty links show a demo icon in the footer.</p>
         <form method="post" action="/admin/showcase/social">{csrf}{fields}<button>Save social links</button></form>
       </section>
       <script src="/image-upload.js" defer></script>

@@ -499,9 +499,32 @@ textarea { resize: vertical; }
 .help details p { padding: 0 .5rem .75rem 1rem; }
 .mobile-order { display: none; }
 .site-foot { border-top: 1px solid var(--line); }
-.site-foot nav { display: flex; flex-wrap: wrap; column-gap: 1rem; }
-.site-foot nav a { display: inline-flex; align-items: center; min-height: 44px; }
-.site-foot .wrap { min-height: 75px; display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
+.site-foot .wrap { padding-block: 2.2rem 1.6rem; }
+.foot-columns { display: grid; grid-template-columns: 1.1fr 1fr 1.7fr auto; gap: 1.6rem 1.8rem; }
+.site-foot h2 { margin: 0 0 .5rem; font: 700 .95rem/1.4 "Segoe UI", system-ui, sans-serif; letter-spacing: 0; }
+.site-foot ul { margin: 0; padding: 0; list-style: none; }
+.site-foot li { overflow-wrap: anywhere; }
+.site-foot section > p { margin-top: .5rem; }
+.site-foot section > ul:not(.foot-social) > li { padding-block: .25rem; }
+.site-foot nav ul { columns: 2; column-gap: 1rem; }
+.site-foot nav li { break-inside: avoid; }
+.site-foot nav a { display: inline-block; padding-block: .25rem; }
+.foot-social { display: flex; gap: .5rem; }
+.foot-social a, .foot-social span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--forest); color: var(--on-accent); }
+.foot-social a:hover { background: var(--accent-hover); }
+.foot-social svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.foot-social .dot { fill: currentColor; stroke: none; }
+/* The right side stays free for the chat button. */
+.foot-note { margin-top: 1.6rem; padding: 1rem 9rem 0 0; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; }
+body:has(> .staff) { display: flex; flex-direction: column; min-height: 100vh; }
+body:has(> .staff) > .site-foot { margin-top: auto; }
+@media (max-width: 1000px) { .foot-columns { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 520px) {
+  .foot-columns { grid-template-columns: minmax(0, 1fr); }
+  .site-foot nav a { padding-block: .6rem; }
+  .foot-note { padding-right: 4.5rem; }
+}
+@media print { .site-foot { display: none; } }
 .site-head:has(+ .staff) .mast { grid-template-columns: 1fr auto; }
 .staff { padding-block: 2rem 4rem; }
 .staff > .drawer-languages { justify-content: flex-end; margin: 0 0 .7rem; padding: 0; border: 0; }
@@ -647,7 +670,6 @@ textarea { resize: vertical; }
   .hero-actions .visit-link { display: none; }
   .hero-label { font-size: .73rem; letter-spacing: .08em; }
   .hero-actions { font-size: .9rem; }
-  .site-foot .wrap { align-items: flex-start; flex-direction: column; gap: .25rem; padding-block: .75rem; }
   .hero::before { inset: 0 0 0 16%; }
   .hero::after { background: linear-gradient(90deg, var(--forest) 18%, color-mix(in srgb, var(--forest) 93%, transparent) 47%, color-mix(in srgb, var(--forest) 68%, transparent) 79%); }
   /* Phone menu rows: the description gets the full width and the add button
