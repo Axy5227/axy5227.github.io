@@ -22,6 +22,7 @@ from urllib.error import URLError
 import allergens
 import bookings
 import catalog
+import club
 import demo_orders
 import customer_memory
 import booking_filters
@@ -175,6 +176,7 @@ def initialize(path):
         showcase.initialize(db)
         gifts.initialize(db)
         delivery.initialize(db)
+        club.initialize(db)
         customer_memory.initialize(db)
         migrations.apply(db)
         if db.postgres:

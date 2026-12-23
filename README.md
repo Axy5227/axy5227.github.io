@@ -98,6 +98,10 @@ gør det samme manuelt og fjerner desuden alle rettigheder for de to roller.
   ordren markeres som afhentet. Demo og QR er betalt med det samme.
 - **Fremmednøgler** binder gavekorthændelser og ventende kundeprofiler til ordren
   og udsolgt-markeringer og allergengodkendelser til retten.
+- **Kundeklubben** ligger i `customers`, `customer_sessions` og `rewards`. En gevinst
+  hører til en konto og er ledig, reserveret eller brugt. Databasen tillader kun én
+  velkomstgevinst pr. konto og pr. telefonnummer. `orders` peger på kunden og gevinsten
+  og gemmer rabatten i `discount_amount`.
 - Engangsmigreringer registreres i `schema_migrations`, så de kun kører én gang.
 
 ## Chatbot
