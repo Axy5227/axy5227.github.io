@@ -250,7 +250,7 @@ header[data-testid="stHeader"], footer { display: none; }
 [data-testid="stMainBlockContainer"], .block-container { padding: 0; max-width: none; }
 [data-testid="stIFrame"], iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; }
 [data-testid="stMain"] { overflow: hidden; }
-.stApp { background: #f5ecc2; }
+.stApp { background: #F7F5F0; }
 </style>"""
 # The frame's address is relative to the Streamlit page, so it also works under /~/+.
 OPEN_SITE = '<script>location.replace(new URL("site", document.baseURI).href)</script>'

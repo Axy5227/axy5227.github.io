@@ -19,20 +19,17 @@ No {ingredient}|Uden {ingredient}|Không {ingredient}|Ohne {ingredient}|Sans {in
 Cart|Kurv|Giỏ hàng|Warenkorb|Panier
 Cart and checkout|Kurv og bestilling|Giỏ hàng và đặt món|Warenkorb und Kasse|Panier et paiement
 Checkout|Bestilling|Đặt món|Zur Kasse|Commander
-Close menu|Luk menu|Đóng thực đơn|Menü schließen|Fermer le menu
 Site navigation|Navigation|Điều hướng|Hauptnavigation|Navigation principale
 Language|Sprog|Ngôn ngữ|Sprache|Langue
 Skip to the menu|Gå til menukortet|Đi tới thực đơn|Zur Speisekarte springen|Aller au menu
 Order for pickup|Bestil til afhentning|Đặt món mang đi|Zum Abholen bestellen|Commander à emporter
 Nordic Napels · Order for pickup|Nordic Napels · Bestil til afhentning|Nordic Napels · Đặt món mang đi|Nordic Napels · Zum Abholen bestellen|Nordic Napels · Commander à emporter
 Browse the Nordic Napels menu and order pizza for pickup.|Se menuen hos Nordic Napels, og bestil pizza til afhentning.|Xem thực đơn Nordic Napels và đặt pizza mang đi.|Entdecken Sie die Speisekarte und bestellen Sie Pizza zum Abholen.|Découvrez le menu de Nordic Napels et commandez une pizza à emporter.
-Nordic-inspired pizzeria · Pickup|Nordisk inspireret pizzeria · Afhentning|Pizza cảm hứng Bắc Âu · Mang đi|Nordisch inspirierte Pizzeria · Abholung|Pizzeria d’inspiration nordique · À emporter
 Nordic pizza,|Nordisk pizza,|Pizza vị Bắc Âu,|Nordische Pizza,|Pizza nordique,
 Naples technique.|napolitansk håndværk.|phong cách Napoli.|neapolitanisches Handwerk.|savoir-faire napolitain.
 Neapolitan-style pizza with produce that follows the Nordic seasons.|Napolitansk pizza med råvarer, der følger de nordiske sæsoner.|Pizza kiểu Napoli với nguyên liệu theo mùa Bắc Âu.|Neapolitanische Pizza mit saisonalen Zutaten aus dem Norden.|Pizza napolitaine aux produits nordiques de saison.
 Browse the menu|Se menukortet|Xem thực đơn|Speisekarte ansehen|Voir le menu
 Enable JavaScript in your browser to place an order.|Slå JavaScript til i din browser for at bestille.|Bật JavaScript trong trình duyệt để đặt món.|Aktivieren Sie JavaScript, um zu bestellen.|Activez JavaScript pour commander.
-Choose what you like and collect your order from us.|Vælg dine retter, og hent ordren hos os.|Chọn món yêu thích và đến nhận đơn.|Wählen Sie Ihre Gerichte und holen Sie Ihre Bestellung bei uns ab.|Choisissez vos plats et venez chercher votre commande.
 Menu categories|Menukategorier|Danh mục món ăn|Kategorien der Speisekarte|Catégories du menu
 Loading the menu…|Henter menuen…|Đang tải thực đơn…|Speisekarte wird geladen…|Chargement du menu…
 Your order|Din bestilling|Đơn hàng của bạn|Ihre Bestellung|Votre commande
@@ -51,13 +48,6 @@ Pay online by card|Betal online med kort|Thanh toán thẻ trực tuyến|Online
 Place order|Send bestilling|Đặt món|Bestellung aufgeben|Valider la commande
 Continue to payment|Fortsæt til betaling|Tiếp tục thanh toán|Weiter zur Zahlung|Passer au paiement
 We use your name and phone number to handle your order.|Vi bruger dit navn og telefonnummer til at håndtere din ordre.|Chúng tôi dùng tên và số điện thoại của bạn để xử lý đơn hàng.|Wir verwenden Ihren Namen und Ihre Telefonnummer zur Bearbeitung Ihrer Bestellung.|Votre nom et votre numéro de téléphone servent à traiter votre commande.
-About us|Om os|Về chúng tôi|Über uns|À propos
-About Nordic Napels|Om Nordic Napels|Về Nordic Napels|Über Nordic Napels|À propos de Nordic Napels
-Nordic Napels is a Nordic-inspired pizzeria about two things: Neapolitan dough and Nordic produce. Familiar pizzas sit alongside seasonal choices such as Nordic Garden and Berry Panna Cotta.|Nordic Napels forener napolitansk pizzadej med nordiske råvarer. Klassiske pizzaer får selskab af sæsonretter som Nordic Garden og panna cotta med bær.|Nordic Napels kết hợp bột pizza Napoli với nguyên liệu Bắc Âu. Bên cạnh các món pizza quen thuộc là món theo mùa như Nordic Garden và panna cotta quả mọng.|Nordic Napels verbindet neapolitanischen Pizzateig mit nordischen Zutaten. Neben Klassikern gibt es saisonale Gerichte wie Nordic Garden und Beeren-Panna-cotta.|Nordic Napels associe pâte napolitaine et produits nordiques. Les classiques côtoient des spécialités de saison comme la Nordic Garden et la panna cotta aux fruits rouges.
-Our mission|Vores mission|Sứ mệnh|Unsere Mission|Notre mission
-Make seasonal Nordic produce the first thing you taste on a Neapolitan pizza.|Lad nordiske sæsonråvarer sætte smagen på en napolitansk pizza.|Đưa hương vị nguyên liệu Bắc Âu theo mùa lên pizza Napoli.|Saisonale nordische Zutaten sollen den ersten Bissen einer neapolitanischen Pizza prägen.|Mettre les produits nordiques de saison à l’honneur dès la première bouchée d’une pizza napolitaine.
-Our vision|Vores vision|Tầm nhìn|Unsere Vision|Notre vision
-Become a neighbourhood pizzeria people return to as the seasons change.|Blive det lokale pizzeria, folk vender tilbage til, når sæsonerne skifter.|Trở thành quán pizza khu phố mà mọi người quay lại qua mỗi mùa.|Eine Pizzeria im Viertel werden, in die man zu jeder Jahreszeit gerne zurückkehrt.|Devenir la pizzeria de quartier où l’on aime revenir au fil des saisons.
 Opening hours and pickup|Åbningstider og afhentning|Giờ mở cửa và nhận món|Öffnungszeiten und Abholung|Horaires et retrait
 Vietnam local time|Lokal tid i Vietnam|Giờ địa phương Việt Nam|Ortszeit in Vietnam|Heure locale au Vietnam
 The address and contact details will be added when a restaurant starts using this site.|Adresse og kontaktoplysninger tilføjes, når en restaurant tager siden i brug.|Địa chỉ và thông tin liên hệ sẽ được bổ sung khi nhà hàng sử dụng trang này.|Adresse und Kontaktdaten folgen, sobald ein Restaurant diese Website nutzt.|L’adresse et les coordonnées seront ajoutées lorsqu’un restaurant utilisera ce site.
@@ -218,8 +208,6 @@ Menu & prices|Menu og priser|Thực đơn và giá|Speisekarte und Preise|Menu e
 Pickup & contact|Afhentning og kontakt|Nhận món và liên hệ|Abholung und Kontakt|Retrait et contact
 Help|Hjælp|Trợ giúp|Hilfe|Aide
 Checking ordering hours…|Tjekker bestillingstider…|Đang kiểm tra giờ nhận đơn…|Bestellzeiten werden geprüft…|Vérification des horaires de commande…
-Order pickup|Bestil til afhentning|Đặt món mang đi|Abholung bestellen|Commander à emporter
-Nordic pizza, Naples technique.|Nordisk pizza, napolitansk håndværk.|Pizza vị Bắc Âu, phong cách Napoli.|Nordische Pizza, neapolitanisches Handwerk.|Pizza nordique, savoir-faire napolitain.
 View order|Se bestilling|Xem đơn hàng|Bestellung ansehen|Voir la commande
 Footer navigation|Navigation i sidefoden|Điều hướng cuối trang|Fußzeilennavigation|Navigation de pied de page
 When can I collect my order?|Hvornår kan jeg hente min bestilling?|Khi nào tôi có thể nhận món?|Wann kann ich meine Bestellung abholen?|Quand puis-je retirer ma commande ?
@@ -231,7 +219,6 @@ Online ordering reopens {day} at {time} Vietnam time.|Onlinebestilling åbner ig
 Signature pizza|Signaturpizza|Pizza đặc trưng|Pizza des Hauses|Pizza signature
 Seasonal dessert|Sæsondessert|Món tráng miệng theo mùa|Saisondessert|Dessert de saison
 Meal deal|Kombimenu|Combo|Menüangebot|Formule
-From the kitchen|Køkkenet anbefaler|Bếp gợi ý|Aus der Küche|Côté cuisine
 Pizza for Two|Pizza for to|Pizza cho hai người|Pizza für zwei|Pizza pour deux
 Family Pizza Box|Familieboks med pizza|Hộp pizza gia đình|Familien-Pizzabox|Formule pizza familiale
 Two regular pizzas and two drinks. Choose each pizza and drink.|To almindelige pizzaer og to drikkevarer. Vælg selv hver pizza og drikkevare.|Hai pizza cỡ thường và hai đồ uống. Chọn từng pizza và đồ uống.|Zwei normale Pizzen und zwei Getränke nach Wahl.|Deux pizzas classiques et deux boissons au choix.
@@ -350,7 +337,6 @@ Maximum party size|Maks. antal gæster pr. booking|Số khách tối đa mỗi l
 Save booking settings|Gem bookingindstillinger|Lưu cài đặt đặt bàn|Reservierungseinstellungen speichern|Enregistrer les paramètres de réservation
 Enter 1–300 seats and a maximum party size no greater than 20 or the seat capacity.|Indtast 1–300 pladser og en maksimal gruppestørrelse på højst 20 eller antallet af pladser.|Nhập 1–300 chỗ ngồi và số khách mỗi lượt tối đa 20, không vượt số chỗ.|Geben Sie 1 bis 300 Sitzplätze ein. Die maximale Gruppengröße darf weder 20 noch die Sitzplatzanzahl überschreiten.|Indiquez de 1 à 300 places. La taille maximale du groupe ne peut dépasser ni 20 ni le nombre de places.
 The booking status has changed. Reload the page.|Bookingstatus er ændret. Genindlæs siden.|Trạng thái đặt bàn đã thay đổi. Hãy tải lại trang.|Der Reservierungsstatus hat sich geändert. Laden Sie die Seite neu.|Le statut de la réservation a changé. Rechargez la page.
-Visit & contact|Find os og kontakt|Địa chỉ và liên hệ|Besuch und Kontakt|Accès et contact
 Contact and location|Kontakt og beliggenhed|Liên hệ và địa chỉ|Kontakt und Anfahrt|Contact et accès
 Get directions|Få rutevejledning|Chỉ đường|Route planen|Itinéraire
 Call|Ring|Gọi|Anrufen|Appeler
@@ -733,3 +719,23 @@ Quick links|Hurtige links|Liên kết nhanh|Schnellzugriff|Liens rapides
 Follow us|Følg os|Theo dõi chúng tôi|Folgen Sie uns|Suivez-nous
 Neapolitan dough and Nordic produce.|Napolitansk dej og nordiske råvarer.|Bột bánh kiểu Napoli và nguyên liệu Bắc Âu.|Neapolitanischer Teig und nordische Zutaten.|Pâte napolitaine et produits nordiques.
 Demo restaurant. The company details are fictional.|Demorestaurant. Virksomhedsoplysningerne er fiktive.|Nhà hàng mô phỏng. Thông tin doanh nghiệp là hư cấu.|Demo-Restaurant. Die Unternehmensangaben sind fiktiv.|Restaurant de démonstration. Les informations sur l’entreprise sont fictives.
+Our Dough|Vores dej|Đế bánh|Unser Teig|Notre pâte
+Visit|Besøg|Ghé thăm|Besuch|Nous trouver
+The Menu|Menukortet|Thực đơn của quán|Die Speisekarte|La carte
+Order takeaway|Bestil takeaway|Đặt món mang về|Zum Mitnehmen|Commander à emporter
+See the pizzas|Se pizzaerne|Xem các loại pizza|Pizzen ansehen|Voir les pizzas
+Directions|Find vej|Chỉ đường|Route planen|Itinéraire
+Find us|Find os|Địa chỉ quán|So finden Sie uns|Nous trouver
+Open now, until {time}|Åbent nu, til {time}|Đang mở cửa, đến {time}|Jetzt geöffnet, bis {time}|Ouvert, jusqu’à {time}
+Close cart|Luk kurven|Đóng giỏ hàng|Warenkorb schließen|Fermer le panier
+Filter the menu|Filtrér menukortet|Lọc thực đơn|Speisekarte filtern|Filtrer la carte
+Vegetarian|Vegetarisk|Món chay|Vegetarisch|Végétarien
+Spicy|Stærk|Cay|Scharf|Épicé
+Sourdough notes|Surdejsnoter|Hương men tự nhiên|Sauerteignoten|Notes de levain
+With tomato|Med tomat|Có sốt cà chua|Mit Tomate|Avec tomate
+Without tomato|Uden tomat|Không sốt cà chua|Ohne Tomate|Sans tomate
+No dishes match your choices.|Ingen retter passer til dine valg.|Không có món nào phù hợp với lựa chọn của bạn.|Keine Gerichte passen zu Ihrer Auswahl.|Aucun plat ne correspond à vos choix.
+Neapolitan technique meets local Nordic produce. A slow, cold rise gives the crust its flavour, and a very hot oven gives it the spots.|Napolitansk teknik møder lokale nordiske råvarer. En langsom, kold hævning giver skorpen smag, og en meget varm ovn giver den pletterne.|Kỹ thuật Napoli kết hợp với nguyên liệu Bắc Âu. Ủ lạnh chậm tạo hương vị cho viền bánh, còn lò rất nóng tạo nên những đốm cháy xém.|Neapolitanische Technik trifft auf regionale Zutaten aus dem Norden. Die langsame, kalte Gare gibt dem Rand Geschmack, der sehr heiße Ofen gibt ihm die Flecken.|La technique napolitaine rencontre les produits nordiques. Une levée lente et froide donne son goût à la croûte, et un four très chaud lui donne ses taches.
+Cold fermentation|Koldhævning|Ủ lạnh|Kalte Gare|Fermentation à froid
+Oven heat, 90 seconds per pizza|Ovnvarme, 90 sekunder pr. pizza|Nhiệt độ lò, 90 giây mỗi chiếc pizza|Ofenhitze, 90 Sekunden pro Pizza|Chaleur du four, 90 secondes par pizza
+Italian flour blended with Nordic grain|Italiensk mel blandet med nordisk korn|Bột mì Ý trộn với ngũ cốc Bắc Âu|Italienisches Mehl mit nordischem Getreide|Farine italienne mêlée à des céréales nordiques

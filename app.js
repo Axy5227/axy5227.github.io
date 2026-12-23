@@ -33,8 +33,9 @@ const reviewOpen = document.querySelector("#review-open");
 const shopDateFormat = new Intl.DateTimeFormat(document.documentElement.lang, {
   timeZone: "Asia/Ho_Chi_Minh", weekday: "short", month: "short", day: "numeric"
 });
-const nav = document.querySelector("#side-nav");
-const navOpen = document.querySelector("#nav-open");
+const nav = document.querySelector(".mast nav");
+const menuFilters = document.querySelector("#menu-filters");
+const cart = document.querySelector("#bestilling");
 const dishDialog = document.querySelector("#dish-dialog");
 const dishForm = document.querySelector("#dish-form");
 const dishOptions = document.querySelector("#dish-options");
@@ -52,20 +53,6 @@ const fulfilment = document.querySelector("#fulfilment");
 const deliveryAddress = orderForm.elements.delivery_address;
 const shopTimezone = "Asia/Ho_Chi_Minh";
 let cartMotion;
-const photoObserver = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
-  for (const entry of entries) {
-    if (entry.isIntersecting) {
-      delete entry.target.dataset.deferred;
-      const image = entry.target.querySelector("img[data-src]");
-      if (image) {
-        image.src = image.dataset.src;
-        delete image.dataset.src;
-      }
-      photoObserver.unobserve(entry.target);
-    }
-  }
-}, { rootMargin: "120px" }) : null;
-
 function element(tag, text, className) {
   const node = document.createElement(tag);
   if (text) node.textContent = text;
@@ -173,7 +160,7 @@ function chooseDish(item, showDetails = false, trigger = null) {
   document.querySelector("#dish-title").textContent = item.name;
   document.querySelector("#dish-description").textContent = [item.servings, item.description].filter(Boolean).join(" · ");
   document.querySelector(".dish-allergen-panel").open = !item.groups.length;
-  const photo = dishPhoto(item, true);
+  const photo = dishPhoto(item);
   if (photo) photo.classList.add("dish-dialog-photo");
   dishPhotoSlot.replaceChildren(...(photo ? [photo] : []));
   dishPhotoSlot.hidden = !photo;
@@ -352,7 +339,17 @@ function showConfirmation(result, restoredAfterEdit = false) {
     t("We restored your previous order. Your latest changes were not sent.")));
   confirmation.hidden = false;
   renderCart();
+  openCart();
   confirmation.focus();
+}
+
+// Today's closing time in Vietnam, where the restaurant is.
+function closingTime() {
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: shopTimezone }).format(new Date());
+  const weekday = (new Date(today + "T12:00:00Z").getUTCDay() + 6) % 7;
+  const special = state.window.special_hours || {};
+  const hours = today in special ? special[today] : state.window.hours[weekday];
+  return hours?.[1];
 }
 
 async function refreshWindow() {
@@ -384,7 +381,9 @@ async function refreshWindow() {
     ? t("Online ordering reopens {day} at {time} Vietnam time.", {
     day: nextDay, time: pickupTime(nextOpening)
   }) : message;
-  if (orderingStatus.textContent !== headline) orderingStatus.textContent = headline;
+  const closing = state.window?.available && closingTime();
+  const status = closing ? t("Open now, until {time}", { time: closing }) : headline;
+  if (orderingStatus.textContent !== status) orderingStatus.textContent = status;
   orderingStatus.dataset.available = String(state.window?.available === true);
   state.headline = headline;
   updateFulfilment();
@@ -518,7 +517,7 @@ function renderReview() {
 function showReview(show, focus = true) {
   checkoutFields.hidden = show;
   review.hidden = !show;
-  document.querySelector("#bestilling").classList.toggle("reviewing", show);
+  cart.classList.toggle("reviewing", show);
   if (show) renderReview();
   else giftPayment = null;
   if (focus) (show ? document.querySelector("#review-title")
@@ -547,7 +546,7 @@ function updateCart(item, delta, focusDirection) {
     const row = Array.from(cartItems.children).find(node => node.dataset.item === item.id);
     const replacement = row?.querySelector(focusDirection);
     if (replacement && !replacement.disabled) replacement.focus();
-    else (row?.querySelector("button:not(:disabled)") || document.querySelector(".cart-link")).focus();
+    else (row?.querySelector("button:not(:disabled)") || document.querySelector("#cart-close")).focus();
   }
 }
 
@@ -572,26 +571,17 @@ function menuPrice(item) {
   return varies ? t("From {price}", { price: amount(minimum) }) : amount(minimum);
 }
 
-function dishPhoto(item, immediate = false) {
+function dishPhoto(item) {
   if (!item.image_url && !item.default_photo) return null;
   const photo = element("div", "", "dish-photo");
   photo.dataset.dish = item.id;
   photo.setAttribute("aria-hidden", "true");
   if (item.image_url) {
     const image = element("img");
-    if (photoObserver && !immediate) {
-      image.dataset.src = item.image_url;
-      photoObserver.observe(photo);
-    } else {
-      image.src = item.image_url;
-    }
+    image.src = item.image_url;
     image.alt = "";
-    image.loading = "lazy";
     image.decoding = "async";
     photo.append(image);
-  } else if (photoObserver && !immediate) {
-    photo.dataset.deferred = "";
-    photoObserver.observe(photo);
   }
   return photo;
 }
@@ -607,28 +597,31 @@ function dishAction(item) {
   return add;
 }
 
-function renderHighlights() {
-  const featured = state.menu.filter(item => item.feature);
-  document.querySelector("#menu-highlights").hidden = !featured.length;
-  document.querySelector("#featured-items").replaceChildren(...featured.map(item => {
-    const card = element("article", "", "featured-card");
-    const content = element("div", "", "featured-card-content");
-    const controls = element("div", "", "dish-actions");
-    controls.append(element("strong", menuPrice(item)), dishAction(item));
-    content.append(element("p", item.feature, "featured-label"), element("h4", item.name),
-      element("p", item.description, "featured-description"));
-    if (item.servings) content.append(element("p", item.servings, "featured-servings"));
-    content.append(controls);
-    const photo = dishPhoto(item);
-    if (photo) card.append(photo);
-    card.append(content);
-    return card;
-  }));
+const TAG_LABELS = { vegetarian: "Vegetarian", spicy: "Spicy" };
+
+function dishRow(item) {
+  const row = element("article", "", "dish");
+  row.dataset.item = item.id;
+  row.dataset.search = [item.name, item.category, item.description].join(" ");
+  row.dataset.tags = item.tags.join(" ");
+  const body = element("div");
+  const heading = element("h4");
+  heading.append(action(item.name, () => chooseDish(item, true, row.querySelector(".dish-add")), "dish-details-button"));
+  body.append(heading, element("p", item.description));
+  const notes = [item.feature, item.servings, ...item.tags.map(tag => TAG_LABELS[tag] && t(TAG_LABELS[tag]))].filter(Boolean);
+  if (notes.length) body.append(element("p", [...new Set(notes)].join(" · "), "dish-notes"));
+  const controls = element("div", "", "dish-actions");
+  controls.append(element("strong", menuPrice(item)), dishAction(item));
+  row.append(body, controls);
+  // The whole row opens the dish on touch screens; the name button and the
+  // add button stay the keyboard and screen reader targets.
+  row.addEventListener("click", event => {
+    if (!event.target.closest("button, a") && item.available) chooseDish(item, true, row.querySelector(".dish-add"));
+  });
+  return row;
 }
 
 function renderMenu() {
-  photoObserver?.disconnect();
-  renderHighlights();
   menuItems.replaceChildren();
   categories.replaceChildren();
   const groups = new Map();
@@ -644,29 +637,22 @@ function renderMenu() {
     const link = element("a", category);
     link.href = "#" + section.id;
     categories.append(link);
-    section.append(element("h3", category));
-    for (const item of items) {
-      const row = element("article", "", "dish");
-      row.dataset.item = item.id;
-      row.dataset.search = [item.name, item.category, item.description].join(" ");
-      const body = element("div");
-      const heading = element("h4");
-      const details = action(item.name, () => chooseDish(item, true, row.querySelector(".dish-add")), "dish-details-button");
-      heading.append(details);
-      body.append(heading, element("p", item.description));
-      if (item.servings) body.append(element("p", item.servings, "dish-servings"));
-      const controls = element("div", "", "dish-actions");
-      controls.append(element("strong", menuPrice(item)), dishAction(item));
-      const photo = dishPhoto(item);
-      if (photo) row.append(photo);
-      else row.classList.add("dish-without-photo");
-      row.append(body, controls);
-      // The whole row opens the dish on touch screens; the name button and the
-      // add button stay the keyboard and screen reader targets.
-      row.addEventListener("click", event => {
-        if (!event.target.closest("button, a") && item.available) chooseDish(item, true, row.querySelector(".dish-add"));
-      });
-      section.append(row);
+    // Pizzas are split into tomato and white pizzas. Other categories are one list.
+    const parts = items.some(item => item.base)
+      ? [["Rosse", t("With tomato"), items.filter(item => item.base === "rosse")],
+        ["Bianche", t("Without tomato"), items.filter(item => item.base === "bianche")]]
+      : [[category, "", items]];
+    if (parts.length > 1) section.append(element("h3", category, "visually-hidden"));
+    for (const [title, note, dishes] of parts) {
+      if (!dishes.length) continue;
+      const part = element("div", "", "menu-part");
+      const head = element("div", "", "menu-part-title");
+      head.append(element("h3", title));
+      if (note) head.append(element("p", note));
+      const list = element("div");
+      list.append(...dishes.map(dishRow));
+      part.append(head, list);
+      section.append(part);
     }
     menuItems.append(section);
   }
@@ -708,24 +694,38 @@ function searchable(value) {
 
 function filterMenu() {
   const words = searchable(menuSearch.value.trim()).split(/\s+/).filter(Boolean);
+  const filters = [...menuFilters.querySelectorAll('[aria-pressed="true"]')].map(button => button.dataset.filter);
+  const filtering = words.length > 0 || filters.length > 0;
   let count = 0;
   for (const section of menuItems.children) {
     let shown = 0;
-    for (const row of section.querySelectorAll(".dish")) {
-      const text = searchable(row.dataset.search);
-      row.hidden = !words.every(word => text.includes(word));
-      if (!row.hidden) shown++;
+    for (const part of section.querySelectorAll(".menu-part")) {
+      let inPart = 0;
+      for (const row of part.querySelectorAll(".dish")) {
+        const text = searchable(row.dataset.search);
+        const tags = row.dataset.tags.split(" ");
+        row.hidden = !words.every(word => text.includes(word)) || !filters.every(tag => tags.includes(tag));
+        if (!row.hidden) inPart++;
+      }
+      part.hidden = !inPart;
+      shown += inPart;
     }
     section.hidden = !shown;
     const link = categories.querySelector('a[href="#' + section.id + '"]');
     if (link) link.hidden = !shown;
     count += shown;
   }
-  menuSearchStatus.hidden = !words.length;
-  menuSearchStatus.textContent = count ? t("Matching dishes: {count}", { count }) : t("No dishes match your search.");
-  document.querySelector("#menu-highlights").hidden = Boolean(words.length) || !state.menu.some(item => item.feature);
+  menuSearchStatus.hidden = !filtering;
+  menuSearchStatus.textContent = !filtering ? "" : count ? t("Matching dishes: {count}", { count })
+    : t(filters.length ? "No dishes match your choices." : "No dishes match your search.");
 }
 menuSearch.addEventListener("input", filterMenu);
+menuFilters.addEventListener("click", event => {
+  const button = event.target.closest("[data-filter]");
+  if (!button) return;
+  button.setAttribute("aria-pressed", String(button.getAttribute("aria-pressed") !== "true"));
+  filterMenu();
+});
 
 // Delivery adds a fee and a driving time to the kitchen's pickup time.
 function deliveryConfig() {
@@ -815,6 +815,7 @@ function renderCart() {
   state.cartTotal = total;
   updateFulfilment();
   mobileOrder.hidden = !count;
+  document.querySelector("#dock-order").hidden = Boolean(count);
   document.querySelector("#cart-empty").hidden = Boolean(count);
   checkout.hidden = !count;
   if (!count) {
@@ -846,20 +847,20 @@ async function loadMenu() {
   menuStatus.textContent = "";
 }
 
-navOpen.addEventListener("click", () => {
-  updateNavigation();
-  nav.showModal();
-  navOpen.setAttribute("aria-expanded", "true");
-});
-nav.addEventListener("close", () => navOpen.setAttribute("aria-expanded", "false"));
-nav.addEventListener("click", event => {
-  if (event.target.closest("nav a") || event.target === nav) nav.close();
+// The cart and checkout slide in over the page.
+function openCart() {
+  if (!cart.open) cart.showModal();
+}
+mobileOrder.addEventListener("click", openCart);
+document.querySelector("#cart-close").addEventListener("click", () => cart.close());
+cart.addEventListener("click", event => {
+  if (event.target === cart) cart.close();
 });
 
 function updateNavigation() {
-  const locationHash = window.location.hash || "#menu";
+  const locationHash = window.location.hash || "#";
   const category = categories.querySelector(`a[href="#${CSS.escape(locationHash.slice(1))}"]`);
-  for (const link of [...nav.querySelectorAll("nav a"), ...categories.querySelectorAll("a")]) {
+  for (const link of [...nav.querySelectorAll("a"), ...categories.querySelectorAll("a")]) {
     if (link.getAttribute("href") === locationHash || (category && link.getAttribute("href") === "#menu")) {
       link.setAttribute("aria-current", "location");
     } else {
@@ -871,13 +872,11 @@ function revealAnchor() {
   if (["#ordering-terms", "#saved-checkout"].includes(location.hash)) {
     document.querySelector(location.hash).open = true;
   }
+  if (location.hash === "#bestilling") openCart();
   updateNavigation();
 }
 window.addEventListener("hashchange", revealAnchor);
 revealAnchor();
-mobileOrder.addEventListener("click", () => {
-  document.querySelector("#bestilling").focus({ preventScroll: true });
-});
 reducedMotion.addEventListener("change", () => {
   if (reducedMotion.matches) cartMotion?.cancel();
 });

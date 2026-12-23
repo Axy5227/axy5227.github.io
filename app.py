@@ -38,6 +38,7 @@ from storage import DATABASE_UNAVAILABLE, PostgresDatabase, database
 import localization
 import location
 import menu_options
+import menu_tags
 import migrations
 
 try:
@@ -65,8 +66,13 @@ ASSETS = {
     "/chatbot.js": ("chatbot.js", "text/javascript; charset=utf-8"),
     "/hero.webp": ("hero.webp", "image/webp"),
     "/hero-mobile.webp": ("hero-mobile.webp", "image/webp"),
+    "/crust.webp": ("crust.webp", "image/webp"),
+    "/crust-mobile.webp": ("crust-mobile.webp", "image/webp"),
+    "/dough.webp": ("dough.webp", "image/webp"),
+    "/grain.webp": ("grain.webp", "image/webp"),
     "/menu-photos.webp": ("menu-photos.webp", "image/webp"),
     "/seasonal-photos.webp": ("seasonal-photos.webp", "image/webp"),
+    **{f"/fonts/{font.name}": (f"fonts/{font.name}", "font/woff2") for font in (ROOT / "fonts").glob("*.woff2")},
 }
 
 STATUS = {
@@ -295,7 +301,7 @@ def layout(title, body, *, admin_subpage=False):
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light">
     <title>{escape(title)} | Nordic Napels</title><link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/style.css"></head>
-    <body><header class="site-head"><div class="wrap mast"><a class="brand" href="/">Nordic <span>Napels</span></a>
+    <body><header class="site-head"><div class="wrap mast"><a class="brand" href="/">Nordic Napels</a>
     <a href="/">Back to menu</a></div></header><main class="wrap staff">{languages}{body}</main><!-- site-footer --></body></html>'''
 
 
@@ -973,18 +979,17 @@ class Handler(BaseHTTPRequestHandler):
                 content = asset.read_bytes()
                 if path == "/":
                     with database(self.server.db_path) as db:
-                        details = location.view(location.load(db), self.language())
-                        gallery, nav = showcase.public(db)
+                        contact = location.load(db)
+                        details = location.view(contact, self.language()) or footer.demo_contact()
+                        gallery, _ = showcase.public(db)
                         self.server.refresh_footer(db)
-                    gift_link = '<a href="/gift-cards">Gift cards</a>' if self.server.demo_payments else ""
-                    gift_cta = '<a class="button gift-cta" href="/gift-cards">Buy a gift card</a>' if gift_link else ""
-                    for marker, value in ((b"<!-- gift-link -->", gift_link), (b"<!-- gift-cta -->", gift_cta),
+                    for marker, value in ((b"<!-- hero-directions -->", footer.directions(contact)),
                                           (b"<!-- restaurant-location -->", details),
                                           (b"<!-- restaurant-showcase -->", gallery),
-                                          (b"<!-- showcase-navigation -->", nav),
                                           (b"<!-- site-footer -->", self.server.footer(storefront=True))):
                         content = content.replace(marker, value.encode())
-                self.reply(200, content, mime)
+                # Fonts never change, and a cached font avoids a flash of fallback text.
+                self.reply(200, content, mime, {"Cache-Control": "public, max-age=604800"} if mime == "font/woff2" else None)
                 return
         if path.startswith("/dish-photos/"):
             filename = path.removeprefix("/dish-photos/")
@@ -1196,7 +1201,7 @@ class Handler(BaseHTTPRequestHandler):
                     elif item.get("generated_photo"):
                         image_url = f"/dish-photos/{key}.webp?v={PHOTO_VERSIONS.get(key, 0)}"
                     output.append(dict(
-                        item, available=available, groups=groups,
+                        item, available=available, groups=groups, **menu_tags.labels(item, MENU.get(key)),
                         category=localization.translate(item["category"], language),
                         category_key=item["category"],
                         name=self.menu_text(item, "name", language),
