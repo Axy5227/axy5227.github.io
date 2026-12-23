@@ -733,3 +733,11 @@ Quick links|Hurtige links|Liên kết nhanh|Schnellzugriff|Liens rapides
 Follow us|Følg os|Theo dõi chúng tôi|Folgen Sie uns|Suivez-nous
 Neapolitan dough and Nordic produce.|Napolitansk dej og nordiske råvarer.|Bột bánh kiểu Napoli và nguyên liệu Bắc Âu.|Neapolitanischer Teig und nordische Zutaten.|Pâte napolitaine et produits nordiques.
 Demo restaurant. The company details are fictional.|Demorestaurant. Virksomhedsoplysningerne er fiktive.|Nhà hàng mô phỏng. Thông tin doanh nghiệp là hư cấu.|Demo-Restaurant. Die Unternehmensangaben sind fiktiv.|Restaurant de démonstration. Les informations sur l’entreprise sont fictives.
+Check your account details.|Kontrollér dine kontooplysninger.|Vui lòng kiểm tra thông tin tài khoản.|Prüfen Sie Ihre Kontodaten.|Vérifiez les informations de votre compte.
+Enter your name with up to 80 characters.|Angiv dit navn med højst 80 tegn.|Nhập tên của bạn, tối đa 80 ký tự.|Geben Sie Ihren Namen mit höchstens 80 Zeichen ein.|Saisissez votre nom (80 caractères maximum).
+Enter a valid email address.|Angiv en gyldig e-mailadresse.|Nhập địa chỉ email hợp lệ.|Geben Sie eine gültige E-Mail-Adresse ein.|Saisissez une adresse e-mail valide.
+Choose a password with 8 to 256 characters.|Vælg en adgangskode på 8 til 256 tegn.|Chọn mật khẩu từ 8 đến 256 ký tự.|Wählen Sie ein Passwort mit 8 bis 256 Zeichen.|Choisissez un mot de passe de 8 à 256 caractères.
+An account with this email already exists. Sign in instead.|Der findes allerede en konto med denne e-mail. Log ind i stedet.|Email này đã có tài khoản. Vui lòng đăng nhập.|Mit dieser E-Mail-Adresse gibt es bereits ein Konto. Melden Sie sich an.|Un compte existe déjà avec cette adresse e-mail. Connectez-vous.
+Incorrect email or password.|Forkert e-mail eller adgangskode.|Email hoặc mật khẩu không đúng.|E-Mail-Adresse oder Passwort ist falsch.|Adresse e-mail ou mot de passe incorrect.
+Incorrect password.|Forkert adgangskode.|Mật khẩu không đúng.|Das Passwort ist falsch.|Mot de passe incorrect.
+Sign in to your account first.|Log ind på din konto først.|Vui lòng đăng nhập vào tài khoản trước.|Melden Sie sich zuerst in Ihrem Konto an.|Connectez-vous d’abord à votre compte.

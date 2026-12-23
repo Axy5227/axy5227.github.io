@@ -829,6 +829,7 @@ class RestaurantServer(ThreadingHTTPServer):
         try:
             with database(self.db_path) as db:
                 customer_memory.purge(db)
+                club.purge(db, inactive_accounts=self.classroom_demo)
         except DATABASE_UNAVAILABLE:
             self.next_memory_cleanup = time.monotonic() + 60
 
@@ -847,7 +848,7 @@ class RestaurantServer(ThreadingHTTPServer):
             sent.append(now)
             return True
 
-    def allow_login(self, address):
+    def allow_login(self, address, limit=8):
         now = time.monotonic()
         with self.lock:
             for key, attempts in list(self.attempts.items()):
@@ -856,7 +857,7 @@ class RestaurantServer(ThreadingHTTPServer):
                 if not attempts:
                     del self.attempts[key]
             attempts = self.attempts[address]
-            if len(attempts) >= 8:
+            if len(attempts) >= limit:
                 return False
             attempts.append(now)
             return True
@@ -1119,6 +1120,10 @@ class Handler(BaseHTTPRequestHandler):
                 row = customer_memory.active(db, key) if key else None
                 self.json(200, {"saved": bool(row and row["name"]), "can_forget": bool(row)})
                 return
+            if path == "/api/club/me":
+                customer = club.signed_in(db, self.headers.get("X-Customer-Session"))
+                self.json(200, club.account(db, customer) if customer else {"signed_in": False})
+                return
             if path == "/api/payment-options":
                 self.json(200, {"online": bool(self.server.stripe), "demo": self.server.demo_payments,
                                 "gift_cards": self.server.demo_payments})
@@ -1330,6 +1335,21 @@ class Handler(BaseHTTPRequestHandler):
                         customer_memory.forget(db, key)
                         db.commit()
                     self.json(200, {}, {"Set-Cookie": self.checkout_cookie()})
+            return
+        if path in {"/api/club/signup", "/api/club/login", "/api/club/logout", "/api/club/delete"}:
+            if self.headers.get_content_type() != "application/json":
+                self.json(415, {"error": "Invalid form."})
+                return
+            # Like the chat, a refusal uses status 200 so that the browser can always read it.
+            try:
+                form = json.loads(raw)
+                if not isinstance(form, dict):
+                    raise ValueError("Check your account details.")
+                self.json(200, self.customer_account(path.rsplit("/", 1)[-1], form))
+            except json.JSONDecodeError:
+                self.json(200, {"error": "Check your account details."})
+            except ValueError as error:
+                self.json(200, {"error": str(error)})
             return
         if path == "/api/chat" and self.headers.get_content_type() == "application/json":
             # Chat answers always use status 200: Streamlit Cloud hides error bodies.
@@ -1568,6 +1588,56 @@ class Handler(BaseHTTPRequestHandler):
                 return
             db.commit()
             self.redirect("/admin")
+
+    def allow_customer(self, email=""):
+        """Limit guesses per account and per address, apart from the admin login's limit."""
+        address = self.client_address[0]
+        if self.server.trusted_local_proxy:
+            address = self.headers.get("X-Nordic-Client", address)
+        # A whole class can share one address, so the address gets more room than the account.
+        if not self.server.allow_login(("club", address), 40) or (
+                email and not self.server.allow_login(("club-account", email))):
+            raise ValueError("Too many attempts. Try again shortly.")
+
+    def customer_account(self, action, form):
+        """Handle a customer club request. A ValueError holds the message for the guest."""
+        token = self.headers.get("X-Customer-Session")
+        if action == "signup":
+            self.allow_customer()
+            name, email, password = club.account_details(form)
+            salt = secrets.token_bytes(16)
+            digest = password_digest(password, salt)
+            with database(self.server.db_path) as db:
+                db.write_lock()
+                customer_id = club.sign_up(db, name, email, salt, digest, self.language())
+                return {"session": club.start_session(db, customer_id)}
+        if action == "logout":
+            with database(self.server.db_path) as db:
+                club.end_session(db, token)
+            return {}
+        password = form.get("password")
+        if not isinstance(password, str) or not 1 <= len(password) <= 256:
+            password = ""
+        with database(self.server.db_path) as db:
+            if action == "login":
+                self.allow_customer(club.email_key(form.get("email")))
+                customer = club.by_email(db, form.get("email"))
+                refusal = "Incorrect email or password."
+            else:
+                customer = club.signed_in(db, token)
+                if not customer:
+                    raise ValueError("Sign in to your account first.")
+                self.allow_customer(customer["email_key"])
+                refusal = "Incorrect password."
+            # Hash the password for unknown addresses too, so the answer takes the same time.
+            digest = password_digest(password, customer["salt"] if customer else b"unknown customer")
+            if not customer or not secrets.compare_digest(customer["digest"], digest):
+                raise ValueError(refusal)
+            db.write_lock()
+            if action == "login":
+                return {"session": club.start_session(db, customer["id"])}
+            club.delete_account(db, customer["id"])
+            return {}
 
     def login_view(self, provisioned, error=""):
         return login_page(provisioned, error, classroom_demo=self.server.classroom_demo,

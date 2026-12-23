@@ -72,7 +72,7 @@ async def restaurant_lifespan(_app):
 
 REQUEST_HEADERS = (
     "Host", "Origin", "Sec-Fetch-Site", "Cookie", "Content-Type",
-    "Stripe-Signature", "X-Order-Request",
+    "Stripe-Signature", "X-Order-Request", "X-Customer-Session",
 )
 
 
