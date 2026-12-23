@@ -48,7 +48,7 @@ def social_icon(key, url):
 
 def view(details, *, gift_cards=False, storefront=False):
     home = "" if storefront else "/"
-    links = [(f"{home}#menu", "Menu & prices"), ("/book", "Book a table")]
+    links = [(f"{home}#menu", "Menu & prices"), ("/book", "Book a table"), ("/club", "Customer club")]
     if gift_cards:
         links.append(("/gift-cards", "Gift cards"))
     links += [(f"{home}#besoeg", "Pickup & contact"), (f"{home}#help", "Help"),

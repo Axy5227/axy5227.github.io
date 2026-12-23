@@ -25,6 +25,7 @@
     <nav aria-label="Site navigation">
       <a href="#menu">Menu &amp; prices</a>
       <a href="/book">Book a table</a>
+      <a href="/club">Customer club</a>
       <!-- gift-link -->
       <a href="#besoeg">Pickup &amp; contact</a>
       <a href="#om-os">About us</a>
@@ -83,6 +84,13 @@
         </div>
       </div>
     </section>
+    <section class="club-offer" id="club-offer" aria-labelledby="club-offer-title">
+      <div class="wrap">
+        <div><h2 id="club-offer-title">Get 10% off your first order</h2>
+          <p id="club-offer-text">Join the customer club. It is free, and your discount is ready right away.</p></div>
+        <a class="button" id="club-offer-link" href="/club">Create account</a>
+      </div>
+    </section>
     <div class="wrap ordering">
       <noscript><p class="error">Enable JavaScript in your browser to place an order.</p></noscript>
       <section id="menu" aria-labelledby="menu-title">
@@ -109,6 +117,12 @@
         <p id="pickup-estimate" class="field-help"></p>
         <ul id="cart-items" class="cart-items"></ul>
         <div id="checkout" hidden>
+          <div id="cart-reward" class="cart-reward" hidden>
+            <label class="remember-checkout"><input id="use-reward" type="checkbox" checked aria-describedby="reward-help"> <span id="reward-name"></span></label>
+            <p class="field-help" id="reward-help" hidden></p>
+          </div>
+          <p class="cart-reward" id="cart-club-link" hidden><a href="/club">Create an account and get 10% off your first order</a></p>
+          <div class="total delivery-fee-line" id="cart-discount" hidden><span>Discount</span><span id="cart-discount-amount"></span></div>
           <div class="total delivery-fee-line" id="cart-delivery" hidden><span>Delivery fee</span><span id="cart-delivery-fee"></span></div>
           <div class="total"><span>Total</span><strong id="cart-total"></strong></div>
           <button id="checkout-open" type="button">Go to checkout</button>
@@ -147,6 +161,7 @@
               <dl class="order-summary">
                 <div><dt id="review-time-label">Pickup time</dt><dd id="review-pickup"></dd></div>
                 <div id="review-address-row" hidden><dt>Delivery address</dt><dd id="review-address"></dd></div>
+                <div id="review-discount-row" hidden><dt>Discount</dt><dd id="review-discount"></dd></div>
                 <div id="review-fee-row" hidden><dt>Delivery fee</dt><dd id="review-fee"></dd></div>
                 <div><dt>Payment method</dt><dd id="review-payment"></dd></div>
               </dl>
@@ -194,6 +209,7 @@
         <details><summary>When can I collect my order?</summary><p>At checkout, choose the earliest pickup or select an available date and time. Your confirmation shows the pickup time in Vietnam local time.</p></details>
         <details><summary>How do I check my order status?</summary><p>Open the receipt link from your order confirmation and select Refresh order status.</p></details>
         <details><summary>Can I change or cancel an order?</summary><p>Before confirming, you can edit your order. After confirming, contact the restaurant with your order number.</p><p><a href="#besoeg">Pickup &amp; contact</a></p></details>
+        <details><summary>How do I use my customer club discount?</summary><p>Sign in before you order. The discount is taken off in the cart. If the order is cancelled, you get the discount back.</p><p><a href="/club">Customer club</a></p></details>
         <details><summary>How do I pay?</summary><p>Pay by card or cash at pickup. Online payment appears at checkout when available.</p></details>
         <details id="ordering-terms"><summary>Ordering terms</summary><p>Orders are for pickup. For questions about changing or cancelling an order, contact the restaurant with your order number.</p><p><a href="#besoeg">Pickup &amp; contact</a></p></details>
       </div>

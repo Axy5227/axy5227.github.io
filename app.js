@@ -27,6 +27,7 @@ let savedCheckout = false;
 let matchedName = "";
 let lookupSequence = 0;
 const giftDetails = document.querySelector("#gift-details");
+const useReward = document.querySelector("#use-reward");
 const giftInput = document.querySelector("#checkout-gift-code");
 let giftPayment = null;
 const reviewOpen = document.querySelector("#review-open");
@@ -306,6 +307,7 @@ function showConfirmation(result, restoredAfterEdit = false) {
   matchedName = "";
   savedNameNotice.hidden = true;
   refreshCheckoutMemory();
+  refreshClub();
   giftPayment = null;
   submit.textContent = t("Place order");
   storeCart();
@@ -318,6 +320,9 @@ function showConfirmation(result, restoredAfterEdit = false) {
       time: shopDateFormat.format(new Date(result.pickup_at)) + " · " + pickupTime(result.pickup_at)
     }) : t("Your order has been sent to the restaurant."))
   );
+  if (result.discount_amount) {
+    confirmation.append(element("p", t("Discount") + " · −" + amount(result.discount_amount)));
+  }
   if (result.gift_amount) {
     confirmation.append(
       element("p", t("Gift card applied") + " · " + amount(result.gift_amount)),
@@ -496,6 +501,8 @@ function renderReview() {
   const delivery = delivering();
   document.querySelector("#review-address-row").hidden = !delivery;
   document.querySelector("#review-address").textContent = deliveryAddress.value.trim();
+  document.querySelector("#review-discount-row").hidden = !discount();
+  document.querySelector("#review-discount").textContent = "−" + amount(discount());
   document.querySelector("#review-fee-row").hidden = !delivery;
   document.querySelector("#review-fee").textContent = amount(deliveryFee());
   document.querySelector("#review-time-label").textContent = t(delivery ? "Estimated delivery" : "Pickup time");
@@ -744,6 +751,66 @@ function arrivalTime(value) {
   if (!value || !delivering()) return value;
   return new Date(new Date(value).getTime() + deliveryConfig().minutes * 60000).toISOString();
 }
+// The customer club session lasts as long as the tab: Streamlit Cloud drops cookies.
+function clubHeaders() {
+  let session = null;
+  try { session = sessionStorage.getItem("nordic-club-session"); } catch {}
+  return session ? { "X-Customer-Session": session } : {};
+}
+async function refreshClub() {
+  let account = { signed_in: false };
+  try {
+    const headers = clubHeaders();
+    if (Object.keys(headers).length) {
+      const response = await fetch(sitePrefix + "/api/club/me", { headers });
+      if (response.ok) account = await response.json();
+    }
+  } catch {}
+  state.club = account;
+  const reward = account.rewards?.[0];
+  document.querySelector("#club-offer").hidden = account.signed_in && !reward;
+  document.querySelector("#club-offer-title").textContent = t(reward ? "Your {percent}% discount is ready" : "Get 10% off your first order", { percent: reward?.value });
+  document.querySelector("#club-offer-text").textContent = t(reward ? "It is taken off in the cart when you order."
+    : "Join the customer club. It is free, and your discount is ready right away.");
+  document.querySelector("#club-offer-link").textContent = t(reward ? "My account" : "Create account");
+  if (account.signed_in) {
+    if (!phoneInput.value) phoneInput.value = account.phone;
+    if (!nameInput.value) nameInput.value = account.name;
+  }
+  renderCart();
+}
+function rewardAmount(reward) {
+  // The same rule as club.discount on the server, which checks the amount again.
+  if (state.cartTotal < reward.minimum) return 0;
+  const value = reward.kind === "percent" ? Math.floor(state.cartTotal * reward.value / 100) : reward.value;
+  return Math.min(value, reward.maximum || value, state.cartTotal);
+}
+function activeReward() {
+  const reward = state.club?.rewards?.[0];
+  return reward && useReward.checked && orderForm.elements.payment.value !== "online" && rewardAmount(reward) ? reward : null;
+}
+function discount() {
+  const reward = activeReward();
+  return reward ? rewardAmount(reward) : 0;
+}
+function payable() {
+  return state.cartTotal - discount() + deliveryFee();
+}
+function updateReward() {
+  const reward = state.club?.rewards?.[0];
+  document.querySelector("#cart-club-link").hidden = !state.club || state.club.signed_in;
+  document.querySelector("#cart-reward").hidden = !reward;
+  document.querySelector("#cart-discount").hidden = !discount();
+  document.querySelector("#cart-discount-amount").textContent = "−" + amount(discount());
+  if (!reward) return;
+  document.querySelector("#reward-name").textContent = t("Use my {percent}% welcome discount", { percent: reward.value });
+  const missing = reward.minimum - state.cartTotal;
+  const online = orderForm.elements.payment.value === "online";
+  const help = document.querySelector("#reward-help");
+  help.hidden = missing <= 0 && !online;
+  help.textContent = missing > 0 ? t("Add {amount} more to use your discount.", { amount: amount(missing) })
+    : t("Discounts cannot be used with online payment.");
+}
 const PAYMENT_LABELS = {
   pickup: { card: "Card at pickup", cash: "Cash at pickup" },
   delivery: { card: "Card on delivery", cash: "Cash on delivery" }
@@ -780,8 +847,9 @@ function updateFulfilment() {
   const fee = deliveryFee();
   document.querySelector("#cart-delivery").hidden = !delivery;
   document.querySelector("#cart-delivery-fee").textContent = amount(fee);
-  document.querySelector("#cart-total").textContent = amount(state.cartTotal + fee);
-  mobileOrderTotal.textContent = amount(state.cartTotal + fee);
+  updateReward();
+  document.querySelector("#cart-total").textContent = amount(payable());
+  mobileOrderTotal.textContent = amount(payable());
 }
 
 function renderCart() {
@@ -822,7 +890,7 @@ function renderCart() {
     checkoutOpen.hidden = false;
     showReview(false, false);
   } else if (!review.hidden) {
-    if (giftPayment && giftPayment.credit + giftPayment.due !== total + deliveryFee()) showReview(false, false);
+    if (giftPayment && giftPayment.credit + giftPayment.due !== payable()) showReview(false, false);
     else renderReview();
   }
   document.querySelectorAll(".dish-actions button").forEach(button => {
@@ -913,7 +981,11 @@ function updateSubmit() {
   if (state.busy) submit.setAttribute("aria-busy", "true");
   else submit.removeAttribute("aria-busy");
 }
-orderForm.elements.payment.addEventListener("change", updateSubmit);
+orderForm.elements.payment.addEventListener("change", () => {
+  updateSubmit();
+  updateFulfilment();
+});
+useReward.addEventListener("change", updateFulfilment);
 
 function checkoutMemory(action, data = {}) {
   return fetch(sitePrefix + "/api/customer-memory/" + action, {
@@ -995,7 +1067,7 @@ async function previewGiftCard() {
   if (!["card", "cash"].includes(orderForm.elements.payment.value)) {
     throw new Error(t("Gift cards can be combined with cash or card at pickup."));
   }
-  const total = state.cartTotal + deliveryFee();
+  const total = payable();
   const response = await fetch(sitePrefix + "/api/gift-preview", {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ code, total })
@@ -1038,7 +1110,8 @@ orderForm.addEventListener("submit", async event => {
       delete fields.delivery_address;
     }
     const scheduled = pickupMode.value === "scheduled" ? pickupSlot.value : "";
-    const payload = { ...fields, items, ...(scheduled ? { pickup_at: scheduled } : {}),
+    const reward = activeReward();
+    const payload = { ...fields, items, ...(reward ? { reward_id: reward.id } : {}), ...(scheduled ? { pickup_at: scheduled } : {}),
       ...(giftPayment ? { gift_code: giftPayment.code } : {}) };
     const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(payload)));
     const hex = bytes => Array.from(bytes, value => value.toString(16).padStart(2, "0")).join("");
@@ -1052,8 +1125,9 @@ orderForm.addEventListener("submit", async event => {
     }
     renderCart();
     const response = await fetch(sitePrefix + "/api/orders", {
-      method: "POST", headers: { "Content-Type": "application/json" },
+      method: "POST", headers: { "Content-Type": "application/json", ...clubHeaders() },
       body: JSON.stringify({ ...payload, request_id: state.request.id, expected_total: state.cartTotal,
+        ...(reward ? { expected_discount: rewardAmount(reward) } : {}),
         ...(remember ? { remember_checkout: true } : {}),
         ...(giftPayment ? { expected_gift: giftPayment.credit } : {}) })
     });
@@ -1072,7 +1146,7 @@ orderForm.addEventListener("submit", async event => {
       orderError.textContent = result.error;
       orderError.hidden = false;
       if (response.status === 400 || response.status === 409) rememberRequest(null);
-      if (response.status === 409) await Promise.all([loadMenu(), refreshWindow()]);
+      if (response.status === 409) await Promise.all([loadMenu(), refreshWindow(), refreshClub()]);
       showReview(false, false);
       orderError.focus();
       return;
@@ -1123,6 +1197,7 @@ async function startOrdering() {
   }
   await loadMenu();
 }
+refreshClub();
 startOrdering().catch(() => { menuStatus.textContent = t("The menu could not load. Reload the page to try again."); });
 refreshWindow();
 setInterval(refreshWindow, 30000);

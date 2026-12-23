@@ -168,6 +168,14 @@ Under /admin/showcase kan personalet tilføje egne fotos, gæsteanmeldelser og o
 
 Ved start med --demo-payments kan gæsten købe et simuleret gavekort under /gift-cards. Koden vises på siden efter købet og kan skrives ned. Den kan indløses i admin under /admin/gift-cards eller bruges i ordrecheckout. Restbeløb betales med kort eller kontant ved afhentning. Ved annullering af en ordre i admin tilbageføres gavekortbeløbet. Supabase gemmer køb, indløsninger, tilbageførsler og saldo før og efter hver post.
 
+## Kundeklub
+
+Gæster opretter en konto på /club med navn, e-mail og adgangskode og får 10 % på første ordre. Rabatten gælder i 14 dage, kræver køb for mindst 150.000 VND før levering og er højst 100.000 VND. Reglerne står i `WELCOME` i `club.py`; ret også teksterne i `translations.txt`, hvis tallene ændres.
+
+Rabatten trækkes fra maden før levering og gavekort. Serveren beregner den og kontrollerer, at hverken kontoen eller telefonnummeret har bestilt før. Gevinsten reserveres sammen med ordren, frigives ved annullering eller en demobetaling, der ikke er gennemført efter 15 minutter, og er brugt, når ordren er afhentet. Rabatter kan ikke bruges sammen med rigtig Stripe-betaling.
+
+Streamlit Cloud fjerner cookies, så login gemmes i browserens `sessionStorage` og sendes i headeren `X-Customer-Session`. Kunden er logget ind, til fanen lukkes. Kunden kan slette sin konto; ordrerne beholdes uden kobling til den. I undervisningsdemoen slettes konti efter 90 dage uden aktivitet.
+
 ## Frivillig genbestilling
 
 Ved checkout kan kunden vælge at huske sit navn. Først efter bekræftet bestilling gemmes navnet og en browserbundet kontrolværdi for telefonnummeret i SQLite. En tilfældig HttpOnly-cookie forbinder profilen med browseren. Profilen udløber efter 90 dage og kan fjernes under *Saved checkout details*. Navn og telefon på selve ordren bruges fortsat til ordrebehandling.

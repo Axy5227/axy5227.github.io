@@ -4,13 +4,21 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from datetime import datetime
+import re
 from threading import Thread
 import time
 import unittest
-from urllib.request import Request, urlopen
+from unittest.mock import patch
+from urllib.error import HTTPError
+from urllib.parse import urlencode
+from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
-from app import RestaurantServer, database, initialize, provision_admin
+from app import RestaurantServer, chatbot_context, database, initialize, provision_admin
 import club
+import gifts
+import localization
+from operations import LOCAL_ZONE, order_window
 from storage import INTEGRITY_ERRORS
 
 
@@ -105,7 +113,7 @@ class ClubTableTests(unittest.TestCase):
         self.rejected(lambda db: db.execute("UPDATE orders SET discount_amount = -1"))
 
 
-class AccountTests(unittest.TestCase):
+class ServerCase(unittest.TestCase):
     guest = {"name": "Test  Guest", "email": "Guest@Example.com", "password": "a fictional password"}
 
     def setUp(self):
@@ -134,6 +142,8 @@ class AccountTests(unittest.TestCase):
         with database(self.target) as db:
             return db.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
 
+
+class AccountTests(ServerCase):
     def test_sign_up_gives_one_welcome_reward_and_a_session(self):
         session = self.call("signup", self.guest)["session"]
         account = self.call("me", session=session)
@@ -208,6 +218,215 @@ class AccountTests(unittest.TestCase):
             self.assertEqual(db.execute("SELECT COUNT(*) FROM customers").fetchone()[0], 2)
             club.purge(db, inactive_accounts=True)
             self.assertEqual([row[0] for row in db.execute("SELECT email_key FROM customers")], ["active@example.com"])
+
+    def test_the_club_page_is_translated(self):
+        for language in localization.LANGUAGES:
+            with urlopen(f"http://127.0.0.1:{self.server.server_port}/club?lang={language}") as response:
+                page = response.read().decode()
+            self.assertIn(localization.translate(club.terms(), language), page)
+            if language != "en":
+                self.assertNotIn(club.terms(), page.split('<script type="application/json"')[0])
+        with database(self.target) as db:
+            self.assertIn("10% off the first order", chatbot_context(db))
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, *args):
+        return None
+
+
+class DiscountTests(ServerCase):
+    """Orders with the welcome discount. A regular Margherita is 139,000 VND and a Diavola 179,000 VND."""
+
+    def setUp(self):
+        window = order_window({"hours": [["11:00", "22:00"]] * 7, "lead": 25, "paused": False},
+                              datetime(2026, 12, 9, 12, tzinfo=LOCAL_ZONE))
+        stub = patch("app.operations.order_window", return_value=window)
+        stub.start()
+        self.addCleanup(stub.stop)
+        super().setUp()
+
+    def post(self, path, payload, headers=None, form=False):
+        data = urlencode(payload).encode() if form else json.dumps(payload).encode()
+        kind = "application/x-www-form-urlencoded" if form else "application/json"
+        address = f"http://127.0.0.1:{self.server.server_port}{path}"
+        try:
+            return build_opener(NoRedirect).open(Request(address, data, {"Content-Type": kind} | (headers or {})), timeout=10)
+        except HTTPError as error:
+            return error
+
+    def member(self, email="guest@example.com"):
+        session = self.call("signup", self.guest | {"email": email})["session"]
+        return session, self.call("me", session=session)["rewards"][0]["id"]
+
+    def order(self, session="", number=1, **changes):
+        payload = {"request_id": f"club-order-request-{number:04d}", "name": "Test Guest", "phone": "0912345678", "note": "",
+                   "payment": "card", "items": {"diavola.regular.none": 2}} | changes
+        with self.post("/api/orders", payload, {"X-Customer-Session": session} if session else {}) as response:
+            return response.status, json.load(response)
+
+    def reward(self):
+        with database(self.target) as db:
+            return tuple(db.execute("SELECT status, order_ref FROM rewards").fetchone())
+
+    def admin(self, reference, *statuses):
+        provision_admin(self.target, "", classroom_demo=True)
+        with self.post("/admin/login", {"username": "Testadmin", "password": "admin123"}, form=True) as response:
+            cookie = response.headers["Set-Cookie"].split(";")[0]
+        with urlopen(Request(f"http://127.0.0.1:{self.server.server_port}/admin", headers={"Cookie": cookie})) as response:
+            page = response.read().decode()
+        csrf = re.search(r'name="csrf" value="([^"]+)"', page)[1]
+        with database(self.target) as db:
+            number = db.execute("SELECT id FROM orders WHERE reference = ?", (reference,)).fetchone()["id"]
+        for status in statuses:
+            with self.post("/admin/status", {"csrf": csrf, "order": number, "status": status}, {"Cookie": cookie}, True) as response:
+                self.assertEqual(response.status, 303)
+        return page
+
+    def test_the_discount_comes_off_the_food_before_delivery_and_gift_card(self):
+        session, reward = self.member()
+        with database(self.target) as db:
+            token = gifts.purchase(db, {"request_key": "a" * 32, "amount": "100000"})
+            code = db.execute("SELECT code FROM gift_cards WHERE token = ?", (token,)).fetchone()["code"]
+        status, order = self.order(session, reward_id=reward, expected_discount=35800, fulfilment="delivery",
+                                   delivery_address="1 Example Street, District 1", gift_code=code, expected_gift=100000)
+        self.assertEqual((status, order["total"], order["discount_amount"], order["gift_amount"]),
+                         (201, 358000 - 35800 + 30000, 35800, 100000))
+        self.assertEqual(self.reward(), ("reserved", order["reference"]))
+        with urlopen(f"http://127.0.0.1:{self.server.server_port}{order['receipt_url']}") as response:
+            self.assertIn("<span>Welcome discount</span> <strong>−35.800 VND</strong>", response.read().decode())
+        self.assertIn("−35.800 VND", self.admin(order["reference"]))
+        with urlopen(Request(f"http://127.0.0.1:{self.server.server_port}/api/order-receipt",
+                             headers={"X-Order-Request": "club-order-request-0001"})) as response:
+            self.assertEqual(json.load(response)["discount_amount"], 35800)
+        account = self.call("me", session=session)
+        self.assertEqual((account["phone"], account["rewards"]), ("0912345678", []))
+
+    def test_limits_of_the_discount(self):
+        rule = club.WELCOME
+        self.assertEqual([club.discount(rule, total) for total in (149999, 150000, 159999, 1000000, 2000000)],
+                         [0, 15000, 15999, 100000, 100000])
+        self.assertEqual(club.discount({"kind": "amount", "value": 50000, "minimum": 0, "maximum": None}, 30000), 30000)
+
+    def test_an_order_without_an_account_costs_the_same_as_before(self):
+        self.assertEqual(self.order()[1]["total"], 358000)
+        with database(self.target) as db:
+            row = db.execute("SELECT customer_id, reward_id, discount_amount, discount_label FROM orders").fetchone()
+        self.assertEqual(tuple(row), (None, None, 0, ""))
+
+    def test_a_retry_returns_the_same_order(self):
+        session, reward = self.member()
+        fields = {"reward_id": reward, "expected_discount": 35800}
+        first, second = self.order(session, **fields), self.order(session, **fields)
+        self.assertEqual((first[0], second[0]), (201, 200))
+        self.assertEqual(first[1], second[1])
+        self.assertEqual(self.order(session)[1]["code"], "existing_order")
+
+    def test_two_orders_at_once_cannot_share_the_discount(self):
+        session, reward = self.member()
+        with ThreadPoolExecutor(4) as pool:
+            answers = list(pool.map(lambda number: self.order(session, number, phone=f"091234567{number}", reward_id=reward,
+                                                              expected_discount=35800), range(4)))
+        self.assertEqual(sorted(status for status, _ in answers), [201, 409, 409, 409])
+        self.assertEqual(self.count("orders"), 1)
+
+    def test_refused_discounts_place_no_order(self):
+        session, reward = self.member()
+        other, _ = self.member("other@example.com")
+        for person, change, expected in (
+                ("", {}, 409), (other, {}, 409), (session, {"expected_discount": 35801}, 409),
+                (session, {"items": {"margherita.regular.none": 1}, "expected_discount": 13900}, 409),
+                (session, {"reward_id": True}, 400), (session, {"reward_id": "1"}, 400),
+                (session, {"expected_discount": None}, 400), (session, {"reward_id": 9999}, 409)):
+            with self.subTest(change=change):
+                self.assertEqual(self.order(person, **{"reward_id": reward, "expected_discount": 35800} | change)[0], expected)
+        with database(self.target) as db:
+            db.execute("UPDATE rewards SET expires = ?", (int(time.time()),))
+        self.assertEqual(self.order(session, reward_id=reward, expected_discount=35800)[0], 409)
+        self.assertEqual(self.count("orders"), 0)
+
+    def test_the_discount_is_for_a_first_order(self):
+        self.assertEqual(self.order(phone="0912345678")[0], 201)
+        session, reward = self.member()
+        fields = {"reward_id": reward, "expected_discount": 35800}
+        # The same number written with the country code.
+        self.assertIn("first orders only", self.order(session, 2, phone="+84 912 345 678", **fields)[1]["error"])
+        self.assertEqual(self.order(session, 3, phone="0987654321")[0], 201)
+        self.assertEqual(self.call("me", session=session)["rewards"], [])
+        self.assertIn("first orders only", self.order(session, 4, phone="0900000001", **fields)[1]["error"])
+
+    def test_cancelling_gives_the_discount_back(self):
+        session, reward = self.member()
+        fields = {"reward_id": reward, "expected_discount": 35800}
+        order = self.order(session, **fields)[1]
+        with database(self.target) as db:
+            db.execute("UPDATE rewards SET expires = 1")
+        self.admin(order["reference"], "accepted", "cancelled")
+        self.assertEqual(self.reward(), ("available", None))
+        offered, = self.call("me", session=session)["rewards"]
+        self.assertGreater(offered["expires"], time.time() + 23 * 3600)
+        self.assertEqual(self.order(session, 2, **fields)[0], 201)
+
+    def test_a_picked_up_order_uses_the_discount(self):
+        session, reward = self.member()
+        order = self.order(session, reward_id=reward, expected_discount=35800)[1]
+        self.admin(order["reference"], "accepted", "ready", "completed")
+        self.assertEqual(self.reward(), ("used", order["reference"]))
+        with database(self.target) as db:
+            club.release(db, order["reference"])
+        self.assertEqual(self.reward(), ("used", order["reference"]))
+
+    def test_a_cancelled_demo_payment_gives_the_discount_back(self):
+        session, reward = self.member()
+        fields = {"reward_id": reward, "expected_discount": 35800, "payment": "demo"}
+        status, order = self.order(session, **fields)
+        # Going back from the payment page offers the same discount, so the same order can be finished.
+        self.assertEqual([entry["id"] for entry in self.call("me", session=session)["rewards"]], [reward])
+        self.assertEqual(self.order(session, **fields), (200, order))
+        with self.post("/demo-payment", {"order": "club-order-request-0001", "decision": "cancel"}, form=True) as response:
+            self.assertIn("betaling=afbrudt", response.headers["Location"])
+        self.assertEqual(self.reward(), ("available", None))
+        self.order(session, 2, **fields)
+        with self.post("/demo-payment", {"order": "club-order-request-0002", "decision": "pay"}, form=True):
+            pass
+        self.assertEqual(self.reward()[0], "reserved")
+        self.assertEqual(self.call("me", session=session)["rewards"], [])
+
+    def test_an_unfinished_demo_payment_gives_the_discount_back_after_15_minutes(self):
+        session, reward = self.member()
+        fields = {"reward_id": reward, "expected_discount": 35800}
+        self.order(session, payment="qr", **fields)
+        with database(self.target) as db:
+            db.execute("UPDATE orders SET created = '2026-01-01 00:00:00'")
+        self.assertEqual(self.order(session, 2, **fields)[0], 201)
+        with self.post("/demo-payment", {"order": "club-order-request-0001", "decision": "pay"}, form=True) as response:
+            self.assertIn("betaling=afbrudt", response.headers["Location"])
+        with database(self.target) as db:
+            reference = db.execute("SELECT reference FROM orders WHERE request_id = 'club-order-request-0002'").fetchone()[0]
+        self.assertEqual(self.reward(), ("reserved", reference))
+
+    def test_an_expired_stripe_checkout_gives_the_discount_back(self):
+        session, reward = self.member()
+        order = self.order(session, reward_id=reward, expected_discount=35800)[1]
+        with database(self.target) as db:
+            db.execute("UPDATE orders SET payment = 'online'")
+        self.server.stripe = ("key", "secret", "https://example.com")
+        self.assertEqual(self.order(session, 2, reward_id=reward, expected_discount=35800, payment="online")[0], 400)
+        event = {"type": "checkout.session.expired", "data": {"object": {"metadata": {"order_reference": order["reference"]}}}}
+        with patch("app.payments.signed_event", return_value=event), self.post("/api/stripe-webhook", {}) as response:
+            self.assertEqual(response.status, 200)
+        self.assertEqual(self.reward(), ("available", None))
+
+    def test_a_deleted_account_cannot_claim_the_discount_again(self):
+        session, reward = self.member()
+        fields = {"reward_id": reward, "expected_discount": 35800}
+        order = self.order(session, **fields)[1]
+        self.call("delete", {"password": self.guest["password"]}, session)
+        session, reward = self.member()
+        self.assertEqual(self.order(session, 2, **fields | {"reward_id": reward})[0], 409)
+        self.admin(order["reference"], "cancelled")
+        self.assertEqual(self.count("rewards"), 1)
+        self.assertEqual(self.order(session, 2, **fields | {"reward_id": reward})[0], 201)
 
 
 if __name__ == "__main__":

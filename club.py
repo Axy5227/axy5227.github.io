@@ -12,11 +12,19 @@ import re
 import secrets
 import time
 
+import customer_memory
+import operations
+
 
 SESSION_SECONDS = 7 * 24 * 3600
 REWARD_SECONDS = 14 * 24 * 3600
 INACTIVE_SECONDS = 90 * 24 * 3600
 WELCOME = {"kind": "percent", "value": 10, "minimum": 150_000, "maximum": 100_000}
+# Rewards that only count on a customer's first order, and what orders and receipts call each reward.
+FIRST_ORDER = ("welcome", "wheel")
+LABELS = {"welcome": "Welcome discount"}
+# An order that is cancelled, or whose demo payment ran out, does not count.
+COUNTED = "o.status <> 'cancelled' AND (o.payment NOT IN ('demo', 'qr') OR o.paid = 1 OR o.created >= ?)"
 EMAIL = re.compile(r"[^@\s]+@[^@\s.]+(\.[^@\s.]+)+")
 
 
@@ -137,11 +145,150 @@ def signed_in(db, token):
 
 def account(db, customer):
     """Describe the signed-in customer for the browser."""
-    rewards = db.execute("""SELECT id, source, kind, value, item_id, minimum, maximum, expires FROM rewards
-                            WHERE customer_id = ? AND status = 'available' AND expires > ? ORDER BY expires, id""",
-                         (customer["id"], int(time.time())))
+    release_unpaid(db)
+    # A reward on an unfinished demo payment is still shown, so the guest can go back and finish the same order.
+    rows = db.execute("""SELECT r.* FROM rewards r LEFT JOIN orders o ON o.reference = r.order_ref
+                         WHERE r.customer_id = ? AND ((r.status = 'available' AND r.expires > ?)
+                             OR (r.status = 'reserved' AND o.payment IN ('demo', 'qr') AND o.paid = 0
+                                 AND o.status <> 'cancelled'))
+                         ORDER BY r.expires, r.id""", (customer["id"], int(time.time()))).fetchall()
+    fields = ("id", "source", "kind", "value", "item_id", "minimum", "maximum", "expires")
+    rewards = [{field: row[field] for field in fields} for row in rows
+               if row["source"] not in FIRST_ORDER or not has_ordered(db, customer["id"], row["order_ref"])]
     return {"signed_in": True, "name": customer["name"], "email": customer["email"],
-            "phone": customer["phone"] or "", "rewards": [dict(zip(row.keys(), row)) for row in rewards]}
+            "phone": customer["phone"] or "", "rewards": rewards}
+
+
+def has_ordered(db, customer_id, besides=None):
+    return db.execute(f"SELECT 1 FROM orders o WHERE o.customer_id = ? AND o.reference <> ? AND {COUNTED} LIMIT 1",
+                      (customer_id, besides or "", operations.demo_payment_cutoff())).fetchone() is not None
+
+
+def phone_has_ordered(db, phone):
+    number = customer_memory.normalized_phone(phone)
+    rows = db.execute(f"SELECT DISTINCT o.phone FROM orders o WHERE o.phone <> '' AND {COUNTED}",
+                      (operations.demo_payment_cutoff(),))
+    return any(customer_memory.normalized_phone(row["phone"]) == number for row in rows)
+
+
+def discount(reward, items_total):
+    """Return what the reward takes off the food. The delivery fee is never reduced."""
+    if items_total < reward["minimum"]:
+        return 0
+    amount = items_total * reward["value"] // 100 if reward["kind"] == "percent" else reward["value"]
+    return min(amount, reward["maximum"] or amount, items_total)
+
+
+def usable(db, customer, reward_id, phone):
+    """Return the customer's reward for a new order, or raise ValueError with a message for the guest."""
+    if not customer:
+        raise ValueError("Sign in again to use your discount.")
+    release_unpaid(db)
+    reward = db.execute("""SELECT * FROM rewards WHERE id = ? AND customer_id = ? AND status = 'available'
+                           AND expires > ?""", (reward_id, customer["id"], int(time.time()))).fetchone()
+    if not reward:
+        raise ValueError("This discount is no longer available. Review your order again.")
+    if reward["source"] in FIRST_ORDER and (
+            has_ordered(db, customer["id"]) or phone_has_ordered(db, phone) or db.execute(
+                """SELECT 1 FROM rewards WHERE phone_key = ? AND source IN ('welcome', 'wheel')
+                   AND status IN ('reserved', 'used')""", (reward_phone_key(phone),)).fetchone()):
+        raise ValueError("The welcome discount is for first orders only. Turn it off to continue.")
+    return reward
+
+
+def reward_phone_key(phone):
+    return customer_memory.digest("reward:" + customer_memory.normalized_phone(phone))
+
+
+def reserve(db, reward, phone, reference):
+    db.execute("UPDATE rewards SET status = 'reserved', order_ref = ?, phone_key = ? WHERE id = ?",
+               (reference, reward_phone_key(phone), reward["id"]))
+
+
+def release(db, reference):
+    """Give a reward back when its order is cancelled, with at least a day left to use it."""
+    db.execute("DELETE FROM rewards WHERE order_ref = ? AND status = 'reserved' AND customer_id IS NULL", (reference,))
+    tomorrow = int(time.time()) + 24 * 3600
+    db.execute("""UPDATE rewards SET status = 'available', order_ref = NULL, phone_key = NULL,
+                  expires = CASE WHEN expires < ? THEN ? ELSE expires END
+                  WHERE order_ref = ? AND status = 'reserved'""", (tomorrow, tomorrow, reference))
+
+
+def release_unpaid(db):
+    """Give rewards back from demo payments that were never finished."""
+    for row in db.execute("""SELECT o.reference FROM rewards r JOIN orders o ON o.reference = r.order_ref
+                             WHERE r.status = 'reserved' AND o.payment IN ('demo', 'qr') AND o.paid = 0
+                             AND o.created < ?""", (operations.demo_payment_cutoff(),)).fetchall():
+        release(db, row["reference"])
+
+
+def spend(db, reference):
+    """The order was picked up, so its reward is gone for good."""
+    db.execute("UPDATE rewards SET status = 'used' WHERE order_ref = ? AND status = 'reserved'", (reference,))
+
+
+def remember_order(db, customer_id, phone):
+    db.execute("UPDATE customers SET phone = ?, last_seen = ? WHERE id = ?", (phone, int(time.time()), customer_id))
+
+
+def money(amount):
+    return f"{amount:,} VND".replace(",", ".")
+
+
+def terms():
+    return (f"Valid for {REWARD_SECONDS // 86400} days on orders of at least {money(WELCOME['minimum'])} before delivery. "
+            f"The discount is at most {money(WELCOME['maximum'])}.")
+
+
+def page(*, demo=False):
+    """The club page. club.js shows the forms or the account, depending on the session."""
+    notice = ("<p class=\"club-notice\">This is a school demo. Use a fictional name and email, "
+              "and a password you do not use anywhere else.</p>") if demo else ""
+    return f"""<div class="club" id="club">
+      <h1>Customer club</h1>
+      <noscript><p class="error">Enable JavaScript in your browser to use the customer club.</p></noscript>
+      <p id="club-status" role="status" hidden></p>
+      <section id="club-guest" hidden>
+        <p class="club-lead">Create an account and get 10% off your first order.</p>
+        <p class="field-help">{terms()}</p>{notice}
+        <div class="login-layout">
+          <section class="panel login" aria-labelledby="signup-title"><h2 id="signup-title">Create account</h2>
+            <form id="club-signup">
+              <p class="error" role="alert" hidden></p>
+              <label>Name<input name="name" autocomplete="name" maxlength="80" required></label>
+              <label>Email<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
+              <label>Password<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="256" required aria-describedby="password-help"></label>
+              <p class="field-help" id="password-help">At least 8 characters.</p>
+              <button>Create account</button>
+              <p class="field-help">We save your name, email and orders on your account. You can delete the account at any time.</p>
+            </form></section>
+          <section class="panel login" aria-labelledby="signin-title"><h2 id="signin-title">Sign in</h2>
+            <form id="club-login">
+              <p class="error" role="alert" hidden></p>
+              <label>Email<input name="email" type="email" autocomplete="username" maxlength="254" required></label>
+              <label>Password<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label>
+              <button class="secondary">Sign in</button>
+            </form></section>
+        </div>
+      </section>
+      <section id="club-account" class="panel login" aria-labelledby="account-title" hidden>
+        <h2 id="account-title" tabindex="-1">My account</h2>
+        <p><strong id="account-name"></strong><br><span id="account-email"></span></p>
+        <div id="account-reward" class="club-reward" hidden><strong id="reward-title"></strong>
+          <p id="reward-expires"></p><p class="field-help">{terms()}</p></div>
+        <p id="account-no-reward" hidden>You have no discounts right now.</p>
+        <div class="receipt-actions"><a class="button" href="/#menu">Order now</a>
+          <button type="button" class="secondary" id="club-logout">Sign out</button></div>
+        <p class="field-help">You stay signed in until you close this tab.</p>
+        <details><summary>Delete my account</summary>
+          <form id="club-delete">
+            <p>Your account and unused discounts are deleted. The restaurant keeps the orders you already placed.</p>
+            <p class="error" role="alert" hidden></p>
+            <label>Password<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label>
+            <button class="secondary">Delete account</button>
+          </form></details>
+      </section>
+    </div><script src="/club.js" defer></script>"""
 
 
 def delete_account(db, customer_id):
