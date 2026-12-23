@@ -768,20 +768,33 @@ async function refreshClub() {
   } catch {}
   state.club = account;
   const reward = account.rewards?.[0];
-  document.querySelector("#club-offer").hidden = account.signed_in && !reward;
-  document.querySelector("#club-offer-title").textContent = t(reward ? "Your {percent}% discount is ready" : "Get 10% off your first order", { percent: reward?.value });
-  document.querySelector("#club-offer-text").textContent = t(reward ? "It is taken off in the cart when you order."
-    : "Join the customer club. It is free, and your discount is ready right away.");
-  document.querySelector("#club-offer-link").textContent = t(reward ? "My account" : "Create account");
+  const waiting = Boolean(account.wheel);
+  document.querySelector("#club-offer").hidden = account.signed_in && !reward && !waiting;
+  // Guests who are not signed in see the offer the server wrote.
+  if (reward || waiting) {
+    document.querySelector("#club-offer-title").textContent = reward ? rewardTitle(reward) : t("Your spin is waiting");
+    document.querySelector("#club-offer-text").textContent = t(reward ? "It is taken off in the cart when you order."
+      : "Spin the wheel before you order, and use the prize right away.");
+    document.querySelector("#club-offer-link").textContent = t(reward ? "My account" : "Spin the wheel");
+  }
   if (account.signed_in) {
     if (!phoneInput.value) phoneInput.value = account.phone;
     if (!nameInput.value) nameInput.value = account.name;
   }
   renderCart();
 }
+function rewardTitle(reward) {
+  return reward.kind === "item" ? t("Your free {item} is ready", { item: reward.item })
+    : t("Your {percent}% discount is ready", { percent: reward.value });
+}
 function rewardAmount(reward) {
   // The same rule as club.discount on the server, which checks the amount again.
   if (state.cartTotal < reward.minimum) return 0;
+  if (reward.kind === "item") {
+    const prices = Array.from(state.cart.keys()).map(id => id.split("."))
+      .filter(([dish]) => dish === reward.item_id).map(([dish, ...options]) => variant(dish, options)?.price).filter(Boolean);
+    return prices.length ? Math.min(...prices) : 0;
+  }
   const value = reward.kind === "percent" ? Math.floor(state.cartTotal * reward.value / 100) : reward.value;
   return Math.min(value, reward.maximum || value, state.cartTotal);
 }
@@ -803,13 +816,14 @@ function updateReward() {
   document.querySelector("#cart-discount").hidden = !discount();
   document.querySelector("#cart-discount-amount").textContent = "−" + amount(discount());
   if (!reward) return;
-  document.querySelector("#reward-name").textContent = t("Use my {percent}% welcome discount", { percent: reward.value });
+  document.querySelector("#reward-name").textContent = reward.kind === "item" ? t("Use my free {item}", { item: reward.item })
+    : t("Use my {percent}% discount", { percent: reward.value });
   const missing = reward.minimum - state.cartTotal;
-  const online = orderForm.elements.payment.value === "online";
   const help = document.querySelector("#reward-help");
-  help.hidden = missing <= 0 && !online;
   help.textContent = missing > 0 ? t("Add {amount} more to use your discount.", { amount: amount(missing) })
-    : t("Discounts cannot be used with online payment.");
+    : orderForm.elements.payment.value === "online" ? t("Discounts cannot be used with online payment.")
+    : !rewardAmount(reward) ? t("Add {item} to your cart, and it is free.", { item: reward.item }) : "";
+  help.hidden = !help.textContent;
 }
 const PAYMENT_LABELS = {
   pickup: { card: "Card at pickup", cash: "Cash at pickup" },

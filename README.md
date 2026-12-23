@@ -102,6 +102,7 @@ gør det samme manuelt og fjerner desuden alle rettigheder for de to roller.
   hører til en konto og er ledig, reserveret eller brugt. Databasen tillader kun én
   velkomstgevinst pr. konto og pr. telefonnummer. `orders` peger på kunden og gevinsten
   og gemmer rabatten i `discount_amount`.
+- **Lykkehjulet** ligger i `club_settings`, `wheel_prizes` og `wheel_spins`.
 - Engangsmigreringer registreres i `schema_migrations`, så de kun kører én gang.
 
 ## Chatbot
@@ -170,7 +171,11 @@ Ved start med --demo-payments kan gæsten købe et simuleret gavekort under /gif
 
 ## Kundeklub
 
-Gæster opretter en konto på /club med navn, e-mail og adgangskode og får 10 % på første ordre. Rabatten gælder i 14 dage, kræver køb for mindst 150.000 VND før levering og er højst 100.000 VND. Reglerne står i `WELCOME` i `club.py`; ret også teksterne i `translations.txt`, hvis tallene ændres.
+Gæster opretter en konto på /club med navn, e-mail og adgangskode, bekræfter e-mailen og drejer lykkehjulet én gang. Gevinsten gælder første ordre. Demoen sender ingen rigtige mails: bekræftelseslinket vises i en simuleret indbakke på kundens egen konto (`demo_mail`), virker én gang og udløber efter 24 timer.
+
+Serveren vælger gevinsten ud fra vægtene i `wheel_prizes`, før hjulet bevæger sig; `wheel.js` viser kun resultatet. `wheel_spins` tillader ét spin pr. konto. En ny konto med samme e-mail får samme gevinst igen, og derfor gemmes en hash af e-mailen i 90 dage efter sletning. En gratis ret skal ligge i kurven.
+
+Under *Customer club* i admin ændres vægte, minimumskøb, højeste rabat og gyldighed, og hjulet kan slås fra. Så får nye kunder i stedet 10 % (`WELCOME` i `club.py`). Kunder, der allerede har de 10 %, får ikke et spin oveni.
 
 Rabatten trækkes fra maden før levering og gavekort. Serveren beregner den og kontrollerer, at hverken kontoen eller telefonnummeret har bestilt før. Gevinsten reserveres sammen med ordren, frigives ved annullering eller en demobetaling, der ikke er gennemført efter 15 minutter, og er brugt, når ordren er afhentet. Rabatter kan ikke bruges sammen med rigtig Stripe-betaling.
 

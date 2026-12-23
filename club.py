@@ -8,21 +8,25 @@ sends it in the X-Customer-Session header. Only its hash is stored.
 """
 
 from hashlib import sha256
+from html import escape
+import json
 import re
 import secrets
 import time
 
 import customer_memory
 import operations
+import wheel
 
 
 SESSION_SECONDS = 7 * 24 * 3600
-REWARD_SECONDS = 14 * 24 * 3600
 INACTIVE_SECONDS = 90 * 24 * 3600
-WELCOME = {"kind": "percent", "value": 10, "minimum": 150_000, "maximum": 100_000}
+CONFIRM_SECONDS = 24 * 3600
+# What a new account gets while the wheel is off, in percent. The limits are set in admin.
+WELCOME = 10
 # Rewards that only count on a customer's first order, and what orders and receipts call each reward.
 FIRST_ORDER = ("welcome", "wheel")
-LABELS = {"welcome": "Welcome discount"}
+LABELS = {"welcome": "Welcome discount", "wheel": "Wheel prize"}
 # An order that is cancelled, or whose demo payment ran out, does not count.
 COUNTED = "o.status <> 'cancelled' AND (o.payment NOT IN ('demo', 'qr') OR o.paid = 1 OR o.created >= ?)"
 EMAIL = re.compile(r"[^@\s]+@[^@\s.]+(\.[^@\s.]+)+")
@@ -62,7 +66,13 @@ def initialize(db):
             WHERE source IN ('welcome', 'wheel');
         CREATE UNIQUE INDEX IF NOT EXISTS one_first_order_reward_per_phone ON rewards(phone_key)
             WHERE source IN ('welcome', 'wheel') AND status IN ('reserved', 'used');
+        CREATE TABLE IF NOT EXISTS demo_mail (
+            id INTEGER PRIMARY KEY, customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+            token TEXT NOT NULL UNIQUE, expires INTEGER NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS demo_mail_by_customer ON demo_mail(customer_id);
     """)
+    wheel.initialize(db)
     columns = db.columns("orders")
     for column, definition in (
         ("customer_id", "INTEGER REFERENCES customers(id) ON DELETE SET NULL"),
@@ -102,17 +112,84 @@ def account_details(form):
 
 
 def sign_up(db, name, email, salt, digest, language):
-    """Create the account with its welcome reward and return the customer's id."""
+    """Create the account and return the customer's id."""
     instant = int(time.time())
     row = db.execute("""INSERT INTO customers (email, email_key, name, salt, digest, language, last_seen)
                         VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (email_key) DO NOTHING RETURNING id""",
                      (email, email_key(email), name, salt, digest, language, instant)).fetchone()
     if not row:
         raise ValueError("An account with this email already exists. Sign in instead.")
-    db.execute("""INSERT INTO rewards (customer_id, source, kind, value, minimum, maximum, expires)
-                  VALUES (?, 'welcome', ?, ?, ?, ?, ?)""",
-               (row["id"], *WELCOME.values(), instant + REWARD_SECONDS))
+    send_confirmation(db, row["id"])
+    welcome(db, row["id"])
     return row["id"]
+
+
+def first_reward(db, customer_id):
+    return db.execute("SELECT 1 FROM rewards WHERE customer_id = ? AND source IN ('welcome', 'wheel')",
+                      (customer_id,)).fetchone() is not None
+
+
+def add_reward(db, customer_id, source, kind, value, item_id=None):
+    """Save a reward with today's limits. The highest discount is for percentages; a free dish has its own price."""
+    limits = wheel.settings(db)
+    row = db.execute("""INSERT INTO rewards (customer_id, source, kind, value, item_id, minimum, maximum, expires)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING id""",
+                     (customer_id, source, kind, value, item_id, limits["minimum"],
+                      limits["maximum"] if kind == "percent" else None,
+                      int(time.time()) + limits["days"] * 24 * 3600)).fetchone()
+    return row["id"] if row else None
+
+
+def welcome(db, customer_id):
+    """While the wheel is off, a customer without a first reward gets the fixed discount."""
+    if not wheel.on_offer(db) and not first_reward(db, customer_id) and not has_ordered(db, customer_id):
+        add_reward(db, customer_id, "welcome", "percent", WELCOME)
+
+
+def send_confirmation(db, customer_id):
+    """Put a confirmation link in the simulated outbox, which only the customer sees. No email is sent.
+
+    The outbox has to show the link, so it is stored as written. With real email, store only its hash.
+    """
+    db.execute("DELETE FROM demo_mail WHERE customer_id = ?", (customer_id,))
+    db.execute("INSERT INTO demo_mail (customer_id, token, expires) VALUES (?, ?, ?)",
+               (customer_id, secrets.token_urlsafe(32), int(time.time()) + CONFIRM_SECONDS))
+
+
+def confirm(db, token):
+    """Confirm the address behind a link. The link works once."""
+    row = db.execute("DELETE FROM demo_mail WHERE token = ? AND expires > ? RETURNING customer_id",
+                     (token if isinstance(token, str) else "", int(time.time()))).fetchone()
+    if not row:
+        raise ValueError("This link has expired or was already used.")
+    db.execute("UPDATE customers SET verified_at = CURRENT_TIMESTAMP WHERE id = ?", (row["customer_id"],))
+
+
+def wheel_state(db, customer):
+    """Return "spin", "confirm" when the email must be confirmed first, or None."""
+    if not wheel.on_offer(db) or first_reward(db, customer["id"]) or has_ordered(db, customer["id"]):
+        return None
+    return "spin" if customer["verified_at"] else "confirm"
+
+
+def spin(db, customer):
+    """Pick the customer's prize and return its id. Asking again returns the same prize."""
+    earlier = db.execute("SELECT prize_id FROM wheel_spins WHERE customer_id = ?", (customer["id"],)).fetchone()
+    if earlier:
+        return earlier["prize_id"]
+    state = wheel_state(db, customer)
+    if state != "spin":
+        raise ValueError("Confirm your email before you spin the wheel." if state else "You cannot spin the wheel right now.")
+    email = customer_memory.digest("spin:" + customer["email_key"])
+    # The same address may have spun on an account that was deleted since.
+    earlier = db.execute("SELECT prize_id FROM wheel_spins WHERE email_hash = ?", (email,)).fetchone()
+    prizes = wheel.every_prize(db)
+    prize = next((entry for entry in prizes if earlier and entry["id"] == earlier["prize_id"]), None) or wheel.pick(wheel.on_offer(db))
+    reward = add_reward(db, customer["id"], "wheel", prize["kind"], prize["value"], prize["item_id"])
+    db.execute("""INSERT INTO wheel_spins (customer_id, email_hash, prize_id, reward_id, created) VALUES (?, ?, ?, ?, ?)
+                  ON CONFLICT (email_hash) DO UPDATE SET customer_id = excluded.customer_id, reward_id = excluded.reward_id""",
+               (customer["id"], email, prize["id"], reward, int(time.time())))
+    return prize["id"]
 
 
 def by_email(db, email):
@@ -146,6 +223,7 @@ def signed_in(db, token):
 def account(db, customer):
     """Describe the signed-in customer for the browser."""
     release_unpaid(db)
+    welcome(db, customer["id"])
     # A reward on an unfinished demo payment is still shown, so the guest can go back and finish the same order.
     rows = db.execute("""SELECT r.* FROM rewards r LEFT JOIN orders o ON o.reference = r.order_ref
                          WHERE r.customer_id = ? AND ((r.status = 'available' AND r.expires > ?)
@@ -155,8 +233,12 @@ def account(db, customer):
     fields = ("id", "source", "kind", "value", "item_id", "minimum", "maximum", "expires")
     rewards = [{field: row[field] for field in fields} for row in rows
                if row["source"] not in FIRST_ORDER or not has_ordered(db, customer["id"], row["order_ref"])]
+    state = wheel_state(db, customer)
+    mail = db.execute("SELECT token FROM demo_mail WHERE customer_id = ? AND expires > ?",
+                      (customer["id"], int(time.time()))).fetchone() if state == "confirm" else None
     return {"signed_in": True, "name": customer["name"], "email": customer["email"],
-            "phone": customer["phone"] or "", "rewards": rewards}
+            "phone": customer["phone"] or "", "rewards": rewards, "wheel": state,
+            "confirm_link": f"/club?confirm={mail['token']}" if mail else None}
 
 
 def has_ordered(db, customer_id, besides=None):
@@ -171,12 +253,16 @@ def phone_has_ordered(db, phone):
     return any(customer_memory.normalized_phone(row["phone"]) == number for row in rows)
 
 
-def discount(reward, items_total):
+def discount(reward, items):
     """Return what the reward takes off the food. The delivery fee is never reduced."""
-    if items_total < reward["minimum"]:
+    total = sum(item["price"] * item["quantity"] for item in items)
+    if total < reward["minimum"]:
         return 0
-    amount = items_total * reward["value"] // 100 if reward["kind"] == "percent" else reward["value"]
-    return min(amount, reward["maximum"] or amount, items_total)
+    if reward["kind"] == "item":
+        # One free dish: the cheapest one in the cart, when it is there with different options.
+        return min((item["price"] for item in items if item["dish_id"] == reward["item_id"]), default=0)
+    amount = total * reward["value"] // 100 if reward["kind"] == "percent" else reward["value"]
+    return min(amount, reward["maximum"] or amount, total)
 
 
 def usable(db, customer, reward_id, phone):
@@ -235,22 +321,60 @@ def money(amount):
     return f"{amount:,} VND".replace(",", ".")
 
 
-def terms():
-    return (f"Valid for {REWARD_SECONDS // 86400} days on orders of at least {money(WELCOME['minimum'])} before delivery. "
-            f"The discount is at most {money(WELCOME['maximum'])}.")
+def terms(db):
+    limits = wheel.settings(db)
+    return (f"Valid for {limits['days']} days on orders of at least {money(limits['minimum'])} before delivery. "
+            f"The discount is at most {money(limits['maximum'])}.")
 
 
-def page(*, demo=False):
-    """The club page. club.js shows the forms or the account, depending on the session."""
+def offer(db):
+    """What the front page tells guests who are not signed in: title, text, button and cart link."""
+    if wheel.on_offer(db):
+        return ("Spin the wheel and save on your first order", "Join the customer club for free. Every field wins a prize.",
+                "Create account", "Create an account and win a discount on your first order")
+    return ("Get 10% off your first order", "Join the customer club. It is free, and your discount is ready right away.",
+            "Create account", "Create an account and get 10% off your first order")
+
+
+def page(db, dish_name, *, demo=False):
+    """The club page. club.js shows the forms or the account, depending on the session.
+
+    dish_name translates the name of a dish on the wheel, given its id.
+    """
+    prizes = [{"id": prize["id"], "kind": prize["kind"], "value": prize["value"], "chance": prize["chance"],
+               "item": dish_name(prize["item_id"]) if prize["item_id"] else ""} for prize in wheel.on_offer(db)]
+    lead = ("Create an account, spin the wheel and win a prize for your first order. Every field wins." if prizes
+            else "Create an account and get 10% off your first order.")
+    wheel_section = f"""<section id="club-wheel" class="club-wheel" data-prizes="{escape(json.dumps(prizes), quote=True)}" aria-labelledby="wheel-title" hidden>
+        <div class="wheel-frame"><svg id="wheel" viewBox="-120 -120 240 240" role="img" aria-label="Wheel with prizes"></svg></div>
+        <div><h2 id="wheel-title">Spin the wheel</h2>
+          <p id="wheel-text"></p>
+          <button type="button" id="wheel-spin" hidden>Spin the wheel</button>
+          <p id="wheel-result" class="wheel-result" role="status" tabindex="-1"></p>
+          <p class="error" id="wheel-error" role="alert" hidden></p>
+          <details><summary>See prizes and chances</summary><ul id="wheel-chances"></ul>
+            <p class="field-help">{terms(db)}</p></details></div>
+      </section>""" if prizes else ""
     notice = ("<p class=\"club-notice\">This is a school demo. Use a fictional name and email, "
               "and a password you do not use anywhere else.</p>") if demo else ""
     return f"""<div class="club" id="club">
       <h1>Customer club</h1>
       <noscript><p class="error">Enable JavaScript in your browser to use the customer club.</p></noscript>
       <p id="club-status" role="status" hidden></p>
+      <div id="club-intro" hidden><p class="club-lead">{lead}</p>
+        <p class="field-help">{terms(db)}</p>{notice}</div>
+      <section id="club-mail" class="panel" aria-labelledby="mail-title" hidden>
+        <h2 id="mail-title" tabindex="-1">Confirm your email</h2>
+        <p>Confirm your email before you spin the wheel.</p>
+        <p class="field-help">This is a simulated inbox. No real email is sent.</p>
+        <article class="demo-mail" id="demo-mail"><p><strong>Nordic Napels</strong></p>
+          <p>Welcome to the customer club. Confirm your email with the button below. The link works once, within 24 hours.</p>
+          <a class="button" id="confirm-link">Confirm my email</a></article>
+        <p class="error" id="mail-error" role="alert" hidden></p>
+        <button type="button" class="secondary" id="mail-resend">Send a new link</button>
+      </section>
+      {wheel_section}
       <section id="club-guest" hidden>
-        <p class="club-lead">Create an account and get 10% off your first order.</p>
-        <p class="field-help">{terms()}</p>{notice}
         <div class="login-layout">
           <section class="panel login" aria-labelledby="signup-title"><h2 id="signup-title">Create account</h2>
             <form id="club-signup">
@@ -275,7 +399,7 @@ def page(*, demo=False):
         <h2 id="account-title" tabindex="-1">My account</h2>
         <p><strong id="account-name"></strong><br><span id="account-email"></span></p>
         <div id="account-reward" class="club-reward" hidden><strong id="reward-title"></strong>
-          <p id="reward-expires"></p><p class="field-help">{terms()}</p></div>
+          <p id="reward-expires"></p><p class="field-help" id="reward-terms"></p></div>
         <p id="account-no-reward" hidden>You have no discounts right now.</p>
         <div class="receipt-actions"><a class="button" href="/#menu">Order now</a>
           <button type="button" class="secondary" id="club-logout">Sign out</button></div>
@@ -283,12 +407,13 @@ def page(*, demo=False):
         <details><summary>Delete my account</summary>
           <form id="club-delete">
             <p>Your account and unused discounts are deleted. The restaurant keeps the orders you already placed.</p>
+            <p class="field-help">If you have spun the wheel, we keep a coded form of your email for 90 days, so that each email gets one prize.</p>
             <p class="error" role="alert" hidden></p>
             <label>Password<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label>
             <button class="secondary">Delete account</button>
           </form></details>
       </section>
-    </div><script src="/club.js" defer></script>"""
+    </div><script src="/wheel.js" defer></script><script src="/club.js" defer></script>"""
 
 
 def delete_account(db, customer_id):
@@ -301,6 +426,8 @@ def purge(db, *, inactive_accounts=False):
     """Remove expired sessions and, in the open demo, accounts unused for 90 days."""
     instant = int(time.time())
     db.execute("DELETE FROM customer_sessions WHERE expires <= ?", (instant,))
+    db.execute("DELETE FROM demo_mail WHERE expires <= ?", (instant,))
+    db.execute("DELETE FROM wheel_spins WHERE customer_id IS NULL AND created <= ?", (instant - INACTIVE_SECONDS,))
     if inactive_accounts:
         for row in db.execute("SELECT id FROM customers WHERE last_seen <= ?", (instant - INACTIVE_SECONDS,)).fetchall():
             delete_account(db, row["id"])

@@ -23,6 +23,7 @@ import allergens
 import bookings
 import catalog
 import club
+import club_admin
 import demo_orders
 import customer_memory
 import booking_filters
@@ -40,6 +41,7 @@ import localization
 import location
 import menu_options
 import migrations
+import wheel
 
 try:
     import streamlit as st
@@ -63,6 +65,7 @@ ASSETS = {
     "/booking-drag.js": ("booking-drag.js", "text/javascript; charset=utf-8"),
     "/booking-filters.js": ("booking-filters.js", "text/javascript; charset=utf-8"),
     "/image-upload.js": ("image-upload.js", "text/javascript; charset=utf-8"),
+    "/wheel.js": ("wheel.js", "text/javascript; charset=utf-8"),
     "/club.js": ("club.js", "text/javascript; charset=utf-8"),
     "/chatbot.js": ("chatbot.js", "text/javascript; charset=utf-8"),
     "/hero.webp": ("hero.webp", "image/webp"),
@@ -488,6 +491,7 @@ ADMIN_ICONS = {
     "hours": '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
     "location": '<path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>',
     "photos": '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-8 7"/>',
+    "club": '<circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/><circle cx="12" cy="12" r="2"/>',
     "gifts": '<rect x="3" y="8" width="18" height="13" rx="1"/><path d="M3 12h18M12 8v13M12 8c-2-4-6-4-6-1s6 1 6 1 6 2 6-1-4-3-6 1"/>',
 }
 
@@ -504,7 +508,8 @@ def admin_navigation(db, orders):
         ("Menu", (("menu", "#menu-admin", "Menu editor", None), ("allergens", "/admin/allergens", "Allergen approvals", None))),
         ("Restaurant", (("hours", "#service", "Hours and capacity", None), ("location", "#location-admin", "Contact and location", None),
                         ("photos", "/admin/showcase", "Photos, reviews and social links", None))),
-        ("Sales", (("gifts", "/admin/gift-cards", "Gift cards", None),)),
+        ("Sales", (("gifts", "/admin/gift-cards", "Gift cards", None),
+                   ("club", "/admin/club", "Customer club", None))),
     )
     sections = "".join(
         f'<section class="admin-nav-group" aria-labelledby="admin-nav-{index}"><h2 id="admin-nav-{index}">{title}</h2><ul>'
@@ -734,8 +739,12 @@ def chatbot_context(db):
         lines.append(f"- Special {day}: " + (f"{hours[0]}-{hours[1]}" if hours else "closed"))
     if config["paused"]:
         lines.append("Online pickup orders are paused right now.")
-    lines.append(f"CUSTOMER CLUB: a new account gets {club.WELCOME['value']}% off the first order. {club.terms()} "
-                 "Guests sign up on the Customer club page. There are no other discounts.")
+    prizes = wheel.on_offer(db)
+    lines.append("CUSTOMER CLUB: " + (
+        "a new customer creates an account, confirms the email and spins the wheel once for a prize on the first order. Prizes: "
+        + ", ".join(f"{club_admin.prize_name(prize)} ({prize['chance']:.0f}% chance)" for prize in prizes) + "."
+        if prizes else f"a new account gets {club.WELCOME}% off the first order.")
+        + f" {club.terms(db)} Guests sign up on the Customer club page. There are no other discounts.")
     contact = location.summary(db)
     lines.append(f"ADDRESS: {contact['address'] or 'not listed'}. PHONE: {contact['phone'] or 'not listed'}.")
     return "\n".join(lines)
@@ -993,9 +1002,12 @@ class Handler(BaseHTTPRequestHandler):
                         details = location.view(location.load(db), self.language())
                         gallery, nav = showcase.public(db)
                         self.server.refresh_footer(db)
+                        offer = club.offer(db)
                     gift_link = '<a href="/gift-cards">Gift cards</a>' if self.server.demo_payments else ""
                     gift_cta = '<a class="button gift-cta" href="/gift-cards">Buy a gift card</a>' if gift_link else ""
                     for marker, value in ((b"<!-- gift-link -->", gift_link), (b"<!-- gift-cta -->", gift_cta),
+                                          *zip((b"<!-- club-title -->", b"<!-- club-text -->", b"<!-- club-button -->",
+                                                b"<!-- club-cart -->"), offer),
                                           (b"<!-- restaurant-location -->", details),
                                           (b"<!-- restaurant-showcase -->", gallery),
                                           (b"<!-- showcase-navigation -->", nav),
@@ -1004,7 +1016,11 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply(200, content, mime)
                 return
         if path == "/club":
-            self.reply(200, layout("Customer club", club.page(demo=self.server.classroom_demo)))
+            with database(self.server.db_path) as db:
+                menu = catalog.load(db)
+                page = club.page(db, lambda key: self.menu_text(menu[key], "name", self.language()),
+                                 demo=self.server.classroom_demo)
+            self.reply(200, layout("Customer club", page))
             return
         if path.startswith("/dish-photos/"):
             filename = path.removeprefix("/dish-photos/")
@@ -1068,6 +1084,14 @@ class Handler(BaseHTTPRequestHandler):
                         self.reply(404, layout("Gift cards", "<h1>Gift card not found.</h1>"))
                 else:
                     self.reply(404, layout("Gift cards", "<h1>Gift cards unavailable</h1>"))
+                return
+            if path == "/admin/club":
+                session = self.session(db)
+                if not session:
+                    self.redirect("/admin/login")
+                    return
+                saved = parse_qs(urlsplit(self.path).query).get("saved") == ["1"]
+                self.reply(200, admin_page(club_admin.view(db, session["csrf"], saved=saved)))
                 return
             if path == "/admin/showcase":
                 session = self.session(db)
@@ -1141,6 +1165,12 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/club/me":
                 customer = club.signed_in(db, self.headers.get("X-Customer-Session"))
                 account = club.account(db, customer) if customer else {"signed_in": False}
+                if any(reward["item_id"] for reward in account.get("rewards", ())):
+                    menu = catalog.load(db)
+                    account["rewards"] = [
+                        reward | {"item": self.menu_text(menu[reward["item_id"]], "name", self.language())}
+                        if reward["item_id"] else reward
+                        for reward in account["rewards"] if not reward["item_id"] or reward["item_id"] in menu]
                 db.commit()
                 self.json(200, account)
                 return
@@ -1359,7 +1389,8 @@ class Handler(BaseHTTPRequestHandler):
                         db.commit()
                     self.json(200, {}, {"Set-Cookie": self.checkout_cookie()})
             return
-        if path in {"/api/club/signup", "/api/club/login", "/api/club/logout", "/api/club/delete"}:
+        if path in {"/api/club/signup", "/api/club/login", "/api/club/logout", "/api/club/delete",
+                    "/api/club/confirm", "/api/club/resend", "/api/club/spin"}:
             if self.headers.get_content_type() != "application/json":
                 self.json(415, {"error": "Invalid form."})
                 return
@@ -1432,7 +1463,7 @@ class Handler(BaseHTTPRequestHandler):
                         "/admin/status", "/admin/pause", "/admin/hours", "/admin/special-hours", "/admin/delivery",
                         "/admin/bookings/settings", "/admin/bookings/status", "/admin/bookings/move", "/admin/location", "/admin/allergens", "/admin/allergens/demo",
                         "/admin/showcase/photo", "/admin/showcase/review", "/admin/showcase/social",
-                        "/admin/gift-cards/redeem", "/admin/gift-cards/find"}:
+                        "/admin/gift-cards/redeem", "/admin/gift-cards/find", "/admin/club"}:
             self.json(404, {"error": "Page not found."})
             return
         if self.headers.get_content_type() != "application/x-www-form-urlencoded":
@@ -1473,6 +1504,15 @@ class Handler(BaseHTTPRequestHandler):
                 db.commit()
                 saved = "&saved=1" if path.endswith("/redeem") else ""
                 self.redirect(f"/admin/gift-cards?card={card_id}{saved}#gift-history")
+                return
+            if path == "/admin/club":
+                try:
+                    wheel.update(db, form)
+                except ValueError as error:
+                    self.reply(400, admin_page(club_admin.view(db, session["csrf"], error=str(error), form=form)))
+                    return
+                db.commit()
+                self.redirect("/admin/club?saved=1")
                 return
             if path.startswith("/admin/showcase/"):
                 section = path.rsplit("/", 1)[-1]
@@ -1641,6 +1681,23 @@ class Handler(BaseHTTPRequestHandler):
         if action == "logout":
             with database(self.server.db_path) as db:
                 club.end_session(db, token)
+            return {}
+        if action == "confirm":
+            with database(self.server.db_path) as db:
+                club.confirm(db, form.get("token"))
+            return {}
+        if action in {"resend", "spin"}:
+            with database(self.server.db_path) as db:
+                # The lock makes a second click wait, and then get the prize of the first.
+                db.write_lock()
+                customer = club.signed_in(db, token)
+                if not customer:
+                    raise ValueError("Sign in to your account first.")
+                if action == "spin":
+                    return {"prize": club.spin(db, customer)}
+                if not self.server.allow_login(("club-mail", customer["id"])):
+                    raise ValueError("Too many attempts. Try again shortly.")
+                club.send_confirmation(db, customer["id"])
             return {}
         password = form.get("password")
         if not isinstance(password, str) or not 1 <= len(password) <= 256:
@@ -1820,7 +1877,7 @@ class Handler(BaseHTTPRequestHandler):
                 if reward_id:
                     try:
                         reward = club.usable(db, customer, reward_id, phone)
-                        discount = club.discount(reward, total)
+                        discount = club.discount(reward, items)
                         if discount != expected_discount:
                             raise ValueError("Your discount changed. Review your order again.")
                     except ValueError as error:

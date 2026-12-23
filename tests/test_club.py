@@ -1,8 +1,10 @@
 """Customer club tables, accounts and the rules the database enforces."""
 
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
+import random
 from tempfile import TemporaryDirectory
 from datetime import datetime
 import re
@@ -18,6 +20,7 @@ from app import RestaurantServer, chatbot_context, database, initialize, provisi
 import club
 import gifts
 import localization
+import wheel
 from operations import LOCAL_ZONE, order_window
 from storage import INTEGRITY_ERRORS
 
@@ -116,6 +119,8 @@ class ClubTableTests(unittest.TestCase):
 class ServerCase(unittest.TestCase):
     guest = {"name": "Test  Guest", "email": "Guest@Example.com", "password": "a fictional password"}
 
+    wheel = 0
+
     def setUp(self):
         directory = TemporaryDirectory()
         self.addCleanup(directory.cleanup)
@@ -124,6 +129,9 @@ class ServerCase(unittest.TestCase):
         self.serve()
 
     def serve(self):
+        # Without the wheel, a new account gets the fixed discount right away.
+        with database(self.target) as db:
+            db.execute("UPDATE club_settings SET wheel = ?, minimum = 150000, maximum = 100000, days = 14", (self.wheel,))
         self.server = RestaurantServer(("127.0.0.1", 0), self.target, False, True, classroom_demo=True)
         self.addCleanup(self.server.server_close)
         worker = Thread(target=self.server.serve_forever, daemon=True)
@@ -149,7 +157,8 @@ class AccountTests(ServerCase):
         account = self.call("me", session=session)
         self.assertEqual((account["name"], account["email"], account["phone"]), ("Test Guest", "Guest@Example.com", ""))
         reward, = account["rewards"]
-        self.assertEqual({key: reward[key] for key in club.WELCOME}, club.WELCOME)
+        self.assertEqual([reward[key] for key in ("source", "kind", "value", "minimum", "maximum")],
+                         ["welcome", "percent", club.WELCOME, 150000, 100000])
         self.assertAlmostEqual(reward["expires"], time.time() + 14 * 24 * 3600, delta=60)
         with database(self.target) as db:
             row = db.execute("SELECT c.digest, s.token FROM customers c JOIN customer_sessions s ON s.customer_id = c.id").fetchone()
@@ -220,12 +229,14 @@ class AccountTests(ServerCase):
             self.assertEqual([row[0] for row in db.execute("SELECT email_key FROM customers")], ["active@example.com"])
 
     def test_the_club_page_is_translated(self):
+        with database(self.target) as db:
+            terms = club.terms(db)
         for language in localization.LANGUAGES:
             with urlopen(f"http://127.0.0.1:{self.server.server_port}/club?lang={language}") as response:
                 page = response.read().decode()
-            self.assertIn(localization.translate(club.terms(), language), page)
+            self.assertIn(localization.translate(terms, language), page)
             if language != "en":
-                self.assertNotIn(club.terms(), page.split('<script type="application/json"')[0])
+                self.assertNotIn(terms, page.split('<script type="application/json"')[0])
         with database(self.target) as db:
             self.assertIn("10% off the first order", chatbot_context(db))
 
@@ -235,8 +246,7 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 
-class DiscountTests(ServerCase):
-    """Orders with the welcome discount. A regular Margherita is 139,000 VND and a Diavola 179,000 VND."""
+class OrderCase(ServerCase):
 
     def setUp(self):
         window = order_window({"hours": [["11:00", "22:00"]] * 7, "lead": 25, "paused": False},
@@ -254,10 +264,6 @@ class DiscountTests(ServerCase):
             return build_opener(NoRedirect).open(Request(address, data, {"Content-Type": kind} | (headers or {})), timeout=10)
         except HTTPError as error:
             return error
-
-    def member(self, email="guest@example.com"):
-        session = self.call("signup", self.guest | {"email": email})["session"]
-        return session, self.call("me", session=session)["rewards"][0]["id"]
 
     def order(self, session="", number=1, **changes):
         payload = {"request_id": f"club-order-request-{number:04d}", "name": "Test Guest", "phone": "0912345678", "note": "",
@@ -283,6 +289,14 @@ class DiscountTests(ServerCase):
                 self.assertEqual(response.status, 303)
         return page
 
+
+class DiscountTests(OrderCase):
+    """Orders with the welcome discount. A regular Margherita is 139,000 VND and a Diavola 179,000 VND."""
+
+    def member(self, email="guest@example.com"):
+        session = self.call("signup", self.guest | {"email": email})["session"]
+        return session, self.call("me", session=session)["rewards"][0]["id"]
+
     def test_the_discount_comes_off_the_food_before_delivery_and_gift_card(self):
         session, reward = self.member()
         with database(self.target) as db:
@@ -303,10 +317,17 @@ class DiscountTests(ServerCase):
         self.assertEqual((account["phone"], account["rewards"]), ("0912345678", []))
 
     def test_limits_of_the_discount(self):
-        rule = club.WELCOME
-        self.assertEqual([club.discount(rule, total) for total in (149999, 150000, 159999, 1000000, 2000000)],
-                         [0, 15000, 15999, 100000, 100000])
-        self.assertEqual(club.discount({"kind": "amount", "value": 50000, "minimum": 0, "maximum": None}, 30000), 30000)
+        def taken(kind, value, *items, maximum=None, dish=None, minimum=150000):
+            return club.discount({"kind": kind, "value": value, "item_id": dish, "minimum": minimum, "maximum": maximum},
+                                 [{"dish_id": name, "price": price, "quantity": count} for name, price, count in items])
+
+        self.assertEqual([taken("percent", 10, ("pizza", total, 1), maximum=100000)
+                          for total in (149999, 150000, 159999, 1000000, 2000000)], [0, 15000, 15999, 100000, 100000])
+        self.assertEqual(taken("amount", 50000, ("cola", 30000, 1), minimum=0), 30000)
+        pizza = ("pizza", 100000, 2)
+        self.assertEqual(taken("item", 1, pizza, dish="cola"), 0)
+        self.assertEqual(taken("item", 1, pizza, ("cola", 45000, 3), ("cola", 35000, 1), dish="cola"), 35000)
+        self.assertEqual(taken("item", 1, ("cola", 35000, 1), dish="cola"), 0)
 
     def test_an_order_without_an_account_costs_the_same_as_before(self):
         self.assertEqual(self.order()[1]["total"], 358000)
@@ -427,6 +448,194 @@ class DiscountTests(ServerCase):
         self.admin(order["reference"], "cancelled")
         self.assertEqual(self.count("rewards"), 1)
         self.assertEqual(self.order(session, 2, **fields | {"reward_id": reward})[0], 201)
+
+
+class WheelTests(OrderCase):
+    wheel = 1
+
+    def member(self, email="guest@example.com", confirm=True):
+        session = self.call("signup", self.guest | {"email": email})["session"]
+        if confirm:
+            self.assertEqual(self.confirm(session), {})
+        return session
+
+    def confirm(self, session):
+        link = self.call("me", session=session)["confirm_link"]
+        return self.call("confirm", {"token": link.split("confirm=")[1]})
+
+    def prize(self, position):
+        with database(self.target) as db:
+            return wheel.every_prize(db)[position]
+
+    def win(self, session, position):
+        with patch("club.wheel.pick", return_value=self.prize(position)):
+            self.call("spin", session=session)
+        reward, = self.call("me", session=session)["rewards"]
+        return reward
+
+    def admin_form(self, **changes):
+        provision_admin(self.target, "", classroom_demo=True)
+        with self.post("/admin/login", {"username": "Testadmin", "password": "admin123"}, form=True) as response:
+            cookie = {"Cookie": response.headers["Set-Cookie"].split(";")[0]}
+        address = f"http://127.0.0.1:{self.server.server_port}/admin/club"
+        with urlopen(Request(address, headers=cookie)) as response:
+            page = response.read().decode()
+        fields = {name: value for name, value in re.findall(r'name="([a-z0-9]+)"[^>]*? value="([^"]*)"', page)}
+        with self.post("/admin/club", {key: value for key, value in (fields | changes).items() if value is not None},
+                       cookie, True) as response:
+            return page, response.status, response.read().decode()
+
+    def test_the_email_must_be_confirmed_before_the_spin(self):
+        session = self.member(confirm=False)
+        account = self.call("me", session=session)
+        self.assertEqual((account["wheel"], account["rewards"]), ("confirm", []))
+        self.assertEqual(self.call("spin", session=session), {"error": "Confirm your email before you spin the wheel."})
+        self.assertEqual(self.confirm(session), {})
+        self.assertEqual(self.call("me", session=session)["wheel"], "spin")
+        self.assertIn("prize", self.call("spin", session=session))
+        self.assertIsNone(self.call("me", session=session)["wheel"])
+
+    def test_a_confirmation_link_works_once_and_expires(self):
+        session = self.member(confirm=False)
+        first = self.call("me", session=session)["confirm_link"].split("confirm=")[1]
+        self.assertEqual(self.call("resend", session=session), {})
+        gone = {"error": "This link has expired or was already used."}
+        self.assertEqual(self.call("confirm", {"token": first}), gone)
+        for token in ("", None, 5, "x" * 43):
+            self.assertEqual(self.call("confirm", {"token": token}), gone)
+        second = self.call("me", session=session)["confirm_link"].split("confirm=")[1]
+        with database(self.target) as db:
+            db.execute("UPDATE demo_mail SET expires = ?", (int(time.time()),))
+        self.assertEqual(self.call("confirm", {"token": second}), gone)
+        self.assertIsNone(self.call("me", session=session)["confirm_link"])
+        self.call("resend", session=session)
+        third = self.call("me", session=session)["confirm_link"].split("confirm=")[1]
+        self.assertEqual(self.call("confirm", {"token": third}), {})
+        self.assertEqual(self.call("confirm", {"token": third}), gone)
+
+    def test_the_outbox_is_private(self):
+        self.member(confirm=False)
+        other = self.member("other@example.com", confirm=False)
+        with database(self.target) as db:
+            mine = db.execute("SELECT token FROM demo_mail ORDER BY id LIMIT 1").fetchone()["token"]
+        self.assertNotIn(mine, json.dumps(self.call("me", session=other)))
+        self.assertEqual(self.call("me"), {"signed_in": False})
+        self.assertEqual(self.call("spin"), {"error": "Sign in to your account first."})
+
+    def test_clicks_at_once_give_one_prize(self):
+        session = self.member()
+        with ThreadPoolExecutor(6) as pool:
+            answers = list(pool.map(lambda _: self.call("spin", session=session), range(6)))
+        self.assertEqual(len({answer["prize"] for answer in answers}), 1)
+        self.assertEqual((self.count("wheel_spins"), self.count("rewards")), (1, 1))
+
+    def test_prizes_follow_their_weights(self):
+        with database(self.target) as db:
+            prizes = wheel.on_offer(db)
+        self.assertEqual([round(prize["chance"]) for prize in prizes], [50, 15, 20, 10, 5])
+        rounds = 20000
+        with patch("wheel.secrets.SystemRandom", return_value=random.Random(1)):
+            won = Counter(wheel.pick(prizes)["id"] for _ in range(rounds))
+        for prize in prizes:
+            self.assertAlmostEqual(won[prize["id"]] / rounds, prize["chance"] / 100, delta=.01)
+
+    def test_a_percentage_prize_is_taken_off_the_order(self):
+        session = self.member()
+        reward = self.win(session, 2)
+        self.assertEqual((reward["source"], reward["value"]), ("wheel", 15))
+        status, order = self.order(session, reward_id=reward["id"], expected_discount=53700)
+        self.assertEqual((status, order["total"]), (201, 358000 - 53700))
+        with urlopen(f"http://127.0.0.1:{self.server.server_port}{order['receipt_url']}") as response:
+            self.assertIn("<span>Wheel prize</span> <strong>−53.700 VND</strong>", response.read().decode())
+
+    def test_a_free_dish_must_be_in_the_cart(self):
+        session = self.member()
+        reward = self.win(session, 3)
+        self.assertEqual((reward["item_id"], reward["item"]), ("tiramisu", "Tiramisu"))
+        fields = {"reward_id": reward["id"], "expected_discount": 79000}
+        self.assertEqual(self.order(session, **fields)[0], 409)
+        with database(self.target) as db:
+            db.execute("INSERT INTO sold_out VALUES ('tiramisu')")
+        cart = {"diavola.regular.none": 1, "tiramisu": 2}
+        self.assertEqual(self.order(session, 2, items=cart, **fields)[0], 409)
+        with database(self.target) as db:
+            db.execute("DELETE FROM sold_out")
+        status, order = self.order(session, 3, items=cart, **fields)
+        self.assertEqual((status, order["total"]), (201, 179000 + 79000))
+
+    def test_an_account_with_the_fixed_discount_gets_no_spin(self):
+        with database(self.target) as db:
+            db.execute("UPDATE club_settings SET wheel = 0")
+        session = self.member(confirm=False)
+        with database(self.target) as db:
+            db.execute("UPDATE club_settings SET wheel = 1")
+            db.execute("UPDATE customers SET verified_at = 'now'")
+        account = self.call("me", session=session)
+        self.assertEqual((account["wheel"], account["rewards"][0]["source"]), (None, "welcome"))
+        self.assertIn("error", self.call("spin", session=session))
+        self.assertEqual(self.count("rewards"), 1)
+
+    def test_turning_the_wheel_off_gives_waiting_customers_the_fixed_discount(self):
+        session = self.member()
+        self.admin_form(wheel=None)
+        self.assertEqual(self.call("me", session=session)["rewards"][0]["value"], club.WELCOME)
+        with urlopen(f"http://127.0.0.1:{self.server.server_port}/") as response:
+            self.assertIn("Get 10% off your first order", response.read().decode())
+
+    def test_an_order_without_a_prize_ends_the_spin(self):
+        session = self.member()
+        self.assertEqual(self.order(session)[0], 201)
+        self.assertIsNone(self.call("me", session=session)["wheel"])
+        self.assertIn("error", self.call("spin", session=session))
+
+    def test_a_new_account_with_the_same_email_gets_the_same_prize(self):
+        session = self.member()
+        self.win(session, 0)
+        self.call("delete", {"password": self.guest["password"]}, session)
+        self.assertEqual((self.count("customers"), self.count("rewards"), self.count("demo_mail")), (0, 0, 0))
+        session = self.member("guest+again@example.com")
+        self.assertEqual(self.win(session, 4)["value"], 10)
+        self.call("delete", {"password": self.guest["password"]}, session)
+        with database(self.target) as db:
+            db.execute("UPDATE wheel_spins SET created = 0")
+            club.purge(db)
+        self.assertEqual(self.count("wheel_spins"), 0)
+
+    def test_admin_changes_the_chances(self):
+        self.member(confirm=False)
+        ids = [self.prize(position)["id"] for position in range(5)]
+        page, status, _ = self.admin_form(minimum="200000", days="7", **{f"weight{ids[0]}": "0", f"weight{ids[4]}": "55"})
+        self.assertEqual(status, 303)
+        self.assertIn("50.0 %", page)
+        self.assertIn("g•••@example.com", page)
+        self.assertNotIn("guest@example.com", page)
+        with database(self.target) as db:
+            self.assertEqual([(prize["value"], round(prize["chance"])) for prize in wheel.on_offer(db)],
+                             [(1, 15), (15, 20), (1, 10), (20, 55)])
+            self.assertIn("Valid for 7 days on orders of at least 200.000 VND", club.terms(db))
+            self.assertIn("Free Tiramisu (10% chance)", chatbot_context(db))
+
+    def test_admin_refuses_invalid_settings(self):
+        ids = [self.prize(position)["id"] for position in range(5)]
+        for changes in ({"days": "0"}, {"maximum": "0"}, {"minimum": "-1"}, {f"weight{ids[0]}": "1001"}, {f"weight{ids[0]}": "1.5"},
+                        {f"weight{ids[0]}": None}, {f"weight{key}": "0" for key in ids}):
+            with self.subTest(changes=changes):
+                _, status, answer = self.admin_form(**changes)
+                self.assertEqual(status, 400)
+                self.assertIn('class="error"', answer)
+                self.server.attempts.clear()
+        with database(self.target) as db:
+            self.assertEqual(wheel.settings(db), wheel.DEFAULTS)
+        with self.post("/admin/club", {"days": "1"}, form=True) as response:
+            self.assertEqual(response.status, 403)
+        with urlopen(f"http://127.0.0.1:{self.server.server_port}/admin/club") as response:
+            self.assertTrue(response.url.endswith("/admin/login"))
+
+    def test_the_wheel_is_translated(self):
+        for language, text in (("da", "Drej hjulet, og spar på din første ordre"), ("de", "Am Rad drehen und bei der ersten Bestellung sparen")):
+            with urlopen(f"http://127.0.0.1:{self.server.server_port}/?lang={language}") as response:
+                self.assertIn(text, response.read().decode().split('<script type="application/json"')[0])
+        self.assertEqual(localization.translate("Free Tiramisu", "da"), "Gratis Tiramisu")
 
 
 if __name__ == "__main__":
