@@ -66,6 +66,7 @@ ASSETS = {
     "/booking-filters.js": ("booking-filters.js", "text/javascript; charset=utf-8"),
     "/image-upload.js": ("image-upload.js", "text/javascript; charset=utf-8"),
     "/wheel.js": ("wheel.js", "text/javascript; charset=utf-8"),
+    "/club-popup.js": ("club-popup.js", "text/javascript; charset=utf-8"),
     "/club.js": ("club.js", "text/javascript; charset=utf-8"),
     "/chatbot.js": ("chatbot.js", "text/javascript; charset=utf-8"),
     "/hero.webp": ("hero.webp", "image/webp"),
@@ -1002,12 +1003,14 @@ class Handler(BaseHTTPRequestHandler):
                         details = location.view(location.load(db), self.language())
                         gallery, nav = showcase.public(db)
                         self.server.refresh_footer(db)
-                        offer = club.offer(db)
+                        prizes = wheel.on_offer(db)
+                        offer, popup = club.offer(prizes), club.popup(db, prizes, self.language())
                     gift_link = '<a href="/gift-cards">Gift cards</a>' if self.server.demo_payments else ""
                     gift_cta = '<a class="button gift-cta" href="/gift-cards">Buy a gift card</a>' if gift_link else ""
                     for marker, value in ((b"<!-- gift-link -->", gift_link), (b"<!-- gift-cta -->", gift_cta),
                                           *zip((b"<!-- club-title -->", b"<!-- club-text -->", b"<!-- club-button -->",
                                                 b"<!-- club-cart -->"), offer),
+                                          (b"<!-- club-popup -->", popup),
                                           (b"<!-- restaurant-location -->", details),
                                           (b"<!-- restaurant-showcase -->", gallery),
                                           (b"<!-- showcase-navigation -->", nav),
@@ -1017,9 +1020,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
         if path == "/club":
             with database(self.server.db_path) as db:
-                menu = catalog.load(db)
-                page = club.page(db, lambda key: self.menu_text(menu[key], "name", self.language()),
-                                 demo=self.server.classroom_demo)
+                page = club.page(db, self.language(), demo=self.server.classroom_demo)
             self.reply(200, layout("Customer club", page))
             return
         if path.startswith("/dish-photos/"):

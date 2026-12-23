@@ -36,19 +36,10 @@
   const wheelSection = find("club-wheel");
   const prizes = JSON.parse(wheelSection?.dataset.prizes || "[]");
   const money = value => new Intl.NumberFormat("vi-VN").format(value) + " VND";
-  const prizeName = prize => prize.kind === "item" ? t("Free {item}", { item: prize.item })
-    : t("{percent}% off", { percent: prize.value });
 
   if (prizes.length) {
     window.prizeWheel.draw(find("wheel"), prizes, t);
-    const percent = new Intl.NumberFormat(document.documentElement.lang, { style: "percent", maximumFractionDigits: 1 });
-    find("wheel-chances").append(...prizes.map(prize => {
-      const row = document.createElement("li");
-      const chance = document.createElement("strong");
-      chance.textContent = percent.format(prize.chance / 100);
-      row.append(prizeName(prize), " ", chance);
-      return row;
-    }));
+    window.prizeWheel.chances(find("wheel-chances"), prizes, t);
   }
 
   // The wheel is shown to guests, and to customers who still have their spin.
@@ -167,7 +158,7 @@
       // Keep the wheel on its prize until the customer leaves the page.
       wheelSection.hidden = false;
       find("wheel-text").textContent = "";
-      find("wheel-result").textContent = index >= 0 ? t("You won: {prize}!", { prize: prizeName(prizes[index]) })
+      find("wheel-result").textContent = index >= 0 ? t("You won: {prize}!", { prize: window.prizeWheel.name(prizes[index], t) })
         : t("Your prize is saved on your account.");
       find("wheel-result").focus({ preventScroll: true });
     } catch (problem) {

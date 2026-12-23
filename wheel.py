@@ -4,7 +4,10 @@ The browser only shows the turn. The prize is picked here, by weight, before the
 wheel moves, and is saved as a reward on the customer's account (see club.py).
 """
 
+import json
 import secrets
+
+import localization
 
 
 DEFAULTS = {"wheel": 1, "minimum": 150_000, "maximum": 100_000, "days": 14}
@@ -62,6 +65,14 @@ def on_offer(db):
     if not settings(db)["wheel"]:
         return []
     return [prize for prize in with_chances(every_prize(db)) if prize["chance"]]
+
+
+def for_browser(db, prizes, language):
+    """The prizes as wheel.js draws them, with the dishes' names in the guest's language."""
+    names = {row["item_id"]: row["name"] for row in db.execute("""SELECT item_id, name FROM menu_item_translations
+        WHERE language = ? AND item_id IN (SELECT item_id FROM wheel_prizes)""", (language,)) if row["name"]}
+    return json.dumps([{key: prize[key] for key in ("id", "kind", "value", "chance")} | {
+        "item": names.get(prize["item_id"]) or localization.translate(prize["item"] or "", language)} for prize in prizes])
 
 
 def pick(prizes):

@@ -9,7 +9,6 @@ sends it in the X-Customer-Session header. Only its hash is stored.
 
 from hashlib import sha256
 from html import escape
-import json
 import re
 import secrets
 import time
@@ -327,32 +326,44 @@ def terms(db):
             f"The discount is at most {money(limits['maximum'])}.")
 
 
-def offer(db):
+def offer(prizes):
     """What the front page tells guests who are not signed in: title, text, button and cart link."""
-    if wheel.on_offer(db):
+    if prizes:
         return ("Spin the wheel and save on your first order", "Join the customer club for free. Every field wins a prize.",
                 "Create account", "Create an account and win a discount on your first order")
     return ("Get 10% off your first order", "Join the customer club. It is free, and your discount is ready right away.",
             "Create account", "Create an account and get 10% off your first order")
 
 
-def page(db, dish_name, *, demo=False):
-    """The club page. club.js shows the forms or the account, depending on the session.
+def popup(db, prizes, language):
+    """The front page's invitation to join. club-popup.js decides when to open it."""
+    if not prizes:
+        return ""
+    return f"""<dialog id="club-popup" aria-labelledby="club-popup-title" data-prizes="{escape(wheel.for_browser(db, prizes, language), quote=True)}">
+      <form method="dialog"><button class="secondary club-popup-close" aria-label="Close">×</button></form>
+      <svg viewBox="-120 -120 240 240" role="img" aria-label="Wheel with prizes"></svg>
+      <h2 id="club-popup-title">Become a member and spin the wheel</h2>
+      <p>Win a discount or a free dish for your first order. Every field wins.</p>
+      <a class="button" href="/club">Become a member</a>
+      <form method="dialog"><button class="secondary">No thanks</button></form>
+      <details><summary>See prizes and chances</summary><ul class="wheel-chances"></ul>
+        <p class="field-help">{terms(db)}</p></details>
+    </dialog>"""
 
-    dish_name translates the name of a dish on the wheel, given its id.
-    """
-    prizes = [{"id": prize["id"], "kind": prize["kind"], "value": prize["value"], "chance": prize["chance"],
-               "item": dish_name(prize["item_id"]) if prize["item_id"] else ""} for prize in wheel.on_offer(db)]
+
+def page(db, language, *, demo=False):
+    """The club page. club.js shows the forms or the account, depending on the session."""
+    prizes = wheel.on_offer(db)
     lead = ("Create an account, spin the wheel and win a prize for your first order. Every field wins." if prizes
             else "Create an account and get 10% off your first order.")
-    wheel_section = f"""<section id="club-wheel" class="club-wheel" data-prizes="{escape(json.dumps(prizes), quote=True)}" aria-labelledby="wheel-title" hidden>
+    wheel_section = f"""<section id="club-wheel" class="club-wheel" data-prizes="{escape(wheel.for_browser(db, prizes, language), quote=True)}" aria-labelledby="wheel-title" hidden>
         <div class="wheel-frame"><svg id="wheel" viewBox="-120 -120 240 240" role="img" aria-label="Wheel with prizes"></svg></div>
         <div><h2 id="wheel-title">Spin the wheel</h2>
           <p id="wheel-text"></p>
           <button type="button" id="wheel-spin" hidden>Spin the wheel</button>
           <p id="wheel-result" class="wheel-result" role="status" tabindex="-1"></p>
           <p class="error" id="wheel-error" role="alert" hidden></p>
-          <details><summary>See prizes and chances</summary><ul id="wheel-chances"></ul>
+          <details><summary>See prizes and chances</summary><ul id="wheel-chances" class="wheel-chances"></ul>
             <p class="field-help">{terms(db)}</p></details></div>
       </section>""" if prizes else ""
     notice = ("<p class=\"club-notice\">This is a school demo. Use a fictional name and email, "

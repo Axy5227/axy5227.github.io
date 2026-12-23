@@ -18,6 +18,21 @@ window.prizeWheel = (() => {
     return `${(RADIUS * Math.cos(angle)).toFixed(2)} ${(RADIUS * Math.sin(angle)).toFixed(2)}`;
   }
 
+  function name(prize, t) {
+    return prize.kind === "item" ? t("Free {item}", { item: prize.item }) : t("{percent}% off", { percent: prize.value });
+  }
+
+  function chances(list, prizes, t) {
+    const percent = new Intl.NumberFormat(document.documentElement.lang, { style: "percent", maximumFractionDigits: 1 });
+    list.replaceChildren(...prizes.map(prize => {
+      const row = document.createElement("li");
+      const chance = document.createElement("strong");
+      chance.textContent = percent.format(prize.chance / 100);
+      row.append(name(prize, t), " ", chance);
+      return row;
+    }));
+  }
+
   function draw(svg, prizes, t) {
     const size = 360 / prizes.length;
     const turning = shape("g", { class: "wheel-turning" });
@@ -52,5 +67,5 @@ window.prizeWheel = (() => {
       { duration: 4200, easing: "cubic-bezier(.15, .75, .2, 1)", fill: "forwards" }).finished;
   }
 
-  return { draw, turn };
+  return { name, chances, draw, turn };
 })();

@@ -631,6 +631,17 @@ class WheelTests(OrderCase):
         with urlopen(f"http://127.0.0.1:{self.server.server_port}/admin/club") as response:
             self.assertTrue(response.url.endswith("/admin/login"))
 
+    def test_the_front_page_invites_guests_only_while_the_wheel_is_on(self):
+        def front():
+            with urlopen(f"http://127.0.0.1:{self.server.server_port}/?lang=da") as response:
+                return response.read().decode()
+
+        self.assertIn(">Bliv medlem, og drej hjulet</h2>", front())
+        self.assertIn("&quot;Sodavand&quot;", front())
+        with database(self.target) as db:
+            db.execute("UPDATE club_settings SET wheel = 0")
+        self.assertNotIn('id="club-popup"', front())
+
     def test_the_wheel_is_translated(self):
         for language, text in (("da", "Drej hjulet, og spar på din første ordre"), ("de", "Am Rad drehen und bei der ersten Bestellung sparen")):
             with urlopen(f"http://127.0.0.1:{self.server.server_port}/?lang={language}") as response:

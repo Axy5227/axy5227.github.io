@@ -844,3 +844,8 @@ Enter from 1 to 90 days.|Angiv fra 1 til 90 dage.|Nhập từ 1 đến 90 ngày.
 Enter a weight from 0 to 1,000 for every prize.|Angiv en vægt fra 0 til 1.000 for hver gevinst.|Nhập trọng số từ 0 đến 1.000 cho mỗi giải.|Geben Sie für jeden Preis ein Gewicht von 0 bis 1.000 ein.|Saisissez un poids de 0 à 1 000 pour chaque lot.
 At least one prize needs a weight above 0.|Mindst én gevinst skal have en vægt over 0.|Ít nhất một giải phải có trọng số lớn hơn 0.|Mindestens ein Preis braucht ein Gewicht über 0.|Au moins un lot doit avoir un poids supérieur à 0.
 On the house|Gratis|Miễn phí|Gratis|Offert
+Become a member and spin the wheel|Bliv medlem, og drej hjulet|Trở thành thành viên và quay vòng quay|Mitglied werden und am Rad drehen|Devenez membre et tournez la roue
+Win a discount or a free dish for your first order. Every field wins.|Vind en rabat eller en gratis ret til din første ordre. Alle felter vinder.|Nhận ưu đãi hoặc món miễn phí cho đơn hàng đầu tiên. Ô nào cũng có thưởng.|Gewinnen Sie einen Rabatt oder ein Gratisgericht für Ihre erste Bestellung. Jedes Feld gewinnt.|Gagnez une réduction ou un plat offert pour votre première commande. Chaque case est gagnante.
+Become a member|Bliv medlem|Trở thành thành viên|Mitglied werden|Devenir membre
+No thanks|Nej tak|Không, cảm ơn|Nein danke|Non merci
+Close|Luk|Đóng|Schließen|Fermer

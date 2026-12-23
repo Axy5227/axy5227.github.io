@@ -173,6 +173,8 @@ Ved start med --demo-payments kan gæsten købe et simuleret gavekort under /gif
 
 Gæster opretter en konto på /club med navn, e-mail og adgangskode, bekræfter e-mailen og drejer lykkehjulet én gang. Gevinsten gælder første ordre. Demoen sender ingen rigtige mails: bekræftelseslinket vises i en simuleret indbakke på kundens egen konto (`demo_mail`), virker én gang og udløber efter 24 timer.
 
+Forsiden viser hjulet i en pop op efter 3 sekunder (`club-popup.js`). Den vises ikke for kunder, der er logget ind, har varer i kurven eller har lukket den inden for 7 dage.
+
 Serveren vælger gevinsten ud fra vægtene i `wheel_prizes`, før hjulet bevæger sig; `wheel.js` viser kun resultatet. `wheel_spins` tillader ét spin pr. konto. En ny konto med samme e-mail får samme gevinst igen, og derfor gemmes en hash af e-mailen i 90 dage efter sletning. En gratis ret skal ligge i kurven.
 
 Under *Customer club* i admin ændres vægte, minimumskøb, højeste rabat og gyldighed, og hjulet kan slås fra. Så får nye kunder i stedet 10 % (`WELCOME` i `club.py`). Kunder, der allerede har de 10 %, får ikke et spin oveni.

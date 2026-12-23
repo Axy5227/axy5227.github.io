@@ -224,8 +224,20 @@ button.secondary:disabled { border-color: var(--line); background: var(--soft-gr
 #wheel-spin { margin-top: .8rem; font-size: 1.1rem; }
 .wheel-result:empty { display: none; }
 .wheel-result { font: 600 1.6rem/1.2 var(--serif); outline: none; }
-#wheel-chances { list-style: none; max-width: 300px; margin: .4rem 0; padding: 0; }
-#wheel-chances li { display: flex; justify-content: space-between; padding-block: .3rem; border-bottom: 1px solid var(--line); }
+.wheel-chances { list-style: none; max-width: 300px; margin: .4rem 0; padding: 0; }
+.wheel-chances li { display: flex; justify-content: space-between; padding-block: .3rem; border-bottom: 1px solid var(--line); }
+#club-popup { width: min(430px, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); padding: 1.3rem; border: 3px solid var(--peach-red); border-radius: 16px; background: var(--cream); color: var(--ink); text-align: center; }
+#club-popup::backdrop { background: var(--backdrop); }
+#club-popup svg { display: block; width: min(64%, 34dvh); margin: 0 auto .9rem; }
+#club-popup h2 { font-size: 1.75rem; }
+#club-popup p { margin-top: .5rem; }
+#club-popup .button, #club-popup form:not(:first-child) button { width: 100%; margin-top: .7rem; }
+#club-popup .button { background: var(--peach-red); color: var(--forest); font-size: 1.2rem; }
+#club-popup .button:hover { background: #fbb24d; }
+#club-popup .club-popup-close { position: absolute; top: .7rem; right: .7rem; min-width: 44px; padding: 0; font-size: 1.4rem; line-height: 1; }
+#club-popup details { margin-top: .9rem; text-align: left; }
+#club-popup summary { min-height: 32px; cursor: pointer; }
+#club-popup .wheel-chances { max-width: none; }
 #club-mail { margin-top: 1rem; }
 #club-mail > p { margin-top: .4rem; }
 .demo-mail { margin-block: .8rem; padding: .9rem 1rem; border: 1px solid var(--line); border-inline-start: 4px solid var(--peach-red); border-radius: 8px; background: var(--field); }
@@ -754,7 +766,7 @@ body:has(> .staff) > .site-foot { margin-top: auto; }
   .hero-inner > div, .confirmation:not([hidden]), .payment-panel { animation: rise-in 260ms ease-out both; }
   #side-nav[open] { animation: drawer-in 230ms ease-out both; }
   #side-nav[open]::backdrop, #dish-dialog[open]::backdrop { animation: fade-in 160ms ease-out both; }
-  #dish-dialog[open] { animation: rise-in 170ms ease-out both; }
+  #dish-dialog[open], #club-popup[open] { animation: rise-in 170ms ease-out both; }
   button[aria-busy="true"]::before { content: ""; width: .85rem; height: .85rem; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: turn 650ms linear infinite; }
 }
 @keyframes drawer-in { from { transform: translateX(-100%); } }
