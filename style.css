@@ -242,6 +242,15 @@ button.secondary:disabled { border-color: var(--line); background: var(--soft-gr
 #club-mail > p { margin-top: .4rem; }
 .demo-mail { margin-block: .8rem; padding: .9rem 1rem; border: 1px solid var(--line); border-inline-start: 4px solid var(--peach-red); border-radius: 8px; background: var(--field); }
 .demo-mail .button { margin-top: .7rem; }
+.consent { display: flex; align-items: flex-start; gap: .6rem; font-weight: 400; }
+.consent input { flex: none; width: 1.15rem; min-height: 0; height: 1.15rem; margin-top: .2rem; }
+.club-newsletter, #club-inbox { margin-block: 1.4rem; }
+#club-account h3 + p, #club-account h3 + button, .club-newsletter button { margin-top: .4rem; }
+.mail-body { margin-block: .5rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.privacy { max-width: 720px; }
+.privacy h2 { margin-top: 1.5rem; font-size: 1.5rem; }
+.privacy li { margin-top: .4rem; }
+.privacy .button { margin-top: 1rem; }
 .club-admin .panel { max-width: 760px; margin-top: 1rem; }
 .club-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); gap: .6rem; max-width: 760px; margin: 1rem 0; }
 .club-figures div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: .7rem .8rem; border: 1px solid var(--line); border-radius: 10px; background: var(--paper); }

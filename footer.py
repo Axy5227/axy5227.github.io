@@ -52,7 +52,8 @@ def view(details, *, gift_cards=False, storefront=False):
     if gift_cards:
         links.append(("/gift-cards", "Gift cards"))
     links += [(f"{home}#besoeg", "Pickup & contact"), (f"{home}#help", "Help"),
-              (f"{home}#ordering-terms", "Ordering terms"), (f"{home}#saved-checkout", "Saved checkout details")]
+              (f"{home}#ordering-terms", "Ordering terms"), (f"{home}#saved-checkout", "Saved checkout details"),
+              ("/privacy", "Privacy")]
     quick = "".join(f'<li><a href="{href}">{escape(label)}</a></li>' for href, label in links)
     contact = "".join(f"<li>{line}</li>" for line in contact_lines(details["contact"]))
     social = "".join(social_icon(key, details["socials"].get(key)) for key in showcase.NETWORKS)

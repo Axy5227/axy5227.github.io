@@ -41,6 +41,8 @@ import localization
 import location
 import menu_options
 import migrations
+import newsletter
+import privacy
 import wheel
 
 try:
@@ -493,6 +495,7 @@ ADMIN_ICONS = {
     "location": '<path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>',
     "photos": '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-8 7"/>',
     "club": '<circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/><circle cx="12" cy="12" r="2"/>',
+    "newsletter": '<rect x="3" y="6" width="18" height="13" rx="1"/><path d="M3 7l9 7 9-7"/>',
     "gifts": '<rect x="3" y="8" width="18" height="13" rx="1"/><path d="M3 12h18M12 8v13M12 8c-2-4-6-4-6-1s6 1 6 1 6 2 6-1-4-3-6 1"/>',
 }
 
@@ -510,7 +513,8 @@ def admin_navigation(db, orders):
         ("Restaurant", (("hours", "#service", "Hours and capacity", None), ("location", "#location-admin", "Contact and location", None),
                         ("photos", "/admin/showcase", "Photos, reviews and social links", None))),
         ("Sales", (("gifts", "/admin/gift-cards", "Gift cards", None),
-                   ("club", "/admin/club", "Customer club", None))),
+                   ("club", "/admin/club", "Customer club", None),
+                   ("newsletter", "/admin/newsletter", "Newsletter", None))),
     )
     sections = "".join(
         f'<section class="admin-nav-group" aria-labelledby="admin-nav-{index}"><h2 id="admin-nav-{index}">{title}</h2><ul>'
@@ -745,7 +749,8 @@ def chatbot_context(db):
         "a new customer creates an account, confirms the email and spins the wheel once for a prize on the first order. Prizes: "
         + ", ".join(f"{club_admin.prize_name(prize)} ({prize['chance']:.0f}% chance)" for prize in prizes) + "."
         if prizes else f"a new account gets {club.WELCOME}% off the first order.")
-        + f" {club.terms(db)} Guests sign up on the Customer club page. There are no other discounts.")
+        + f" {club.terms(db)} Guests sign up on the Customer club page. There are no other discounts. "
+                 "The newsletter is voluntary and not needed for a discount.")
     contact = location.summary(db)
     lines.append(f"ADDRESS: {contact['address'] or 'not listed'}. PHONE: {contact['phone'] or 'not listed'}.")
     return "\n".join(lines)
@@ -1023,6 +1028,9 @@ class Handler(BaseHTTPRequestHandler):
                 page = club.page(db, self.language(), demo=self.server.classroom_demo)
             self.reply(200, layout("Customer club", page))
             return
+        if path == "/privacy":
+            self.reply(200, layout("Privacy", privacy.page()))
+            return
         if path.startswith("/dish-photos/"):
             filename = path.removeprefix("/dish-photos/")
             dish = filename.removesuffix(".webp")
@@ -1085,6 +1093,19 @@ class Handler(BaseHTTPRequestHandler):
                         self.reply(404, layout("Gift cards", "<h1>Gift card not found.</h1>"))
                 else:
                     self.reply(404, layout("Gift cards", "<h1>Gift cards unavailable</h1>"))
+                return
+            if path == "/unsubscribe":
+                token = parse_qs(urlsplit(self.path).query).get("mail", [""])[0]
+                known = newsletter.owner(db, token) is not None
+                self.reply(200, layout("Unsubscribe", newsletter.unsubscribe_view(token, valid=known)))
+                return
+            if path == "/admin/newsletter":
+                session = self.session(db)
+                if not session:
+                    self.redirect("/admin/login")
+                    return
+                sent = parse_qs(urlsplit(self.path).query).get("sent") == ["1"]
+                self.reply(200, admin_page(newsletter.admin_view(db, session["csrf"], sent=sent)))
                 return
             if path == "/admin/club":
                 session = self.session(db)
@@ -1327,6 +1348,17 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self.json(200, {"received": True})
             return
+        if path == "/unsubscribe" and self.headers.get_content_type() == "application/x-www-form-urlencoded":
+            try:
+                token = parse_qs(raw, max_num_fields=2).get("mail", [""])[0]
+            except ValueError:
+                token = ""
+            with database(self.server.db_path) as db:
+                customer = newsletter.owner(db, token)
+                if customer is not None and newsletter.subscribed(db, customer):
+                    newsletter.record(db, customer, False, localization.translate("Unsubscribe", self.language()), self.language(), "link")
+            self.reply(200, layout("Unsubscribe", newsletter.unsubscribe_view(valid=customer is not None, done=customer is not None)))
+            return
         if path == "/book" and self.headers.get_content_type() == "application/x-www-form-urlencoded":
             try:
                 form = {key: values[0] for key, values in parse_qs(raw, max_num_fields=8).items()}
@@ -1391,7 +1423,8 @@ class Handler(BaseHTTPRequestHandler):
                     self.json(200, {}, {"Set-Cookie": self.checkout_cookie()})
             return
         if path in {"/api/club/signup", "/api/club/login", "/api/club/logout", "/api/club/delete",
-                    "/api/club/confirm", "/api/club/resend", "/api/club/spin"}:
+                    "/api/club/confirm", "/api/club/resend", "/api/club/spin",
+                    "/api/club/newsletter", "/api/club/data"}:
             if self.headers.get_content_type() != "application/json":
                 self.json(415, {"error": "Invalid form."})
                 return
@@ -1464,7 +1497,7 @@ class Handler(BaseHTTPRequestHandler):
                         "/admin/status", "/admin/pause", "/admin/hours", "/admin/special-hours", "/admin/delivery",
                         "/admin/bookings/settings", "/admin/bookings/status", "/admin/bookings/move", "/admin/location", "/admin/allergens", "/admin/allergens/demo",
                         "/admin/showcase/photo", "/admin/showcase/review", "/admin/showcase/social",
-                        "/admin/gift-cards/redeem", "/admin/gift-cards/find", "/admin/club"}:
+                        "/admin/gift-cards/redeem", "/admin/gift-cards/find", "/admin/club", "/admin/newsletter"}:
             self.json(404, {"error": "Page not found."})
             return
         if self.headers.get_content_type() != "application/x-www-form-urlencoded":
@@ -1505,6 +1538,22 @@ class Handler(BaseHTTPRequestHandler):
                 db.commit()
                 saved = "&saved=1" if path.endswith("/redeem") else ""
                 self.redirect(f"/admin/gift-cards?card={card_id}{saved}#gift-history")
+                return
+            if path == "/admin/newsletter":
+                sending = form.get("action") == "send"
+                try:
+                    if sending:
+                        newsletter.send(db, form)
+                    else:
+                        newsletter.draft(form)
+                except ValueError as error:
+                    self.reply(400, admin_page(newsletter.admin_view(db, session["csrf"], form, error=str(error))))
+                    return
+                if sending:
+                    db.commit()
+                    self.redirect("/admin/newsletter?sent=1")
+                else:
+                    self.reply(200, admin_page(newsletter.admin_view(db, session["csrf"], form, preview=True)))
                 return
             if path == "/admin/club":
                 try:
@@ -1678,6 +1727,8 @@ class Handler(BaseHTTPRequestHandler):
             with database(self.server.db_path) as db:
                 db.write_lock()
                 customer_id = club.sign_up(db, name, email, salt, digest, self.language())
+                newsletter.record(db, customer_id, form.get("newsletter") == "1",
+                                  localization.translate(newsletter.CONSENT, self.language()), self.language(), "signup")
                 return {"session": club.start_session(db, customer_id)}
         if action == "logout":
             with database(self.server.db_path) as db:
@@ -1687,13 +1738,23 @@ class Handler(BaseHTTPRequestHandler):
             with database(self.server.db_path) as db:
                 club.confirm(db, form.get("token"))
             return {}
-        if action in {"resend", "spin"}:
+        if action in {"resend", "spin", "newsletter", "data"}:
             with database(self.server.db_path) as db:
                 # The lock makes a second click wait, and then get the prize of the first.
                 db.write_lock()
                 customer = club.signed_in(db, token)
                 if not customer:
                     raise ValueError("Sign in to your account first.")
+                if action == "newsletter":
+                    granted = form.get("granted")
+                    if type(granted) is not bool:
+                        raise ValueError("Invalid form.")
+                    if granted != newsletter.subscribed(db, customer["id"]):
+                        newsletter.record(db, customer["id"], granted, localization.translate(
+                            newsletter.CONSENT if granted else "Unsubscribe", self.language()), self.language(), "account")
+                    return {}
+                if action == "data":
+                    return privacy.export(db, customer)
                 if action == "spin":
                     return {"prize": club.spin(db, customer)}
                 if not self.server.allow_login(("club-mail", customer["id"])):

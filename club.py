@@ -14,6 +14,7 @@ import secrets
 import time
 
 import customer_memory
+import newsletter
 import operations
 import wheel
 
@@ -72,6 +73,7 @@ def initialize(db):
         CREATE INDEX IF NOT EXISTS demo_mail_by_customer ON demo_mail(customer_id);
     """)
     wheel.initialize(db)
+    newsletter.initialize(db)
     columns = db.columns("orders")
     for column, definition in (
         ("customer_id", "INTEGER REFERENCES customers(id) ON DELETE SET NULL"),
@@ -233,10 +235,13 @@ def account(db, customer):
     rewards = [{field: row[field] for field in fields} for row in rows
                if row["source"] not in FIRST_ORDER or not has_ordered(db, customer["id"], row["order_ref"])]
     state = wheel_state(db, customer)
+    subscribed = newsletter.subscribed(db, customer["id"])
+    unconfirmed = not customer["verified_at"] and (state == "confirm" or subscribed)
     mail = db.execute("SELECT token FROM demo_mail WHERE customer_id = ? AND expires > ?",
-                      (customer["id"], int(time.time()))).fetchone() if state == "confirm" else None
+                      (customer["id"], int(time.time()))).fetchone() if unconfirmed else None
     return {"signed_in": True, "name": customer["name"], "email": customer["email"],
             "phone": customer["phone"] or "", "rewards": rewards, "wheel": state,
+            "confirm": unconfirmed, "newsletter": subscribed, "inbox": newsletter.inbox(db, customer["id"]),
             "confirm_link": f"/club?confirm={mail['token']}" if mail else None}
 
 
@@ -376,7 +381,7 @@ def page(db, language, *, demo=False):
         <p class="field-help">{terms(db)}</p>{notice}</div>
       <section id="club-mail" class="panel" aria-labelledby="mail-title" hidden>
         <h2 id="mail-title" tabindex="-1">Confirm your email</h2>
-        <p>Confirm your email before you spin the wheel.</p>
+        <p id="mail-reason"></p>
         <p class="field-help">This is a simulated inbox. No real email is sent.</p>
         <article class="demo-mail" id="demo-mail"><p><strong>Nordic Napels</strong></p>
           <p>Welcome to the customer club. Confirm your email with the button below. The link works once, within 24 hours.</p>
@@ -394,8 +399,10 @@ def page(db, language, *, demo=False):
               <label>Email<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
               <label>Password<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="256" required aria-describedby="password-help"></label>
               <p class="field-help" id="password-help">At least 8 characters.</p>
+              <label class="consent"><input type="checkbox" name="newsletter" value="1"> <span>{newsletter.CONSENT}</span></label>
               <button>Create account</button>
               <p class="field-help">We save your name, email and orders on your account. You can delete the account at any time.</p>
+              <p class="field-help"><a href="/privacy">Privacy</a></p>
             </form></section>
           <section class="panel login" aria-labelledby="signin-title"><h2 id="signin-title">Sign in</h2>
             <form id="club-login">
@@ -415,6 +422,17 @@ def page(db, language, *, demo=False):
         <div class="receipt-actions"><a class="button" href="/#menu">Order now</a>
           <button type="button" class="secondary" id="club-logout">Sign out</button></div>
         <p class="field-help">You stay signed in until you close this tab.</p>
+        <section class="club-newsletter" aria-labelledby="newsletter-title"><h3 id="newsletter-title">Newsletter</h3>
+          <p id="newsletter-state" role="status"></p>
+          <p class="field-help" id="newsletter-terms">{newsletter.CONSENT}</p>
+          <p class="error" id="newsletter-error" role="alert" hidden></p>
+          <button type="button" class="secondary" id="newsletter-toggle"></button></section>
+        <section id="club-inbox" aria-labelledby="inbox-title" hidden><h3 id="inbox-title">Simulated inbox</h3>
+          <p class="field-help">No real email is sent.</p><div id="inbox-mails"></div></section>
+        <h3>Your data</h3>
+        <p class="error" id="data-error" role="alert" hidden></p>
+        <button type="button" class="secondary" id="club-data">Download my data</button>
+        <p class="field-help"><a href="/privacy">Privacy</a></p>
         <details><summary>Delete my account</summary>
           <form id="club-delete">
             <p>Your account and unused discounts are deleted. The restaurant keeps the orders you already placed.</p>

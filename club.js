@@ -44,7 +44,9 @@
 
   // The wheel is shown to guests, and to customers who still have their spin.
   function showWheel(account) {
-    find("club-mail").hidden = account.wheel !== "confirm";
+    find("club-mail").hidden = !account.confirm;
+    find("mail-reason").textContent = t(account.wheel === "confirm" ? "Confirm your email before you spin the wheel."
+      : "Confirm your email to get the newsletter.");
     find("demo-mail").hidden = !account.confirm_link;
     if (account.confirm_link) find("confirm-link").href = sitePrefix + account.confirm_link;
     if (!wheelSection) return;
@@ -53,6 +55,37 @@
     find("wheel-text").textContent = t(account.wheel === "spin" ? "You have one spin. The prize is saved on your account."
       : account.wheel === "confirm" ? "Your spin is ready when your email is confirmed."
       : "Create an account to get your spin.");
+  }
+
+  function mailView(mail) {
+    const view = document.createElement("article");
+    view.className = "demo-mail";
+    const line = (text, className = "") => {
+      const node = document.createElement("p");
+      node.className = className;
+      node.append(text);
+      view.append(node);
+      return node;
+    };
+    const subject = document.createElement("strong");
+    subject.textContent = "[ADV] " + mail.subject;
+    line(subject);
+    line("Nordic Napels · " + mail.date, "field-help");
+    line(mail.body, "mail-body");
+    const link = document.createElement("a");
+    link.href = sitePrefix + mail.unsubscribe;
+    link.textContent = t("Unsubscribe");
+    line(t("You get this email because you said yes to the newsletter."), "field-help").append(" ", link);
+    return view;
+  }
+
+  function showNewsletter(account) {
+    find("newsletter-state").textContent = t(account.newsletter ? "You get our newsletter." : "You do not get our newsletter.");
+    find("newsletter-terms").hidden = account.newsletter;
+    find("newsletter-toggle").textContent = t(account.newsletter ? "Unsubscribe" : "Yes, sign me up");
+    find("newsletter-toggle").dataset.granted = account.newsletter ? "" : "1";
+    find("club-inbox").hidden = !account.inbox.length;
+    find("inbox-mails").replaceChildren(...account.inbox.map(mailView));
   }
 
   async function show(focus = false) {
@@ -70,6 +103,7 @@
     if (!account.signed_in) return;
     find("account-name").textContent = account.name;
     find("account-email").textContent = account.email;
+    showNewsletter(account);
     const reward = account.rewards[0];
     find("account-reward").hidden = !reward;
     find("account-no-reward").hidden = Boolean(reward);
@@ -85,7 +119,7 @@
         }).format(new Date(reward.expires * 1000))
       });
     }
-    if (focus) find(account.wheel === "confirm" ? "mail-title" : "account-title").focus();
+    if (focus) find(account.confirm ? "mail-title" : "account-title").focus();
   }
 
   function handle(form, action, done) {
@@ -141,6 +175,40 @@
       error.hidden = false;
     } finally {
       event.target.disabled = false;
+    }
+  });
+
+  find("newsletter-toggle").addEventListener("click", async event => {
+    const error = find("newsletter-error");
+    const button = event.target;
+    button.disabled = true;
+    error.hidden = true;
+    try {
+      const result = await call("newsletter", { granted: Boolean(button.dataset.granted) });
+      if (result.error) throw Object.assign(new Error(), { refusal: result.error });
+      await show();
+    } catch (problem) {
+      error.textContent = problem.refusal || t("Could not reach the customer club. Try again.");
+      error.hidden = false;
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  find("club-data").addEventListener("click", async () => {
+    const error = find("data-error");
+    error.hidden = true;
+    try {
+      const result = await call("data", {});
+      if (result.error) throw Object.assign(new Error(), { refusal: result.error });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([JSON.stringify(result, null, 2)], { type: "application/json" }));
+      link.download = "nordic-napels-my-data.json";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+    } catch (problem) {
+      error.textContent = problem.refusal || t("Could not reach the customer club. Try again.");
+      error.hidden = false;
     }
   });
 

@@ -20,6 +20,8 @@ from app import RestaurantServer, chatbot_context, database, initialize, provisi
 import club
 import gifts
 import localization
+import newsletter
+import privacy
 import wheel
 from operations import LOCAL_ZONE, order_window
 from storage import INTEGRITY_ERRORS
@@ -450,7 +452,7 @@ class DiscountTests(OrderCase):
         self.assertEqual(self.order(session, 2, **fields | {"reward_id": reward})[0], 201)
 
 
-class WheelTests(OrderCase):
+class WheelCase(OrderCase):
     wheel = 1
 
     def member(self, email="guest@example.com", confirm=True):
@@ -485,6 +487,8 @@ class WheelTests(OrderCase):
                        cookie, True) as response:
             return page, response.status, response.read().decode()
 
+
+class WheelTests(WheelCase):
     def test_the_email_must_be_confirmed_before_the_spin(self):
         session = self.member(confirm=False)
         account = self.call("me", session=session)
@@ -647,6 +651,130 @@ class WheelTests(OrderCase):
             with urlopen(f"http://127.0.0.1:{self.server.server_port}/?lang={language}") as response:
                 self.assertIn(text, response.read().decode().split('<script type="application/json"')[0])
         self.assertEqual(localization.translate("Free Tiramisu", "da"), "Gratis Tiramisu")
+
+
+class NewsletterTests(WheelCase):
+    letter = {"subject": "Winter <menu>", "body": "New pizza.\nSee you soon."}
+
+    def join(self, email="guest@example.com", confirm=True, **fields):
+        session = self.call("signup", self.guest | {"email": email} | fields)["session"]
+        if confirm:
+            self.assertEqual(self.confirm(session), {})
+        return session
+
+    def answers(self):
+        with database(self.target) as db:
+            return [tuple(row) for row in db.execute("SELECT granted, wording, language, source FROM consent_events ORDER BY id")]
+
+    def publish(self, number=1, **changes):
+        with database(self.target) as db:
+            newsletter.send(db, self.letter | {"request_key": f"{number:032x}"} | changes)
+
+    def test_every_answer_is_kept_with_its_wording(self):
+        session = self.call("signup", self.guest | {"newsletter": "1"}, query="?lang=da")["session"]
+        self.assertTrue(self.call("me", session=session)["newsletter"])
+        for granted in (True, False, False, True):
+            self.assertEqual(self.call("newsletter", {"granted": granted}, session), {})
+        danish = localization.translate(newsletter.CONSENT, "da")
+        self.assertIn("trække mit samtykke tilbage", danish)
+        self.assertEqual(self.answers(), [(1, danish, "da", "signup"), (0, "Unsubscribe", "en", "account"),
+                                          (1, newsletter.CONSENT, "en", "account")])
+        self.assertIn("error", self.call("newsletter", {"granted": "yes"}, session))
+        self.assertIn("error", self.call("newsletter", {"granted": True}))
+
+    def test_the_newsletter_is_never_a_condition(self):
+        session = self.join()
+        self.assertFalse(self.call("me", session=session)["newsletter"])
+        self.assertEqual(self.answers()[0][0], 0)
+        self.assertIn("prize", self.call("spin", session=session))
+        with urlopen(f"http://127.0.0.1:{self.server.server_port}/club") as response:
+            field = re.search(r'<input type="checkbox" name="newsletter"[^>]*>', response.read().decode())[0]
+        self.assertNotIn("checked", field)
+        self.assertNotIn("required", field)
+
+    def test_only_confirmed_customers_with_a_yes_get_it(self):
+        yes = self.join(newsletter="1")
+        no = self.join("no@example.com")
+        unconfirmed = self.join("unconfirmed@example.com", confirm=False, newsletter="1")
+        withdrawn = self.join("withdrawn@example.com", newsletter="1")
+        self.call("newsletter", {"granted": False}, withdrawn)
+        self.publish()
+        self.publish()
+        self.assertEqual([len(self.call("me", session=session)["inbox"]) for session in (yes, no, unconfirmed, withdrawn)], [1, 0, 0, 0])
+        self.assertEqual((self.count("newsletters"), self.count("newsletter_mail")), (1, 1))
+
+    def test_the_link_unsubscribes_with_a_button_and_keeps_the_prize(self):
+        session = self.join(newsletter="1")
+        self.win(session, 0)
+        self.publish()
+        link = self.call("me", session=session)["inbox"][0]["unsubscribe"]
+        with urlopen(f"http://127.0.0.1:{self.server.server_port}{link}") as response:
+            self.assertIn('method="post" action="/unsubscribe"', response.read().decode())
+            # With "no-referrer" the browser sends "Origin: null", and the button is refused.
+            self.assertEqual(response.headers["Referrer-Policy"], "same-origin")
+        self.assertTrue(self.call("me", session=session)["newsletter"])
+        for _ in range(2):
+            with self.post("/unsubscribe", {"mail": link.split("mail=")[1]}, form=True) as response:
+                self.assertIn("You are unsubscribed", response.read().decode())
+        account = self.call("me", session=session)
+        self.assertEqual((account["newsletter"], len(account["rewards"])), (False, 1))
+        self.assertEqual([answer[3] for answer in self.answers()], ["signup", "link"])
+        self.assertRaises(ValueError, self.publish, 2)
+        with self.post("/unsubscribe", {"mail": "unknown"}, form=True) as response:
+            self.assertIn("no longer valid", response.read().decode())
+
+    def test_admin_previews_and_sends(self):
+        session = self.join(newsletter="1")
+        provision_admin(self.target, "", classroom_demo=True)
+        with self.post("/admin/login", {"username": "Testadmin", "password": "admin123"}, form=True) as response:
+            cookie = {"Cookie": response.headers["Set-Cookie"].split(";")[0]}
+        with urlopen(Request(f"http://127.0.0.1:{self.server.server_port}/admin/newsletter", headers=cookie)) as response:
+            csrf = {"csrf": re.search(r'name="csrf" value="([^"]+)"', response.read().decode())[1]}
+        with self.post("/admin/newsletter", self.letter | csrf | {"action": "preview"}, cookie, True) as response:
+            page = response.read().decode()
+        self.assertIn("[ADV] Winter &lt;menu&gt;", page)
+        self.assertNotIn("<menu>", page)
+        self.assertEqual(self.count("newsletters"), 0)
+        key = {"request_key": re.search(r'name="request_key" value="([^"]+)"', page)[1]}
+        for _ in range(2):
+            with self.post("/admin/newsletter", self.letter | csrf | key | {"action": "send"}, cookie, True) as response:
+                self.assertEqual(response.status, 303)
+        mail, = self.call("me", session=session)["inbox"]
+        self.assertEqual((mail["subject"], mail["body"]), ("Winter <menu>", "New pizza.\nSee you soon."))
+        for change in ({"subject": " "}, {"subject": "x" * 101}, {"body": ""}, {"body": "x" * 1501}, {"request_key": "short"}):
+            with self.post("/admin/newsletter", self.letter | csrf | key | {"action": "send"} | change, cookie, True) as response:
+                self.assertEqual(response.status, 400)
+        with self.post("/admin/newsletter", self.letter | {"action": "send"}, form=True) as response:
+            self.assertEqual(response.status, 403)
+
+    def test_customers_download_their_own_data(self):
+        session = self.join(newsletter="1")
+        self.order(session, note="No onions")
+        self.join("other@example.com")
+        self.publish()
+        data = self.call("data", session=session)
+        self.assertEqual((data["account"]["email"], data["orders"][0]["note"], len(data["newsletters"])),
+                         ("guest@example.com", "No onions", 1))
+        text = json.dumps(data)
+        for secret in ("other@example.com", "digest", "salt", "token", "unsubscribe?"):
+            self.assertNotIn(secret, text)
+        self.assertEqual(self.call("data"), {"error": "Sign in to your account first."})
+
+    def test_deleting_the_account_removes_the_answers_and_mails(self):
+        session = self.join(newsletter="1")
+        self.publish()
+        self.call("delete", {"password": self.guest["password"]}, session)
+        self.assertEqual((self.count("consent_events"), self.count("newsletter_mail")), (0, 0))
+
+    def test_the_privacy_page_is_translated(self):
+        for language in localization.LANGUAGES:
+            with urlopen(f"http://127.0.0.1:{self.server.server_port}/privacy?lang={language}") as response:
+                page = response.read().decode().split('<script type="application/json"')[0]
+            for title, lines in privacy.SECTIONS:
+                for text in (title, *lines):
+                    self.assertIn(localization.translate(text, language), page)
+                    if language != "en":
+                        self.assertNotEqual(localization.translate(text, language), text)
 
 
 if __name__ == "__main__":
