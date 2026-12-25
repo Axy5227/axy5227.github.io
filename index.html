@@ -116,12 +116,14 @@
         <div class="cart-heading"><h2 id="cart-title">Your order</h2><span class="pill" id="cart-mode">Pickup</span></div>
         <p id="cart-feedback" class="visually-hidden" role="status"></p>
         <p id="cart-empty">Add an item from the menu.</p>
+        <p id="reorder-notice" class="club-notice" role="status" hidden></p>
         <p id="pickup-estimate" class="field-help"></p>
         <ul id="cart-items" class="cart-items"></ul>
         <div id="checkout" hidden>
           <div id="cart-reward" class="cart-reward" hidden>
             <label class="remember-checkout"><input id="use-reward" type="checkbox" checked aria-describedby="reward-help"> <span id="reward-name"></span></label>
             <p class="field-help" id="reward-help" hidden></p>
+            <label id="reward-pick" hidden>Your discounts<select id="reward-select"></select></label>
           </div>
           <p class="cart-reward" id="cart-club-link" hidden><a href="/club"><!-- club-cart --></a></p>
           <div class="total delivery-fee-line" id="cart-discount" hidden><span>Discount</span><span id="cart-discount-amount"></span></div>

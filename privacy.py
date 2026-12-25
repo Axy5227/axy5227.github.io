@@ -8,7 +8,8 @@ SECTIONS = (
     ("What we save", (
         "Your account: name, email, language, the phone number from your latest order, and a coded form of your password. We use it to sign you in and fill in your order.",
         "Your orders: name, phone number, food, and the address for delivery. We use them to prepare and deliver your food.",
-        "Your prize from the wheel, and the discounts you have used.",
+        "Your prize from the wheel, your points, and the discounts you have used.",
+        "The day and month of your birthday, if you give them, to give you a free dessert. We never ask for the year.",
         "Your answer about the newsletter, with the words you saw and the time. We send the newsletter only if you say yes.",
     )),
     ("How long we keep it", (
@@ -50,6 +51,9 @@ def export(db, customer):
                           FROM orders WHERE customer_id = ? ORDER BY id"""),
         "rewards": rows("""SELECT source, kind, value, item_id, minimum, maximum, expires, status, order_ref, created
                            FROM rewards WHERE customer_id = ? ORDER BY id"""),
+        "points": customer["points"],
+        "birthday": {"month": customer["birth_month"], "day": customer["birth_day"]},
+        "point_events": rows("SELECT kind, change, balance, order_ref, created FROM point_events WHERE customer_id = ? ORDER BY id"),
         "wheel_spins": rows("SELECT created FROM wheel_spins WHERE customer_id = ?"),
         "newsletter_answers": rows("""SELECT granted, wording, language, source, created FROM consent_events
                                       WHERE customer_id = ? ORDER BY id"""),

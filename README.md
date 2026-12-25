@@ -181,6 +181,10 @@ Under *Customer club* i admin ændres vægte, minimumskøb, højeste rabat og gy
 
 Rabatten trækkes fra maden før levering og gavekort. Serveren beregner den og kontrollerer, at hverken kontoen eller telefonnummeret har bestilt før. Gevinsten reserveres sammen med ordren, frigives ved annullering eller en demobetaling, der ikke er gennemført efter 15 minutter, og er brugt, når ordren er afhentet. Rabatter kan ikke bruges sammen med rigtig Stripe-betaling.
 
+Ved afhentning giver en medlemsordre 1 point pr. 10.000 VND mad (efter rabat, uden levering), én gang pr. ordre (`points.py`, historik i `point_events`). 100 point kan veksles til 50.000 VND rabat. Saldoen kan ikke blive negativ.
+
+Kunden kan frivilligt gemme dag og måned for sin fødselsdag (`birthday.py`). Fra 7 dage før til 7 dage efter lægges en gratis dessert på kontoen, højst én gang om året; datoen kan ændres én gang om året. Kontoen viser de seneste fem ordrer med *Order again*, som fylder kurven med det, der stadig findes på menuen. Har kunden flere gevinster, vælges én pr. ordre i kurven.
+
 Nyhedsbrevet er frivilligt og koster ikke gevinsten. `consent_events` gemmer hvert ja og nej med den præcise tekst, sprog og tidspunkt. Admin skriver nyhedsbrevet under *Newsletter*; det går kun til kunder med et gyldigt ja og en bekræftet e-mail og lander i deres simulerede indbakke. Afmelding sker på kontoen eller via linket i mailen. /privacy beskriver, hvad der gemmes, og kunden kan hente sine data som JSON.
 
 Streamlit Cloud fjerner cookies, så login gemmes i browserens `sessionStorage` og sendes i headeren `X-Customer-Session`. Kunden er logget ind, til fanen lukkes. Kunden kan slette sin konto; ordrerne beholdes uden kobling til den. I undervisningsdemoen slettes konti efter 90 dage uden aktivitet.

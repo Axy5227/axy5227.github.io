@@ -57,6 +57,79 @@
       : "Create an account to get your spin.");
   }
 
+  const day = value => new Intl.DateTimeFormat(document.documentElement.lang, {
+    timeZone: "Asia/Ho_Chi_Minh", day: "numeric", month: "long", year: "numeric"
+  }).format(value);
+
+  function node(tag, text, className = "") {
+    const element = document.createElement(tag);
+    element.textContent = text;
+    element.className = className;
+    return element;
+  }
+
+  function rewardTitle(reward) {
+    if (reward.source === "birthday") return t("Happy birthday: free {item}", { item: reward.item });
+    if (reward.source === "points") return t("{amount} off from your points", { amount: money(reward.value) });
+    return reward.kind === "item" ? t("Free {item} with your first order", { item: reward.item })
+      : t("{percent}% off your first order", { percent: reward.value });
+  }
+
+  function rewardView(reward) {
+    const view = node("div", "", "club-reward");
+    const terms = [t("For orders of at least {minimum} before delivery.", { minimum: money(reward.minimum) })];
+    if (reward.kind === "item") terms.push(t("Add {item} to your cart, and it is free.", { item: reward.item }));
+    else if (reward.maximum) terms.push(t("The discount is at most {maximum}.", { maximum: money(reward.maximum) }));
+    view.append(node("strong", rewardTitle(reward)),
+      node("p", t("Use it before {date}.", { date: day(new Date(reward.expires * 1000)) })),
+      node("p", terms.join(" "), "field-help"));
+    if (reward.reserved) view.append(node("p", t("It is held for your unfinished payment."), "field-help"));
+    return view;
+  }
+
+  let balance = 0;
+  function showPoints(points) {
+    balance = points.balance;
+    find("points-balance").textContent = t("{count} points", { count: points.balance });
+    find("points-progress").max = points.cost;
+    find("points-progress").value = Math.min(points.balance, points.cost);
+    find("points-terms").textContent = [t("You get 1 point for every {amount} of food when your order is picked up.", { amount: money(points.worth) }),
+      t("{count} points give {amount} off an order of at least {minimum}.",
+        { count: points.cost, amount: money(points.value), minimum: money(points.minimum) })].join(" ");
+    const button = find("points-exchange");
+    button.textContent = t("Exchange {count} points for {amount} off", { count: points.cost, amount: money(points.value) });
+    button.disabled = points.balance < points.cost;
+    find("points-history").hidden = !points.history.length;
+    find("points-history").querySelector("ul").replaceChildren(...points.history.map(event => node("li",
+      t(event.change > 0 ? "{date}: +{count} points for order #{reference}" : "{date}: {count} points exchanged for a discount", {
+        date: day(new Date(event.created.replace(" ", "T") + "Z")), count: event.change, reference: event.order_ref || "–"
+      }))));
+  }
+
+  function showOrders(orders) {
+    find("club-orders").hidden = !orders.length;
+    find("club-orders").querySelector("ul").replaceChildren(...orders.map(order => {
+      const row = node("li", "");
+      const button = node("button", t("Order again"), "secondary");
+      button.type = "button";
+      button.addEventListener("click", () => orderAgain(order));
+      row.append(node("strong", `${day(new Date(order.date + "T12:00:00Z"))} · ${money(order.total)}`),
+        node("span", order.items.map(item => `${item.quantity} × ${item.name}`).join(", ")), button);
+      return row;
+    }));
+  }
+
+  // The front page fills the cart, because it knows which dishes and options are still on the menu.
+  function orderAgain(order) {
+    try {
+      sessionStorage.setItem("nordic-reorder", JSON.stringify(order.items.map(({ id, quantity, name }) => ({ id, quantity, name }))));
+    } catch {
+      say(t("Your browser cannot fill the cart. Add the dishes on the menu instead."));
+      return;
+    }
+    location.assign(sitePrefix + "/site#bestilling");
+  }
+
   function mailView(mail) {
     const view = document.createElement("article");
     view.className = "demo-mail";
@@ -104,21 +177,11 @@
     find("account-name").textContent = account.name;
     find("account-email").textContent = account.email;
     showNewsletter(account);
-    const reward = account.rewards[0];
-    find("account-reward").hidden = !reward;
-    find("account-no-reward").hidden = Boolean(reward);
-    if (reward) {
-      find("reward-title").textContent = reward.kind === "item" ? t("Free {item} with your first order", { item: reward.item })
-        : t("{percent}% off your first order", { percent: reward.value });
-      find("reward-terms").textContent = [t("For orders of at least {minimum} before delivery.", { minimum: money(reward.minimum) }),
-        reward.kind === "item" ? t("Add {item} to your cart, and it is free.", { item: reward.item })
-          : t("The discount is at most {maximum}.", { maximum: money(reward.maximum) })].join(" ");
-      find("reward-expires").textContent = t("Use it before {date}.", {
-        date: new Intl.DateTimeFormat(document.documentElement.lang, {
-          timeZone: "Asia/Ho_Chi_Minh", day: "numeric", month: "long", year: "numeric"
-        }).format(new Date(reward.expires * 1000))
-      });
-    }
+    showPoints(account.points);
+    showOrders(account.orders);
+    for (const part of ["day", "month"]) find("club-birthday").elements[part].value = account.birthday[part] || "";
+    find("account-rewards").replaceChildren(...account.rewards.map(rewardView));
+    find("account-no-reward").hidden = Boolean(account.rewards.length);
     if (focus) find(account.confirm ? "mail-title" : "account-title").focus();
   }
 
@@ -209,6 +272,45 @@
     } catch (problem) {
       error.textContent = problem.refusal || t("Could not reach the customer club. Try again.");
       error.hidden = false;
+    }
+  });
+
+  find("points-exchange").addEventListener("click", async event => {
+    const error = find("points-error");
+    event.target.disabled = true;
+    error.hidden = true;
+    try {
+      const result = await call("exchange", { points: balance });
+      if (result.error) throw Object.assign(new Error(), { refusal: result.error });
+      await show();
+      say(t("Your discount is ready. Use it in the cart."));
+      find("account-title").focus();
+    } catch (problem) {
+      await show();
+      error.textContent = problem.refusal || t("Could not reach the customer club. Try again.");
+      error.hidden = false;
+    }
+  });
+
+  find("club-birthday").addEventListener("submit", async event => {
+    event.preventDefault();
+    const form = event.target;
+    const error = form.querySelector(".error");
+    const button = form.querySelector("button");
+    error.hidden = true;
+    button.disabled = true;
+    say("");
+    try {
+      const { day: date, month } = form.elements;
+      const result = await call("birthday", { day: Number(date.value) || null, month: Number(month.value) || null });
+      if (result.error) throw Object.assign(new Error(), { refusal: result.error });
+      await show();
+      say(t("Your birthday is updated."));
+    } catch (problem) {
+      error.textContent = problem.refusal || t("Could not reach the customer club. Try again.");
+      error.hidden = false;
+    } finally {
+      button.disabled = false;
     }
   });
 

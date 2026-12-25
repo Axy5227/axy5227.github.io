@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import random
 from tempfile import TemporaryDirectory
-from datetime import datetime
+from datetime import date, datetime, timedelta
 import re
 from threading import Thread
 import time
@@ -17,7 +17,10 @@ from urllib.parse import urlencode
 from urllib.request import HTTPRedirectHandler, Request, build_opener, urlopen
 
 from app import RestaurantServer, chatbot_context, database, initialize, provision_admin
+import birthday
+import catalog
 import club
+import points
 import gifts
 import localization
 import newsletter
@@ -775,6 +778,118 @@ class NewsletterTests(WheelCase):
                     self.assertIn(localization.translate(text, language), page)
                     if language != "en":
                         self.assertNotEqual(localization.translate(text, language), text)
+
+
+class LoyaltyTests(OrderCase):
+    def member(self, **changes):
+        return self.call("signup", self.guest | changes)["session"]
+
+    def give_points(self, balance):
+        with database(self.target) as db:
+            db.execute("UPDATE customers SET points = ?", (balance,))
+
+    def set_birthday(self, session, days=0):
+        day = datetime.now(LOCAL_ZONE).date() + timedelta(days=days)
+        return self.call("birthday", {"month": day.month, "day": day.day}, session)
+
+    def test_a_picked_up_order_gives_points_once(self):
+        session = self.member()
+        # Two pizzas cost 358.000 and the welcome discount takes 35.800 off.
+        reward, = self.call("me", session=session)["rewards"]
+        reference = self.order(session, reward_id=reward["id"], expected_discount=35800)[1]["reference"]
+        self.admin(reference, "accepted", "ready")
+        self.assertEqual(self.call("me", session=session)["points"]["balance"], 0)
+        self.admin(reference, "completed")
+        with database(self.target) as db:
+            points.earn(db, reference)
+        account = self.call("me", session=session)
+        self.assertEqual(account["points"]["balance"], 32)
+        self.assertEqual([(event["change"], event["order_ref"]) for event in account["points"]["history"]], [(32, reference)])
+
+    def test_delivery_and_guest_orders_give_no_points(self):
+        session = self.member()
+        reference = self.order(session)[1]["reference"]
+        with database(self.target) as db:
+            db.execute("UPDATE orders SET total = total + 25000, delivery_fee = 25000 WHERE reference = ?", (reference,))
+        self.admin(reference, "accepted", "ready", "completed")
+        guest = self.order(number=2)[1]["reference"]
+        self.admin(guest, "accepted", "ready", "completed")
+        self.assertEqual(self.call("me", session=session)["points"]["balance"], 35)
+        self.assertEqual(self.count("point_events"), 1)
+
+    def test_points_become_a_discount_and_the_balance_stays_positive(self):
+        session = self.member()
+        self.give_points(99)
+        self.assertEqual(self.call("exchange", {"points": 99}, session), {"error": "You do not have enough points yet."})
+        self.give_points(150)
+        with ThreadPoolExecutor(4) as pool:
+            answers = list(pool.map(lambda _: self.call("exchange", {"points": 150}, session), range(4)))
+        self.assertEqual(sum("error" not in answer for answer in answers), 1)
+        account = self.call("me", session=session)
+        self.assertEqual(account["points"]["balance"], 50)
+        reward = next(entry for entry in account["rewards"] if entry["source"] == "points")
+        self.assertEqual((reward["kind"], reward["value"]), ("amount", 50000))
+        status, result = self.order(session, reward_id=reward["id"], expected_discount=50000)
+        self.assertEqual((status, result["total"]), (201, 308000))
+        with database(self.target) as db:
+            self.assertFalse(points.add(db, db.execute("SELECT id FROM customers").fetchone()["id"], "x", "exchange", -51))
+
+    def test_the_birthday_gift_comes_once_a_year(self):
+        session = self.member()
+        self.assertEqual(self.set_birthday(session, days=7), {})
+        rewards = self.call("me", session=session)["rewards"]
+        gift, = [entry for entry in rewards if entry["source"] == "birthday"]
+        self.assertEqual((gift["kind"], gift["item_id"]), ("item", "tiramisu"))
+        last = datetime.fromtimestamp(gift["expires"] - 1, LOCAL_ZONE).date()
+        self.assertEqual(last, datetime.now(LOCAL_ZONE).date() + timedelta(days=14))
+        with database(self.target) as db:
+            db.execute("DELETE FROM rewards WHERE source = 'birthday'")
+        self.assertNotIn("birthday", [entry["source"] for entry in self.call("me", session=session)["rewards"]])
+        self.assertEqual(self.set_birthday(session), {"error": "You can change your birthday once a year."})
+        self.assertEqual(self.call("birthday", {"month": None, "day": None}, session), {})
+        self.assertEqual(self.set_birthday(session), {"error": "You can change your birthday once a year."})
+
+    def test_no_gift_outside_the_birthday_period_or_for_bad_dates(self):
+        session = self.member()
+        for form in ({"month": 2, "day": 30}, {"month": 13, "day": 1}, {"month": "5", "day": 1}, {"month": 5}, {"month": True, "day": 1}):
+            with self.subTest(form=form):
+                self.assertEqual(self.call("birthday", form, session), {"error": "Choose a valid day and month."})
+        self.assertEqual(self.set_birthday(session, days=8), {})
+        self.assertEqual([entry["source"] for entry in self.call("me", session=session)["rewards"]], ["welcome"])
+        self.assertEqual(birthday.closing(2, 29, date(2027, 3, 7)), date(2027, 3, 7))
+        self.assertEqual(birthday.closing(1, 2, date(2026, 12, 28)), date(2027, 1, 9))
+        self.assertEqual(birthday.closing(12, 30, date(2027, 1, 6)), date(2027, 1, 6))
+        self.assertIsNone(birthday.closing(12, 30, date(2027, 1, 7)))
+
+    def test_a_phone_number_gets_one_birthday_gift_a_year(self):
+        for number, email in enumerate(("one@example.com", "two@example.com"), 1):
+            session = self.member(email=email)
+            self.set_birthday(session)
+            gift = next(entry for entry in self.call("me", session=session)["rewards"] if entry["source"] == "birthday")
+            status, result = self.order(session, number=number, items={"tiramisu": 1, "diavola.regular.none": 2},
+                                        reward_id=gift["id"], expected_discount=self.price("tiramisu"))
+            self.assertEqual(status, 201 if number == 1 else 409, result)
+
+    def price(self, dish):
+        with database(self.target) as db:
+            return catalog.load(db)[dish]["price"]
+
+    def test_the_account_lists_earlier_orders(self):
+        session = self.member()
+        first = self.order(session)[1]["reference"]
+        second = self.order(session, number=2, items={"tiramisu": 1})[1]["reference"]
+        orders = self.call("me", session=session, query="?lang=da")["orders"]
+        self.assertEqual([entry["reference"] for entry in orders], [second, first])
+        self.assertEqual([(item["id"], item["quantity"]) for item in orders[1]["items"]], [("diavola.regular.none", 2)])
+        self.admin(first, "cancelled")
+        self.assertEqual([entry["reference"] for entry in self.call("me", session=session)["orders"]], [second])
+
+    def test_the_data_download_holds_points_and_birthday(self):
+        session = self.member()
+        self.set_birthday(session, days=30)
+        data = self.call("data", session=session)
+        self.assertEqual((data["points"], data["point_events"]), (0, []))
+        self.assertIsNotNone(data["birthday"]["day"])
 
 
 if __name__ == "__main__":

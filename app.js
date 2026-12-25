@@ -28,6 +28,7 @@ let matchedName = "";
 let lookupSequence = 0;
 const giftDetails = document.querySelector("#gift-details");
 const useReward = document.querySelector("#use-reward");
+const rewardSelect = document.querySelector("#reward-select");
 const giftInput = document.querySelector("#checkout-gift-code");
 let giftPayment = null;
 const reviewOpen = document.querySelector("#review-open");
@@ -767,6 +768,7 @@ async function refreshClub() {
     }
   } catch {}
   state.club = account;
+  showRewards();
   const reward = account.rewards?.[0];
   const waiting = Boolean(account.wheel);
   document.querySelector("#club-offer").hidden = account.signed_in && !reward && !waiting;
@@ -783,7 +785,27 @@ async function refreshClub() {
   }
   renderCart();
 }
+// A customer can have several rewards, and uses one per order.
+function chosenReward() {
+  const rewards = state.club?.rewards || [];
+  const picked = rewards.find(reward => String(reward.id) === rewardSelect.value);
+  return picked || rewards.find(rewardAmount) || rewards[0];
+}
+function showRewards() {
+  const rewards = state.club?.rewards || [];
+  const previous = rewardSelect.value;
+  rewardSelect.replaceChildren(new Option(t("Best for this cart"), ""),
+    ...rewards.map(reward => new Option(rewardLabel(reward), reward.id)));
+  rewardSelect.value = rewards.some(reward => String(reward.id) === previous) ? previous : "";
+  document.querySelector("#reward-pick").hidden = rewards.length < 2;
+}
+function rewardLabel(reward) {
+  if (reward.source === "birthday") return t("Birthday gift: free {item}", { item: reward.item });
+  if (reward.source === "points") return t("{amount} off from your points", { amount: amount(reward.value) });
+  return reward.kind === "item" ? t("Free {item}", { item: reward.item }) : t("{percent}% off", { percent: reward.value });
+}
 function rewardTitle(reward) {
+  if (reward.source === "birthday" || reward.source === "points") return rewardLabel(reward);
   return reward.kind === "item" ? t("Your free {item} is ready", { item: reward.item })
     : t("Your {percent}% discount is ready", { percent: reward.value });
 }
@@ -799,7 +821,7 @@ function rewardAmount(reward) {
   return Math.min(value, reward.maximum || value, state.cartTotal);
 }
 function activeReward() {
-  const reward = state.club?.rewards?.[0];
+  const reward = chosenReward();
   return reward && useReward.checked && orderForm.elements.payment.value !== "online" && rewardAmount(reward) ? reward : null;
 }
 function discount() {
@@ -810,13 +832,15 @@ function payable() {
   return state.cartTotal - discount() + deliveryFee();
 }
 function updateReward() {
-  const reward = state.club?.rewards?.[0];
+  const reward = chosenReward();
   document.querySelector("#cart-club-link").hidden = !state.club || state.club.signed_in;
   document.querySelector("#cart-reward").hidden = !reward;
   document.querySelector("#cart-discount").hidden = !discount();
   document.querySelector("#cart-discount-amount").textContent = "−" + amount(discount());
   if (!reward) return;
-  document.querySelector("#reward-name").textContent = reward.kind === "item" ? t("Use my free {item}", { item: reward.item })
+  document.querySelector("#reward-name").textContent = reward.source === "points" || reward.source === "birthday"
+    ? t("Use: {reward}", { reward: rewardLabel(reward) })
+    : reward.kind === "item" ? t("Use my free {item}", { item: reward.item })
     : t("Use my {percent}% discount", { percent: reward.value });
   const missing = reward.minimum - state.cartTotal;
   const help = document.querySelector("#reward-help");
@@ -1000,6 +1024,7 @@ orderForm.elements.payment.addEventListener("change", () => {
   updateFulfilment();
 });
 useReward.addEventListener("change", updateFulfilment);
+rewardSelect.addEventListener("change", updateFulfilment);
 
 function checkoutMemory(action, data = {}) {
   return fetch(sitePrefix + "/api/customer-memory/" + action, {
@@ -1210,6 +1235,30 @@ async function startOrdering() {
     } catch {}
   }
   await loadMenu();
+  orderAgain();
+}
+// "Order again" on the club page. Dishes or options that are gone are left out, and named.
+function orderAgain() {
+  let lines = [];
+  try {
+    lines = JSON.parse(sessionStorage.getItem("nordic-reorder") || "[]");
+    sessionStorage.removeItem("nordic-reorder");
+  } catch {}
+  if (!lines.length || state.request) return;
+  state.cart.clear();
+  const missing = [];
+  for (const { id, quantity, name } of lines) {
+    const [dish, ...options] = String(id).split(".");
+    if (variant(dish, options)?.available && Number.isInteger(quantity) && quantity > 0) state.cart.set(id, Math.min(quantity, 20));
+    else missing.push(name);
+  }
+  storeCart();
+  renderCart();
+  const notice = document.querySelector("#reorder-notice");
+  notice.textContent = [state.cart.size ? t("Your earlier order is in the cart. Check it before you order.") : "",
+    missing.length ? t("Left out, because it is sold out or has changed: {items}", { items: missing.join(", ") }) : ""].join(" ").trim();
+  notice.hidden = false;
+  document.querySelector("#bestilling").scrollIntoView();
 }
 refreshClub();
 startOrdering().catch(() => { menuStatus.textContent = t("The menu could not load. Reload the page to try again."); });

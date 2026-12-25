@@ -898,3 +898,52 @@ On your account you can see and download your data, change your newsletter answe
 You can withdraw your consent at any time, and you keep your discounts.|Du kan altid trække dit samtykke tilbage, og du beholder dine rabatter.|Bạn có thể rút lại sự đồng ý bất cứ lúc nào và vẫn giữ các ưu đãi.|Sie können Ihre Einwilligung jederzeit widerrufen und behalten Ihre Rabatte.|Vous pouvez retirer votre consentement à tout moment et vous gardez vos réductions.
 Do not write health details, such as an allergy, in your name or account. Call the restaurant about severe allergies.|Skriv ikke helbredsoplysninger, for eksempel en allergi, i dit navn eller på din konto. Ring til restauranten ved svær allergi.|Đừng ghi thông tin sức khỏe, chẳng hạn dị ứng, vào tên hoặc tài khoản. Hãy gọi nhà hàng nếu bạn dị ứng nặng.|Schreiben Sie keine Gesundheitsangaben, etwa eine Allergie, in Ihren Namen oder Ihr Konto. Rufen Sie bei schweren Allergien das Restaurant an.|N’écrivez pas d’informations de santé, comme une allergie, dans votre nom ou votre compte. Appelez le restaurant en cas d’allergie grave.
 Write to us about your data:|Skriv til os om dine data:|Viết cho chúng tôi về dữ liệu của bạn:|Schreiben Sie uns zu Ihren Daten:|Écrivez-nous au sujet de vos données :
+Points discount|Pointrabat|Ưu đãi từ điểm|Punkterabatt|Réduction avec points
+Birthday gift|Fødselsdagsgave|Quà sinh nhật|Geburtstagsgeschenk|Cadeau d’anniversaire
+Points|Point|Điểm|Punkte|Points
+Points history|Pointhistorik|Lịch sử điểm|Punkteverlauf|Historique des points
+Your orders|Dine ordrer|Đơn hàng của bạn|Ihre Bestellungen|Vos commandes
+Birthday|Fødselsdag|Sinh nhật|Geburtstag|Anniversaire
+Tell us your birthday and get a free dessert. It is on your account from 7 days before to 7 days after the day.|Fortæl os din fødselsdag, og få en gratis dessert. Den ligger på din konto fra 7 dage før til 7 dage efter dagen.|Cho chúng tôi biết sinh nhật của bạn để nhận một món tráng miệng miễn phí. Quà có trong tài khoản từ 7 ngày trước đến 7 ngày sau sinh nhật.|Nennen Sie uns Ihren Geburtstag und erhalten Sie ein Gratisdessert. Es steht von 7 Tagen vor bis 7 Tage nach dem Tag in Ihrem Konto.|Indiquez votre anniversaire et recevez un dessert offert. Il est sur votre compte de 7 jours avant à 7 jours après.
+Day|Dag|Ngày|Tag|Jour
+Month|Måned|Tháng|Monat|Mois
+January|Januar|Tháng 1|Januar|Janvier
+February|Februar|Tháng 2|Februar|Février
+March|Marts|Tháng 3|März|Mars
+April|April|Tháng 4|April|Avril
+May|Maj|Tháng 5|Mai|Mai
+June|Juni|Tháng 6|Juni|Juin
+July|Juli|Tháng 7|Juli|Juillet
+August|August|Tháng 8|August|Août
+September|September|Tháng 9|September|Septembre
+October|Oktober|Tháng 10|Oktober|Octobre
+November|November|Tháng 11|November|Novembre
+December|December|Tháng 12|Dezember|Décembre
+It is up to you. We save only the day and month, and you can change them once a year. Choose – in both to remove them.|Det er frivilligt. Vi gemmer kun dag og måned, og du kan ændre dem én gang om året. Vælg – i begge for at fjerne dem.|Bạn không bắt buộc phải điền. Chúng tôi chỉ lưu ngày và tháng, và bạn có thể đổi mỗi năm một lần. Chọn – ở cả hai ô để xóa.|Die Angabe ist freiwillig. Wir speichern nur Tag und Monat, und Sie können sie einmal im Jahr ändern. Wählen Sie in beiden –, um sie zu entfernen.|C’est facultatif. Nous n’enregistrons que le jour et le mois, modifiables une fois par an. Choisissez – dans les deux pour les supprimer.
+Save birthday|Gem fødselsdag|Lưu sinh nhật|Geburtstag speichern|Enregistrer l’anniversaire
+Choose a valid day and month.|Vælg en gyldig dag og måned.|Chọn ngày và tháng hợp lệ.|Wählen Sie einen gültigen Tag und Monat.|Choisissez un jour et un mois valides.
+You can change your birthday once a year.|Du kan ændre din fødselsdag én gang om året.|Bạn chỉ có thể đổi sinh nhật mỗi năm một lần.|Sie können Ihren Geburtstag einmal im Jahr ändern.|Vous pouvez modifier votre anniversaire une fois par an.
+Your birthday is updated.|Din fødselsdag er opdateret.|Đã cập nhật sinh nhật của bạn.|Ihr Geburtstag wurde aktualisiert.|Votre anniversaire a été mis à jour.
+Your points changed. Reload the page.|Dine point er ændret. Genindlæs siden.|Điểm của bạn đã thay đổi. Hãy tải lại trang.|Ihre Punkte haben sich geändert. Laden Sie die Seite neu.|Vos points ont changé. Rechargez la page.
+You do not have enough points yet.|Du har ikke point nok endnu.|Bạn chưa đủ điểm.|Sie haben noch nicht genug Punkte.|Vous n’avez pas encore assez de points.
+This phone number has already had a birthday gift this year. Turn it off to continue.|Dette telefonnummer har allerede fået en fødselsdagsgave i år. Slå den fra for at fortsætte.|Số điện thoại này đã nhận quà sinh nhật trong năm nay. Hãy tắt quà để tiếp tục.|Für diese Telefonnummer gab es dieses Jahr schon ein Geburtstagsgeschenk. Schalten Sie es aus, um fortzufahren.|Ce numéro a déjà reçu un cadeau d’anniversaire cette année. Désactivez-le pour continuer.
+Happy birthday: free {item}|Tillykke med fødselsdagen: gratis {item}|Chúc mừng sinh nhật: tặng {item}|Alles Gute zum Geburtstag: {item} gratis|Joyeux anniversaire : {item} offert
+{amount} off from your points|{amount} i rabat for dine point|Giảm {amount} từ điểm của bạn|{amount} Rabatt aus Ihren Punkten|{amount} de réduction avec vos points
+It is held for your unfinished payment.|Den er reserveret til din betaling, der ikke er afsluttet.|Ưu đãi đang được giữ cho khoản thanh toán chưa hoàn tất.|Er ist für Ihre offene Zahlung reserviert.|Elle est réservée pour votre paiement non terminé.
+{count} points|{count} point|{count} điểm|{count} Punkte|{count} points
+You get 1 point for every {amount} of food when your order is picked up.|Du får 1 point for hver {amount} mad, når din ordre er afhentet.|Bạn nhận 1 điểm cho mỗi {amount} tiền món khi đơn hàng được nhận.|Sie erhalten 1 Punkt je {amount} Speisen, sobald Ihre Bestellung abgeholt ist.|Vous gagnez 1 point par tranche de {amount} de plats, une fois la commande retirée.
+{count} points give {amount} off an order of at least {minimum}.|{count} point giver {amount} i rabat på en ordre på mindst {minimum}.|{count} điểm đổi được ưu đãi {amount} cho đơn từ {minimum}.|{count} Punkte ergeben {amount} Rabatt ab einer Bestellung von {minimum}.|{count} points donnent {amount} de réduction à partir de {minimum} de commande.
+Exchange {count} points for {amount} off|Veksl {count} point til {amount} i rabat|Đổi {count} điểm lấy ưu đãi {amount}|{count} Punkte gegen {amount} Rabatt tauschen|Échanger {count} points contre {amount} de réduction
+{date}: +{count} points for order #{reference}|{date}: +{count} point for ordre #{reference}|{date}: +{count} điểm cho đơn #{reference}|{date}: +{count} Punkte für Bestellung #{reference}|{date} : +{count} points pour la commande n° {reference}
+{date}: {count} points exchanged for a discount|{date}: {count} point vekslet til rabat|{date}: {count} điểm đã đổi lấy ưu đãi|{date}: {count} Punkte gegen Rabatt getauscht|{date} : {count} points échangés contre une réduction
+Order again|Bestil igen|Đặt lại|Erneut bestellen|Commander à nouveau
+Your browser cannot fill the cart. Add the dishes on the menu instead.|Din browser kan ikke fylde kurven. Læg i stedet retterne i kurven fra menuen.|Trình duyệt không thể tự thêm vào giỏ. Hãy thêm món từ thực đơn.|Ihr Browser kann den Warenkorb nicht füllen. Fügen Sie die Gerichte über die Speisekarte hinzu.|Votre navigateur ne peut pas remplir le panier. Ajoutez les plats depuis le menu.
+Your discount is ready. Use it in the cart.|Din rabat er klar. Brug den i kurven.|Ưu đãi đã sẵn sàng. Dùng trong giỏ hàng.|Ihr Rabatt ist bereit. Nutzen Sie ihn im Warenkorb.|Votre réduction est prête. Utilisez-la dans le panier.
+Best for this cart|Den bedste til denne kurv|Tốt nhất cho giỏ này|Am besten für diesen Warenkorb|La meilleure pour ce panier
+Your discounts|Dine rabatter|Ưu đãi của bạn|Ihre Rabatte|Vos réductions
+Birthday gift: free {item}|Fødselsdagsgave: gratis {item}|Quà sinh nhật: tặng {item}|Geburtstagsgeschenk: {item} gratis|Cadeau d’anniversaire : {item} offert
+Use: {reward}|Brug: {reward}|Dùng: {reward}|Einlösen: {reward}|Utiliser : {reward}
+Your earlier order is in the cart. Check it before you order.|Din tidligere ordre ligger i kurven. Tjek den, før du bestiller.|Đơn trước đã có trong giỏ. Hãy kiểm tra trước khi đặt.|Ihre frühere Bestellung liegt im Warenkorb. Prüfen Sie sie vor dem Bestellen.|Votre ancienne commande est dans le panier. Vérifiez-la avant de commander.
+Left out, because it is sold out or has changed: {items}|Udeladt, fordi det er udsolgt eller ændret: {items}|Đã bỏ qua vì hết hàng hoặc đã thay đổi: {items}|Weggelassen, weil ausverkauft oder geändert: {items}|Non ajouté, car épuisé ou modifié : {items}
+Your prize from the wheel, your points, and the discounts you have used.|Din gevinst fra hjulet, dine point og de rabatter, du har brugt.|Phần thưởng vòng quay, điểm và các ưu đãi bạn đã dùng.|Ihr Gewinn vom Glücksrad, Ihre Punkte und die eingelösten Rabatte.|Votre gain à la roue, vos points et les réductions utilisées.
+The day and month of your birthday, if you give them, to give you a free dessert. We never ask for the year.|Dag og måned for din fødselsdag, hvis du oplyser dem, så vi kan give dig en gratis dessert. Vi spørger aldrig om året.|Ngày và tháng sinh, nếu bạn cung cấp, để tặng bạn món tráng miệng. Chúng tôi không bao giờ hỏi năm sinh.|Tag und Monat Ihres Geburtstags, falls angegeben, für ein Gratisdessert. Nach dem Jahr fragen wir nie.|Le jour et le mois de votre anniversaire, si vous les indiquez, pour vous offrir un dessert. Nous ne demandons jamais l’année.

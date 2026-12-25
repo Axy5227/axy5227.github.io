@@ -9,13 +9,16 @@ sends it in the X-Customer-Session header. Only its hash is stored.
 
 from hashlib import sha256
 from html import escape
+import json
 import re
 import secrets
 import time
 
+import birthday
 import customer_memory
 import newsletter
 import operations
+import points
 import wheel
 
 
@@ -26,9 +29,11 @@ CONFIRM_SECONDS = 24 * 3600
 WELCOME = 10
 # Rewards that only count on a customer's first order, and what orders and receipts call each reward.
 FIRST_ORDER = ("welcome", "wheel")
-LABELS = {"welcome": "Welcome discount", "wheel": "Wheel prize"}
+LABELS = {"welcome": "Welcome discount", "wheel": "Wheel prize", "points": "Points discount", "birthday": "Birthday gift"}
 # An order that is cancelled, or whose demo payment ran out, does not count.
 COUNTED = "o.status <> 'cancelled' AND (o.payment NOT IN ('demo', 'qr') OR o.paid = 1 OR o.created >= ?)"
+MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
+          "November", "December")
 EMAIL = re.compile(r"[^@\s]+@[^@\s.]+(\.[^@\s.]+)+")
 
 
@@ -74,6 +79,15 @@ def initialize(db):
     """)
     wheel.initialize(db)
     newsletter.initialize(db)
+    points.initialize(db)
+    columns = db.columns("customers")
+    for column, definition in (
+        ("points", "INTEGER NOT NULL DEFAULT 0 CHECK (points >= 0)"),
+        ("birthday_set", "INTEGER"),
+        ("birthday_gift", "INTEGER"),
+    ):
+        if column not in columns:
+            db.execute(f"ALTER TABLE customers ADD COLUMN {column} {definition}")
     columns = db.columns("orders")
     for column, definition in (
         ("customer_id", "INTEGER REFERENCES customers(id) ON DELETE SET NULL"),
@@ -130,14 +144,14 @@ def first_reward(db, customer_id):
                       (customer_id,)).fetchone() is not None
 
 
-def add_reward(db, customer_id, source, kind, value, item_id=None):
+def add_reward(db, customer_id, source, kind, value, item_id=None, expires=None):
     """Save a reward with today's limits. The highest discount is for percentages; a free dish has its own price."""
     limits = wheel.settings(db)
     row = db.execute("""INSERT INTO rewards (customer_id, source, kind, value, item_id, minimum, maximum, expires)
                         VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING RETURNING id""",
                      (customer_id, source, kind, value, item_id, limits["minimum"],
                       limits["maximum"] if kind == "percent" else None,
-                      int(time.time()) + limits["days"] * 24 * 3600)).fetchone()
+                      expires or int(time.time()) + limits["days"] * 24 * 3600)).fetchone()
     return row["id"] if row else None
 
 
@@ -145,6 +159,21 @@ def welcome(db, customer_id):
     """While the wheel is off, a customer without a first reward gets the fixed discount."""
     if not wheel.on_offer(db) and not first_reward(db, customer_id) and not has_ordered(db, customer_id):
         add_reward(db, customer_id, "welcome", "percent", WELCOME)
+
+
+def exchange(db, customer, seen):
+    """Buy a discount with points. seen is the balance the customer saw, so a double click buys one."""
+    if seen != customer["points"]:
+        raise ValueError("Your points changed. Reload the page.")
+    if not points.add(db, customer["id"], "exchange:" + secrets.token_hex(16), "exchange", -points.COST):
+        raise ValueError("You do not have enough points yet.")
+    add_reward(db, customer["id"], "points", "amount", points.VALUE)
+
+
+def birthday_gift(db, customer):
+    gift = birthday.due(db, customer)
+    if gift:
+        add_reward(db, customer["id"], "birthday", "item", 1, *gift)
 
 
 def send_confirmation(db, customer_id):
@@ -225,6 +254,7 @@ def account(db, customer):
     """Describe the signed-in customer for the browser."""
     release_unpaid(db)
     welcome(db, customer["id"])
+    birthday_gift(db, customer)
     # A reward on an unfinished demo payment is still shown, so the guest can go back and finish the same order.
     rows = db.execute("""SELECT r.* FROM rewards r LEFT JOIN orders o ON o.reference = r.order_ref
                          WHERE r.customer_id = ? AND ((r.status = 'available' AND r.expires > ?)
@@ -232,7 +262,7 @@ def account(db, customer):
                                  AND o.status <> 'cancelled'))
                          ORDER BY r.expires, r.id""", (customer["id"], int(time.time()))).fetchall()
     fields = ("id", "source", "kind", "value", "item_id", "minimum", "maximum", "expires")
-    rewards = [{field: row[field] for field in fields} for row in rows
+    rewards = [{field: row[field] for field in fields} | {"reserved": row["status"] == "reserved"} for row in rows
                if row["source"] not in FIRST_ORDER or not has_ordered(db, customer["id"], row["order_ref"])]
     state = wheel_state(db, customer)
     subscribed = newsletter.subscribed(db, customer["id"])
@@ -242,7 +272,24 @@ def account(db, customer):
     return {"signed_in": True, "name": customer["name"], "email": customer["email"],
             "phone": customer["phone"] or "", "rewards": rewards, "wheel": state,
             "confirm": unconfirmed, "newsletter": subscribed, "inbox": newsletter.inbox(db, customer["id"]),
-            "confirm_link": f"/club?confirm={mail['token']}" if mail else None}
+            "confirm_link": f"/club?confirm={mail['token']}" if mail else None,
+            "points": points_view(db, customer), "orders": past_orders(db, customer["id"]),
+            "birthday": {"month": customer["birth_month"], "day": customer["birth_day"]}}
+
+
+def points_view(db, customer):
+    limits = wheel.settings(db)
+    return {"balance": customer["points"], "worth": points.WORTH, "cost": points.COST, "value": points.VALUE,
+            "minimum": limits["minimum"], "days": limits["days"], "history": points.history(db, customer["id"])}
+
+
+def past_orders(db, customer_id):
+    """The latest orders, with the cart lines needed to order the same again."""
+    rows = db.execute(f"""SELECT o.reference, o.created, o.total, o.items FROM orders o WHERE o.customer_id = ? AND {COUNTED}
+                          ORDER BY o.id DESC LIMIT 5""", (customer_id, operations.demo_payment_cutoff()))
+    return [{"reference": row["reference"], "date": row["created"][:10], "total": row["total"],
+             "items": [{key: item[key] for key in ("id", "dish_id", "name", "quantity")} for item in json.loads(row["items"])]}
+            for row in rows]
 
 
 def has_ordered(db, customer_id, besides=None):
@@ -283,6 +330,10 @@ def usable(db, customer, reward_id, phone):
                 """SELECT 1 FROM rewards WHERE phone_key = ? AND source IN ('welcome', 'wheel')
                    AND status IN ('reserved', 'used')""", (reward_phone_key(phone),)).fetchone()):
         raise ValueError("The welcome discount is for first orders only. Turn it off to continue.")
+    if reward["source"] == "birthday" and db.execute(
+            """SELECT 1 FROM rewards WHERE phone_key = ? AND source = 'birthday' AND status IN ('reserved', 'used')
+               AND expires > ?""", (reward_phone_key(phone), int(time.time()) - birthday.GIFT_SECONDS)).fetchone():
+        raise ValueError("This phone number has already had a birthday gift this year. Turn it off to continue.")
     return reward
 
 
@@ -331,6 +382,13 @@ def terms(db):
             f"The discount is at most {money(limits['maximum'])}.")
 
 
+def perks():
+    """What members get after the first order, for the chatbot."""
+    return (f"Members get 1 point for every {money(points.WORTH)} of food when an order is picked up, and {points.COST} points "
+            f"can be exchanged for {money(points.VALUE)} off a later order. A member who has saved a birthday gets a free dessert "
+            "around the day, once a year.")
+
+
 def offer(prizes):
     """What the front page tells guests who are not signed in: title, text, button and cart link."""
     if prizes:
@@ -373,6 +431,8 @@ def page(db, language, *, demo=False):
       </section>""" if prizes else ""
     notice = ("<p class=\"club-notice\">This is a school demo. Use a fictional name and email, "
               "and a password you do not use anywhere else.</p>") if demo else ""
+    days = "".join(f"<option>{day}</option>" for day in range(1, 32))
+    months = "".join(f'<option value="{number}">{name}</option>' for number, name in enumerate(MONTHS, 1))
     return f"""<div class="club" id="club">
       <h1>Customer club</h1>
       <noscript><p class="error">Enable JavaScript in your browser to use the customer club.</p></noscript>
@@ -393,7 +453,7 @@ def page(db, language, *, demo=False):
       <section id="club-guest" hidden>
         <div class="login-layout">
           <section class="panel login" aria-labelledby="signup-title"><h2 id="signup-title">Create account</h2>
-            <form id="club-signup">
+            <form id="club-signup" method="post">
               <p class="error" role="alert" hidden></p>
               <label>Name<input name="name" autocomplete="name" maxlength="80" required></label>
               <label>Email<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
@@ -405,7 +465,7 @@ def page(db, language, *, demo=False):
               <p class="field-help"><a href="/privacy">Privacy</a></p>
             </form></section>
           <section class="panel login" aria-labelledby="signin-title"><h2 id="signin-title">Sign in</h2>
-            <form id="club-login">
+            <form id="club-login" method="post">
               <p class="error" role="alert" hidden></p>
               <label>Email<input name="email" type="email" autocomplete="username" maxlength="254" required></label>
               <label>Password<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label>
@@ -416,12 +476,27 @@ def page(db, language, *, demo=False):
       <section id="club-account" class="panel login" aria-labelledby="account-title" hidden>
         <h2 id="account-title" tabindex="-1">My account</h2>
         <p><strong id="account-name"></strong><br><span id="account-email"></span></p>
-        <div id="account-reward" class="club-reward" hidden><strong id="reward-title"></strong>
-          <p id="reward-expires"></p><p class="field-help" id="reward-terms"></p></div>
+        <div id="account-rewards"></div>
         <p id="account-no-reward" hidden>You have no discounts right now.</p>
         <div class="receipt-actions"><a class="button" href="/#menu">Order now</a>
           <button type="button" class="secondary" id="club-logout">Sign out</button></div>
         <p class="field-help">You stay signed in until you close this tab.</p>
+        <section aria-labelledby="points-title"><h3 id="points-title">Points</h3>
+          <p class="club-points"><strong id="points-balance"></strong> <progress id="points-progress" aria-labelledby="points-title"></progress></p>
+          <p class="field-help" id="points-terms"></p>
+          <p class="error" id="points-error" role="alert" hidden></p>
+          <button type="button" id="points-exchange"></button>
+          <details id="points-history" hidden><summary>Points history</summary><ul class="club-list"></ul></details></section>
+        <section id="club-orders" aria-labelledby="orders-title" hidden><h3 id="orders-title">Your orders</h3>
+          <ul class="club-list"></ul></section>
+        <section aria-labelledby="birthday-title"><h3 id="birthday-title">Birthday</h3>
+          <p id="birthday-help">Tell us your birthday and get a free dessert. It is on your account from 7 days before to 7 days after the day.</p>
+          <form id="club-birthday" method="post"><div class="club-birthday">
+            <label>Day<select name="day"><option value="">–</option>{days}</select></label>
+            <label>Month<select name="month"><option value="">–</option>{months}</select></label></div>
+            <p class="field-help">It is up to you. We save only the day and month, and you can change them once a year. Choose – in both to remove them.</p>
+            <p class="error" role="alert" hidden></p>
+            <button class="secondary">Save birthday</button></form></section>
         <section class="club-newsletter" aria-labelledby="newsletter-title"><h3 id="newsletter-title">Newsletter</h3>
           <p id="newsletter-state" role="status"></p>
           <p class="field-help" id="newsletter-terms">{newsletter.CONSENT}</p>
@@ -434,7 +509,7 @@ def page(db, language, *, demo=False):
         <button type="button" class="secondary" id="club-data">Download my data</button>
         <p class="field-help"><a href="/privacy">Privacy</a></p>
         <details><summary>Delete my account</summary>
-          <form id="club-delete">
+          <form id="club-delete" method="post">
             <p>Your account and unused discounts are deleted. The restaurant keeps the orders you already placed.</p>
             <p class="field-help">If you have spun the wheel, we keep a coded form of your email for 90 days, so that each email gets one prize.</p>
             <p class="error" role="alert" hidden></p>

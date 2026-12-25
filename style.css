@@ -202,6 +202,16 @@ button.secondary:disabled { border-color: var(--line); background: var(--soft-gr
 .club-notice, .club-reward { margin-block: 1rem; padding: .8rem 1rem; border-radius: 8px; background: var(--naples-yellow); border: 1px solid var(--peach-red); }
 .club .login-layout { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); margin-top: 1rem; }
 .club-reward strong { font: 600 1.35rem/1.2 var(--serif); }
+#club-account h3 { margin-top: 1.4rem; }
+.club-points strong { font: 600 1.35rem/1.2 var(--serif); }
+.club-points progress { width: min(100%, 320px); height: .8rem; vertical-align: middle; accent-color: var(--forest); }
+.club-list { list-style: none; margin: .4rem 0 0; padding: 0; }
+.club-list li { display: flex; flex-direction: column; align-items: flex-start; gap: .25rem; padding-block: .55rem; border-top: 1px solid var(--line); }
+#reward-pick { display: block; margin-top: .35rem; }
+#reward-pick select { width: 100%; }
+#points-exchange { margin-top: .6rem; }
+.club-birthday { display: flex; flex-wrap: wrap; gap: .8rem; }
+.club-birthday label { flex: 1 1 9rem; }
 .club details { margin-top: 1.2rem; }
 .club summary { cursor: pointer; min-height: 32px; }
 .club form .field-help { margin-top: 0; }

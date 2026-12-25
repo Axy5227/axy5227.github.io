@@ -20,6 +20,7 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.error import URLError
 
 import allergens
+import birthday
 import bookings
 import catalog
 import club
@@ -33,6 +34,7 @@ import gifts
 import payments
 import operations
 import order_tracking
+import points
 import showcase
 import supabase_api
 from supabase_api import SupabaseError
@@ -749,7 +751,7 @@ def chatbot_context(db):
         "a new customer creates an account, confirms the email and spins the wheel once for a prize on the first order. Prizes: "
         + ", ".join(f"{club_admin.prize_name(prize)} ({prize['chance']:.0f}% chance)" for prize in prizes) + "."
         if prizes else f"a new account gets {club.WELCOME}% off the first order.")
-        + f" {club.terms(db)} Guests sign up on the Customer club page. There are no other discounts. "
+        + f" {club.terms(db)} Guests sign up on the Customer club page. {club.perks()} There are no other discounts. "
                  "The newsletter is voluntary and not needed for a discount.")
     contact = location.summary(db)
     lines.append(f"ADDRESS: {contact['address'] or 'not listed'}. PHONE: {contact['phone'] or 'not listed'}.")
@@ -1187,8 +1189,12 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/club/me":
                 customer = club.signed_in(db, self.headers.get("X-Customer-Session"))
                 account = club.account(db, customer) if customer else {"signed_in": False}
-                if any(reward["item_id"] for reward in account.get("rewards", ())):
+                if customer:
                     menu = catalog.load(db)
+                    for order in account["orders"]:
+                        for item in order["items"]:
+                            if item["dish_id"] in menu:
+                                item["name"] = self.menu_text(menu[item["dish_id"]], "name", self.language())
                     account["rewards"] = [
                         reward | {"item": self.menu_text(menu[reward["item_id"]], "name", self.language())}
                         if reward["item_id"] else reward
@@ -1424,7 +1430,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path in {"/api/club/signup", "/api/club/login", "/api/club/logout", "/api/club/delete",
                     "/api/club/confirm", "/api/club/resend", "/api/club/spin",
-                    "/api/club/newsletter", "/api/club/data"}:
+                    "/api/club/newsletter", "/api/club/data", "/api/club/exchange", "/api/club/birthday"}:
             if self.headers.get_content_type() != "application/json":
                 self.json(415, {"error": "Invalid form."})
                 return
@@ -1642,6 +1648,7 @@ class Handler(BaseHTTPRequestHandler):
                     club.release(db, row["reference"])
                 elif status == "completed":
                     club.spend(db, row["reference"])
+                    points.earn(db, row["reference"])
                 # Card and cash are paid at the counter when the guest picks the order up.
                 db.execute("""UPDATE orders SET status = ?, paid = CASE WHEN ? = 'completed' THEN 1 ELSE paid END
                               WHERE id = ?""", (status, status, form["order"]))
@@ -1738,7 +1745,7 @@ class Handler(BaseHTTPRequestHandler):
             with database(self.server.db_path) as db:
                 club.confirm(db, form.get("token"))
             return {}
-        if action in {"resend", "spin", "newsletter", "data"}:
+        if action in {"resend", "spin", "newsletter", "data", "exchange", "birthday"}:
             with database(self.server.db_path) as db:
                 # The lock makes a second click wait, and then get the prize of the first.
                 db.write_lock()
@@ -1752,6 +1759,12 @@ class Handler(BaseHTTPRequestHandler):
                     if granted != newsletter.subscribed(db, customer["id"]):
                         newsletter.record(db, customer["id"], granted, localization.translate(
                             newsletter.CONSENT if granted else "Unsubscribe", self.language()), self.language(), "account")
+                    return {}
+                if action == "exchange":
+                    club.exchange(db, customer, form.get("points"))
+                    return {}
+                if action == "birthday":
+                    birthday.save(db, customer, form)
                     return {}
                 if action == "data":
                     return privacy.export(db, customer)
