@@ -659,6 +659,12 @@ function renderMenu() {
       const head = element("div", "", "menu-part-title");
       head.append(element("h3", title));
       if (note) head.append(element("p", note));
+      // One photo per part gives the long list some warmth. It shows the first dish with a photo.
+      const photo = dishes.map(dishPhoto).find(Boolean);
+      if (photo) {
+        photo.setAttribute("aria-hidden", "true");
+        head.append(photo);
+      }
       const list = element("div");
       list.append(...dishes.map(dishRow));
       part.append(head, list);
