@@ -1,5 +1,6 @@
 """Checks for the company details at the bottom of every page."""
 
+from http.client import HTTPConnection
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
@@ -7,7 +8,7 @@ import unittest
 from urllib.error import HTTPError
 from urllib.request import urlopen
 
-from app import RestaurantServer, database, initialize
+from app import ADMIN_FORM_PAGES, RestaurantServer, database, initialize
 import footer
 import location
 import showcase
@@ -39,6 +40,23 @@ class FooterTests(unittest.TestCase):
                 server.shutdown()
                 thread.join()
 
+    def test_a_form_address_leads_back_to_the_admin_page_with_the_form(self):
+        with RestaurantServer(("127.0.0.1", 0), self.path, False, True, classroom_demo=True) as server:
+            thread = Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            connection = HTTPConnection("127.0.0.1", server.server_port)
+            try:
+                for path, page in ADMIN_FORM_PAGES.items():
+                    connection.request("GET", path + "?lang=da")
+                    response = connection.getresponse()
+                    response.read()
+                    with self.subTest(path=path):
+                        self.assertEqual((response.status, response.headers["Location"]), (303, page + "?lang=da"))
+            finally:
+                connection.close()
+                server.shutdown()
+                thread.join()
+
     def test_saved_contact_and_social_links_replace_the_demo_details(self):
         with database(self.path) as db:
             demo = footer.view(footer.load(db))
@@ -49,7 +67,8 @@ class FooterTests(unittest.TestCase):
             saved = footer.view(footer.load(db))
         self.assertIn("Main &lt;street&gt; 1", saved)
         self.assertIn('href="tel:+4511223344"', saved)
-        self.assertIn('href="https://www.instagram.com/example/"', saved)
+        # The site runs inside a frame, where other sites refuse to open, so they get a new tab.
+        self.assertIn('href="https://www.instagram.com/example/" target="_blank" rel="noopener"', saved)
         self.assertNotIn("Instagram (demo)", saved)
         self.assertNotIn(footer.DEMO_ADDRESS, saved)
 

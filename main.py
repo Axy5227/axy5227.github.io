@@ -6,6 +6,7 @@ import json
 import re
 import traceback
 from threading import Event, Thread
+from urllib.parse import parse_qs
 
 import streamlit as st
 from starlette.concurrency import run_in_threadpool
@@ -13,6 +14,7 @@ from starlette.requests import ClientDisconnect
 from starlette.responses import HTMLResponse, PlainTextResponse, Response
 from starlette.routing import Route
 
+import localization
 from app import (
     ASSETS, RestaurantServer, configure_supabase, initialize, main as local_main,
     maximum_form_size, provision_admin, restaurant_database, setting,
@@ -88,10 +90,20 @@ COOKIE_PATH = re.compile(r"(?<=; Path=)/")
 SESSION_COOKIE = "restaurant_admin"
 SESSION_PATH = re.compile(rb"^/s/([A-Za-z0-9_-]{20,128})(/.*)$")
 ADMIN_COOKIE = re.compile(r"^restaurant_admin=([^;]*)")
+# The chosen language travels the same way: /l/da/book. English has no prefix.
+LANGUAGE_COOKIE = "restaurant_language"
+LANGUAGE_PATH = re.compile(rb"^/l/([a-z]{2})(/.*)$")
 
 
-def session_prefix(base, token):
+def site_prefix(base, token, language):
+    if language in localization.LANGUAGES and language != "en":
+        base += "/l/" + language
     return f"{base}/s/{token}" if token else base
+
+
+def with_cookie(header, name, value):
+    others = [part for part in header.split("; ") if part and not part.startswith(name + "=")]
+    return "; ".join([*others, f"{name}={value}"])
 
 
 def external_path(url, prefix):
@@ -120,12 +132,12 @@ def prefixed_json(payload, prefix):
     return payload
 
 
-def restaurant_response(upstream, method, base, token):
+def restaurant_response(upstream, method, base, token, language):
     for key, value in upstream.getheaders():
         match = ADMIN_COOKIE.match(value) if key.lower() == "set-cookie" else None
         if match:
             token = match[1] if re.fullmatch(r"[A-Za-z0-9_-]{20,128}", match[1]) else ""
-    prefix = session_prefix(base, token)
+    prefix = site_prefix(base, token, language)
     content = upstream.read()
     mime = upstream.headers.get_content_type()
     if mime == "text/html" and content:
@@ -154,11 +166,11 @@ def restaurant_response(upstream, method, base, token):
     return response
 
 
-def serve_restaurant(port, method, target, headers, body, base, token):
+def serve_restaurant(port, method, target, headers, body, base, token, language):
     connection = HTTPConnection("127.0.0.1", port, timeout=30)
     try:
         connection.request("GET" if method == "HEAD" else method, target, body, headers)
-        return restaurant_response(connection.getresponse(), method, base, token)
+        return restaurant_response(connection.getresponse(), method, base, token, language)
     except (HTTPException, OSError):
         return PlainTextResponse("The restaurant server is temporarily unavailable.", 502)
     finally:
@@ -193,6 +205,10 @@ async def proxy_restaurant(request):
                               or setting("NORDIC_STREAMLIT_PREFIX") == CLOUD_PREFIX) else ""
     if prefixed_request:
         raw_path = raw_path.removeprefix(CLOUD_PREFIX.encode())
+    language = ""
+    chosen = LANGUAGE_PATH.match(raw_path)
+    if chosen:
+        language, raw_path = chosen[1].decode("ascii"), chosen[2]
     token = ""
     session = SESSION_PATH.match(raw_path)
     if session:
@@ -206,9 +222,11 @@ async def proxy_restaurant(request):
     if request.client:
         headers["X-Nordic-Client"] = request.client.host
     if token:
-        others = [part for part in headers.get("Cookie", "").split("; ")
-                  if part and not part.startswith(SESSION_COOKIE + "=")]
-        headers["Cookie"] = "; ".join([*others, f"{SESSION_COOKIE}={token}"])
+        headers["Cookie"] = with_cookie(headers.get("Cookie", ""), SESSION_COOKIE, token)
+    if language:
+        headers["Cookie"] = with_cookie(headers.get("Cookie", ""), LANGUAGE_COOKIE, language)
+    # A language link asks for ?lang=da. From that page on, every address carries the choice.
+    language = parse_qs(query.decode("latin-1")).get("lang", [language])[0]
 
     body = None
     if request.method == "POST":
@@ -223,7 +241,7 @@ async def proxy_restaurant(request):
             return PlainTextResponse("The upload was interrupted.", 400)
 
     return await run_in_threadpool(
-        serve_restaurant, port, request.method, target, headers, body, prefix, token,
+        serve_restaurant, port, request.method, target, headers, body, prefix, token, language,
     )
 
 
@@ -238,7 +256,8 @@ app = st.App(
     __file__,
     lifespan=restaurant_lifespan,
     routes=[Route(prefix + path, restaurant_route, methods=["GET", "POST"])
-            for prefix in ("", CLOUD_PREFIX, "/s/{session}", CLOUD_PREFIX + "/s/{session}")
+            for base in ("", CLOUD_PREFIX)
+            for prefix in (base, base + "/s/{session}", base + "/l/{language}", base + "/l/{language}/s/{session}")
             for path in (SITE_HOME if path == "/" else path for path in (*ASSETS, *RESTAURANT_PAGES))],
 )
 

@@ -67,7 +67,7 @@ def view(details, language="en", compact=False):
     address, url, phone = (details[key] for key in ("address", "map_url", "phone"))
     links = []
     if url:
-        links.append(f'<a href="{escape(url, quote=True)}">Get directions</a>')
+        links.append(f'<a href="{escape(url, quote=True)}" target="_blank" rel="noopener">Get directions</a>')
     if phone:
         links.append(f'<a href="tel:{dial(phone)}"><span>Call</span> <span data-user-content>{escape(phone)}</span></a>')
     travel = []

@@ -142,7 +142,7 @@ def public(db):
         reviews.append(f"""<figure class="guest-review panel">{rating}
           <blockquote data-user-content>{escape(row["quote"])}</blockquote>
           <figcaption><strong data-user-content>{escape(row["author"])}</strong>
-          <a href="{escape(row["source_url"], quote=True)}">View original review</a></figcaption>
+          <a href="{escape(row["source_url"], quote=True)}" target="_blank" rel="noopener">View original review</a></figcaption>
         </figure>""")
     gallery = (f'<section class="wrap showcase-section" id="gallery"><h2>Restaurant photos</h2>'
                f'<div class="restaurant-gallery">{"".join(photos)}</div></section>') if photos else ""

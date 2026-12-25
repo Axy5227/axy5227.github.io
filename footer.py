@@ -32,7 +32,7 @@ def contact_lines(contact):
     address, url, phone = (contact[key] for key in ("address", "map_url", "phone"))
     yield f'<span data-user-content>{escape(address or DEMO_ADDRESS)}</span>'
     if url:
-        yield f'<a href="{escape(url, quote=True)}">Get directions</a>'
+        yield f'<a href="{escape(url, quote=True)}" target="_blank" rel="noopener">Get directions</a>'
     if phone:
         yield f'<a href="tel:{location.dial(phone)}" data-user-content>{escape(phone)}</a>'
     else:
@@ -65,7 +65,7 @@ def social_icon(key, url):
     name = showcase.NETWORKS[key]
     icon = f'<svg viewBox="0 0 24 24" aria-hidden="true">{ICONS[key]}</svg>'
     if url:
-        return f'<li><a href="{escape(url, quote=True)}" aria-label="{name}" title="{name}">{icon}</a></li>'
+        return f'<li><a href="{escape(url, quote=True)}" target="_blank" rel="noopener" aria-label="{name}" title="{name}">{icon}</a></li>'
     return f'<li><span role="img" aria-label="{name} (demo)" title="{name} (demo)">{icon}</span></li>'
 
 

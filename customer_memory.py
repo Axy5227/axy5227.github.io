@@ -75,6 +75,11 @@ def active(db, browser):
                       (browser, int(time.time()))).fetchone()
 
 
+def status(db, browser):
+    row = active(db, browser) if browser else None
+    return {"saved": bool(row and row["name"]), "can_forget": bool(row)}
+
+
 def lookup(db, browser, phone):
     key = phone_key(browser, phone)
     row = active(db, browser) if browser and key else None

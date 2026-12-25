@@ -328,6 +328,8 @@ function showConfirmation(result, restoredAfterEdit = false) {
     if (details.map_url) {
       const map = element("a", t("Get directions"));
       map.href = details.map_url;
+      map.target = "_blank";
+      map.rel = "noopener";
       links.append(map);
     }
     if (details.phone) {
@@ -992,6 +994,11 @@ function revealAnchor() {
   updateNavigation();
 }
 window.addEventListener("hashchange", revealAnchor);
+// A second click on the same link gives no hashchange, but must open the section again.
+document.addEventListener("click", event => {
+  const link = event.target.closest('a[href^="#"]');
+  if (link && link.getAttribute("href") === location.hash) revealAnchor();
+});
 revealAnchor();
 reducedMotion.addEventListener("change", () => {
   if (reducedMotion.matches) cartMotion?.cancel();
@@ -1035,15 +1042,28 @@ orderForm.elements.payment.addEventListener("change", () => {
 useReward.addEventListener("change", updateFulfilment);
 rewardSelect.addEventListener("change", updateFulfilment);
 
+// The key to the saved details. It is kept here, because Streamlit Cloud drops the app's cookies.
+const CHECKOUT_KEY = "nordic-checkout";
+function checkoutKey() {
+  try { return { browser: localStorage.getItem(CHECKOUT_KEY) || "" }; } catch { return {}; }
+}
+
 function checkoutMemory(action, data = {}) {
   return fetch(sitePrefix + "/api/customer-memory/" + action, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data)
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...data, ...checkoutKey() })
   });
+}
+
+async function prepareCheckoutMemory() {
+  const response = await checkoutMemory("prepare");
+  if (!response.ok) return false;
+  localStorage.setItem(CHECKOUT_KEY, (await response.json()).browser);
+  return true;
 }
 
 async function refreshCheckoutMemory() {
   try {
-    const response = await fetch(sitePrefix + "/api/customer-memory");
+    const response = await checkoutMemory("status");
     if (!response.ok) return;
     const memory = await response.json();
     savedCheckout = memory.saved;
@@ -1094,6 +1114,7 @@ for (const forget of document.querySelectorAll("[data-forget-checkout]")) {
     try {
       const response = await checkoutMemory("forget");
       if (!response.ok) throw new Error();
+      try { localStorage.removeItem(CHECKOUT_KEY); } catch {}
       clearMatchedName();
       savedCheckout = false;
       rememberCheckout.checked = false;
@@ -1169,14 +1190,14 @@ orderForm.addEventListener("submit", async event => {
     }
     let remember = false;
     if (rememberCheckout.checked) {
-      try { remember = (await checkoutMemory("prepare")).ok; } catch {}
+      try { remember = await prepareCheckoutMemory(); } catch {}
     }
     renderCart();
     const response = await fetch(sitePrefix + "/api/orders", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ...payload, ...clubSession(), request_id: state.request.id, expected_total: state.cartTotal,
         ...(reward ? { expected_discount: rewardAmount(reward) } : {}),
-        ...(remember ? { remember_checkout: true } : {}),
+        ...(remember ? { remember_checkout: true, ...checkoutKey() } : {}),
         ...(giftPayment ? { expected_gift: giftPayment.credit } : {}) })
     });
     const result = await response.json();

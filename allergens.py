@@ -22,40 +22,6 @@ def initialize(db):
     )""")
 
 
-DEMO_RECIPE_EXAMPLES = {
-    "marinara": ("Wheat",), "potato-leek": ("Wheat", "Milk"),
-    "salsiccia": ("Wheat", "Milk"), "four-cheese": ("Wheat", "Milk"),
-    "smoked-chicken": ("Wheat", "Milk"), "arancini": ("Wheat", "Milk", "Eggs", "Celery"),
-    "broccoli": ("Almonds",), "chicken-caesar": ("Wheat", "Milk", "Eggs", "Fish", "Mustard"),
-    "penne-arrabbiata": ("Wheat",), "beef-ragu": ("Wheat", "Milk", "Eggs"),
-    "ricotta-ravioli": ("Wheat", "Milk", "Eggs"), "vietnamese-coffee": ("Milk",),
-    "gelato": ("Milk",), "chocolate-brownie": ("Wheat", "Milk", "Eggs"),
-    "lemon-cake": ("Wheat", "Eggs"),
-}
-
-
-def seed_demo(db, defaults):
-    menu = catalog.load(db)
-    reviews = load(db)
-    entries = []
-    for key, item in menu.items():
-        if key not in defaults:
-            continue
-        if (key, "") not in reviews and base_fingerprint(item) == base_fingerprint(defaults[key]):
-            names = DEMO_RECIPE_EXAMPLES.get(key, item.get("allergens", ()))
-            entries.append((key, "", json.dumps(names), base_fingerprint(item)))
-        for index, group in enumerate(menu_options.groups(key)):
-            for option in group["choices"]:
-                slot = option_key(index, option)
-                if option["component"] or (key, slot) in reviews:
-                    continue
-                names = option["allergens"]
-                if key == "chicken-caesar" and option["id"] in {"mixed", "aside"}:
-                    names = ("Eggs", "Fish", "Mustard")
-                entries.append((key, slot, json.dumps(names), option_fingerprint(group, option, names)))
-    db.executemany("INSERT INTO demo_allergen_reviews VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING", entries)
-
-
 def demo_reviews(db, reviews):
     return {(row["item_id"], row["option_key"]): row for row in db.execute("SELECT * FROM demo_allergen_reviews")
             if (row["item_id"], row["option_key"]) not in reviews}
@@ -205,13 +171,6 @@ def admin_view(db, csrf, requested="", saved=False, error="", demo=False):
     sample, sample_checked = own_recipe(item, samples)
     base = form_html(key, "", "Base recipe", item.get("allergens", ()), verified, csrf,
                      revision(base_fingerprint(item), verified), sample if sample_checked else None)
-    demo_control = ""
-    if demo:
-        demo_control = (f'<form method="post" action="/admin/allergens/demo">'
-                        f'<input type="hidden" name="csrf" value="{escape(csrf, quote=True)}">'
-                        f'<input type="hidden" name="item" value="{key}">'
-                        '<button class="secondary">Load simulated reviews</button></form>'
-                        '<p class="field-help">Simulation only. Kitchen approval is recorded separately.</p>')
     inherited = []
     for component in item.get("included", ()):
         _, checked = component_status(menu[component], menu, reviews)
@@ -238,7 +197,7 @@ def admin_view(db, csrf, requested="", saved=False, error="", demo=False):
     fixed = f'<div><h2>Included components</h2><ul>{"".join(inherited)}</ul></div>' if inherited else ""
     return f"""<section class="allergen-admin">
       <div class="staff-heading"><h1>Allergen approvals</h1></div>
-      <p>Only kitchen-approved information appears as verified on the menu.</p>{demo_control}
+      <p>Only kitchen-approved information appears as verified on the menu.</p>
       <form class="allergen-picker" method="get" action="/admin/allergens">
         <label><span id="allergen-item-label">Dish or meal deal</span><select name="item" aria-labelledby="allergen-item-label">{pick}</select></label>
         <button type="submit" class="secondary">Open allergen review</button>

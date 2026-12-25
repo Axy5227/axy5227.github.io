@@ -107,7 +107,8 @@ class BookingTests(unittest.TestCase):
 
     def test_demo_allergens_do_not_count_as_kitchen_approvals(self):
         with database(self.path) as db:
-            allergens.seed_demo(db, MENU)
+            db.execute("INSERT INTO demo_allergen_reviews VALUES (?, ?, ?, ?)", (
+                "margherita", "", '["Wheat", "Milk"]', allergens.base_fingerprint(MENU["margherita"])))
             real = allergens.load(db)
             samples = allergens.demo_reviews(db, real)
             dish = MENU["margherita"]
@@ -116,6 +117,7 @@ class BookingTests(unittest.TestCase):
             page = allergens.admin_view(db, "csrf", "margherita", demo=True)
             self.assertIn("Simulated review", page)
             self.assertIn("Awaiting kitchen approval", page)
+            self.assertNotIn("/admin/allergens/demo", page)
             self.assertNotIn("Simulated review", allergens.admin_view(db, "csrf", "margherita"))
 
     def test_staff_move_checks_the_whole_interval_and_capacity(self):

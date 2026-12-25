@@ -333,6 +333,21 @@ class CheckoutTests(unittest.TestCase):
         with self.request("/api/customer-memory", headers=browser) as response:
             self.assertTrue(json.load(response)["saved"])
 
+    def test_checkout_memory_works_when_the_proxy_drops_the_cookie(self):
+        with self.request("/api/customer-memory/prepare", {}) as response:
+            browser = {"browser": json.load(response)["browser"]}
+        with self.request("/api/orders", {**self.order, "remember_checkout": True, **browser}) as response:
+            self.assertEqual(response.status, 201)
+        lookup = {"phone": "0912345678", **browser}
+        with self.request("/api/customer-memory/lookup", lookup) as response:
+            self.assertEqual(json.load(response)["name"], self.order["name"])
+        with self.request("/api/customer-memory/status", browser) as response:
+            self.assertEqual(json.load(response), {"saved": True, "can_forget": True})
+        with self.request("/api/customer-memory/forget", browser):
+            pass
+        with self.request("/api/customer-memory/lookup", lookup) as response:
+            self.assertIsNone(json.load(response)["name"])
+
     def test_demo_tracking_reaches_ready_and_respects_cancellation(self):
         with self.request("/api/orders", {**self.order, "payment": "qr"}) as response:
             json.load(response)

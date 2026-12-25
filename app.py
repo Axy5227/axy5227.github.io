@@ -86,6 +86,17 @@ ASSETS = {
     **{f"/fonts/{font.name}": (f"fonts/{font.name}", "font/woff2") for font in (ROOT / "fonts").glob("*.woff2")},
 }
 
+# Addresses that only receive a form, and the admin page that holds the form.
+ADMIN_FORM_PAGES = {
+    "/admin/logout": "/admin", "/admin/status": "/admin", "/admin/pause": "/admin",
+    "/admin/menu": "/admin", "/admin/menu-edit": "/admin", "/admin/menu-create": "/admin", "/admin/menu-category": "/admin",
+    "/admin/hours": "/admin", "/admin/special-hours": "/admin", "/admin/delivery": "/admin", "/admin/location": "/admin",
+    "/admin/bookings/settings": "/admin/bookings", "/admin/bookings/status": "/admin/bookings",
+    "/admin/bookings/move": "/admin/bookings",
+    "/admin/gift-cards/redeem": "/admin/gift-cards", "/admin/gift-cards/find": "/admin/gift-cards",
+    "/admin/showcase/photo": "/admin/showcase", "/admin/showcase/review": "/admin/showcase",
+    "/admin/showcase/social": "/admin/showcase",
+}
 STATUS = {
     "new": ("New", {"accepted": "Accept order", "cancelled": "Cancel order"}),
     "accepted": ("Preparing", {"ready": "Mark ready", "cancelled": "Cancel order"}),
@@ -951,7 +962,11 @@ class Handler(BaseHTTPRequestHandler):
             headers["Set-Cookie"] = cookie
         self.reply(HTTPStatus.SEE_OTHER, "", headers=headers)
 
-    def checkout_token(self):
+    def checkout_token(self, data=None):
+        # Streamlit Cloud's proxy drops the cookie, so the page also sends the key in the body.
+        sent = data.get("browser") if isinstance(data, dict) else None
+        if isinstance(sent, str) and sent:
+            return sent
         try:
             cookie = SimpleCookie(self.headers.get("Cookie", "")).get(customer_memory.COOKIE)
             return cookie.value if cookie else ""
@@ -1046,6 +1061,13 @@ class Handler(BaseHTTPRequestHandler):
                     self.reply(200, asset.read_bytes(), "image/webp", {"Cache-Control": "public, max-age=86400"})
                     return
             self.reply(404, "")
+            return
+        if path in ADMIN_FORM_PAGES:
+            # A form with an error stays on the form's own address. Its language links and a
+            # reload ask for that address, so they open the admin page that holds the form.
+            language = parse_qs(urlsplit(self.path).query).get("lang", [""])[0]
+            query = f"?lang={language}" if language in localization.LANGUAGES else ""
+            self.redirect(ADMIN_FORM_PAGES[path] + query)
             return
         with database(self.server.db_path) as db:
             if path in {"/book", "/booking-confirmation", "/admin/bookings"}:
@@ -1179,9 +1201,7 @@ class Handler(BaseHTTPRequestHandler):
                                 "new": [row["reference"] for row in orders if row["status"] == "new"]})
                 return
             if path == "/api/customer-memory":
-                key = customer_memory.browser_key(self.checkout_token())
-                row = customer_memory.active(db, key) if key else None
-                self.json(200, {"saved": bool(row and row["name"]), "can_forget": bool(row)})
+                self.json(200, customer_memory.status(db, customer_memory.browser_key(self.checkout_token())))
                 return
             if path == "/api/payment-options":
                 self.json(200, {"online": bool(self.server.stripe), "demo": self.server.demo_payments,
@@ -1383,25 +1403,28 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as error:
                 self.json(400, {"error": str(error)})
             return
-        if path in {"/api/customer-memory/prepare", "/api/customer-memory/lookup", "/api/customer-memory/forget"}:
+        if path in {"/api/customer-memory/status", "/api/customer-memory/prepare", "/api/customer-memory/lookup",
+                    "/api/customer-memory/forget"}:
             if self.headers.get_content_type() != "application/json":
                 self.json(415, {"error": "Invalid form."})
                 return
-            token = self.checkout_token()
+            try:
+                form = json.loads(raw)
+            except ValueError:
+                form = {}
+            form = form if isinstance(form, dict) else {}
+            token = self.checkout_token(form)
             key = customer_memory.browser_key(token)
             with database(self.server.db_path) as db:
                 if path.endswith("/lookup"):
-                    try:
-                        form = json.loads(raw)
-                        phone = form.get("phone", "") if isinstance(form, dict) else ""
-                    except ValueError:
-                        phone = ""
-                    self.json(200, {"name": customer_memory.lookup(db, key, phone)})
+                    self.json(200, {"name": customer_memory.lookup(db, key, form.get("phone", ""))})
+                elif path.endswith("/status"):
+                    self.json(200, customer_memory.status(db, key))
                 elif path.endswith("/prepare"):
                     db.write_lock()
                     token = customer_memory.prepare(db, token)
                     db.commit()
-                    self.json(200, {}, {"Set-Cookie": self.checkout_cookie(token, customer_memory.RETENTION)})
+                    self.json(200, {"browser": token}, {"Set-Cookie": self.checkout_cookie(token, customer_memory.RETENTION)})
                 else:
                     if key:
                         db.write_lock()
@@ -1497,7 +1520,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path not in {"/admin/login", "/admin/logout", "/admin/menu", "/admin/menu-edit", "/admin/menu-create", "/admin/menu-category",
                         "/admin/status", "/admin/pause", "/admin/hours", "/admin/special-hours", "/admin/delivery",
-                        "/admin/bookings/settings", "/admin/bookings/status", "/admin/bookings/move", "/admin/location", "/admin/allergens", "/admin/allergens/demo",
+                        "/admin/bookings/settings", "/admin/bookings/status", "/admin/bookings/move", "/admin/location", "/admin/allergens",
                         "/admin/showcase/photo", "/admin/showcase/review", "/admin/showcase/social",
                         "/admin/gift-cards/redeem", "/admin/gift-cards/find", "/admin/club", "/admin/newsletter"}:
             self.json(404, {"error": "Page not found."})
@@ -1581,15 +1604,6 @@ class Handler(BaseHTTPRequestHandler):
                 db.commit()
                 self.server.refresh_footer(db)
                 self.redirect(f"/admin/showcase?saved=1#{anchor}")
-                return
-            if path == "/admin/allergens/demo":
-                if not self.server.demo_payments:
-                    self.json(404, {"error": "Page not found."})
-                    return
-                allergens.seed_demo(db, MENU)
-                db.commit()
-                item = form.get("item", "")
-                self.redirect("/admin/allergens?" + urlencode({"item": item, "saved": "1"}))
                 return
             if path == "/admin/allergens":
                 item = form.get("item", "")
@@ -2018,7 +2032,7 @@ class Handler(BaseHTTPRequestHandler):
                 if customer:
                     club.remember_order(db, customer["id"], phone)
                 if payload.get("remember_checkout") is True:
-                    browser = customer_memory.browser_key(self.checkout_token())
+                    browser = customer_memory.browser_key(self.checkout_token(payload))
                     customer_memory.request_save(db, browser, reference)
                     customer_memory.finalize(db, reference)
             details = location.summary(db)
