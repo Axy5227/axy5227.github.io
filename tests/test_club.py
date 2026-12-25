@@ -145,8 +145,9 @@ class ServerCase(unittest.TestCase):
         self.addCleanup(self.server.shutdown)
 
     def call(self, action, payload=None, session="", query=""):
-        headers = {"Content-Type": "application/json"} | ({"X-Customer-Session": session} if session else {})
-        data = None if action == "me" else json.dumps(payload or {}).encode()
+        headers = {"Content-Type": "application/json"}
+        payload = {} if payload is None else payload
+        data = json.dumps(payload | {"session": session} if session else payload).encode()
         address = f"http://127.0.0.1:{self.server.server_port}/api/club/{action}{query}"
         with urlopen(Request(address, data=data, headers=headers), timeout=10) as response:
             return json.load(response)
@@ -204,7 +205,7 @@ class AccountTests(ServerCase):
     def test_a_customer_session_does_not_open_admin(self):
         session = self.call("signup", self.guest)["session"]
         with urlopen(Request(f"http://127.0.0.1:{self.server.server_port}/admin", headers={
-                "Cookie": f"restaurant_admin={session}", "X-Customer-Session": session})) as response:
+                "Cookie": f"restaurant_admin={session}"})) as response:
             self.assertTrue(response.url.endswith("/admin/login"))
 
     def test_guessing_is_limited_without_blocking_admin(self):
@@ -273,7 +274,7 @@ class OrderCase(ServerCase):
     def order(self, session="", number=1, **changes):
         payload = {"request_id": f"club-order-request-{number:04d}", "name": "Test Guest", "phone": "0912345678", "note": "",
                    "payment": "card", "items": {"diavola.regular.none": 2}} | changes
-        with self.post("/api/orders", payload, {"X-Customer-Session": session} if session else {}) as response:
+        with self.post("/api/orders", payload | ({"session": session} if session else {})) as response:
             return response.status, json.load(response)
 
     def reward(self):
@@ -316,7 +317,8 @@ class DiscountTests(OrderCase):
             self.assertIn("<span>Welcome discount</span> <strong>−35.800 VND</strong>", response.read().decode())
         self.assertIn("−35.800 VND", self.admin(order["reference"]))
         with urlopen(Request(f"http://127.0.0.1:{self.server.server_port}/api/order-receipt",
-                             headers={"X-Order-Request": "club-order-request-0001"})) as response:
+                             json.dumps({"request_id": "club-order-request-0001"}).encode(),
+                             {"Content-Type": "application/json"})) as response:
             self.assertEqual(json.load(response)["discount_amount"], 35800)
         account = self.call("me", session=session)
         self.assertEqual((account["phone"], account["rewards"]), ("0912345678", []))

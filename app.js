@@ -296,7 +296,9 @@ function pickupTime(value) {
 }
 
 async function findReceipt(id) {
-  const response = await fetch(sitePrefix + "/api/order-receipt", { headers: { "X-Order-Request": id } });
+  const response = await fetch(sitePrefix + "/api/order-receipt", {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ request_id: id })
+  });
   return response.ok ? response.json() : null;
 }
 
@@ -753,17 +755,19 @@ function arrivalTime(value) {
   return new Date(new Date(value).getTime() + deliveryConfig().minutes * 60000).toISOString();
 }
 // The customer club session lasts as long as the tab: Streamlit Cloud drops cookies.
-function clubHeaders() {
+function clubSession() {
   let session = null;
   try { session = sessionStorage.getItem("nordic-club-session"); } catch {}
-  return session ? { "X-Customer-Session": session } : {};
+  return session ? { session } : {};
 }
 async function refreshClub() {
   let account = { signed_in: false };
   try {
-    const headers = clubHeaders();
-    if (Object.keys(headers).length) {
-      const response = await fetch(sitePrefix + "/api/club/me", { headers });
+    const session = clubSession();
+    if (session.session) {
+      const response = await fetch(sitePrefix + "/api/club/me", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(session)
+      });
       if (response.ok) account = await response.json();
     }
   } catch {}
@@ -1164,8 +1168,8 @@ orderForm.addEventListener("submit", async event => {
     }
     renderCart();
     const response = await fetch(sitePrefix + "/api/orders", {
-      method: "POST", headers: { "Content-Type": "application/json", ...clubHeaders() },
-      body: JSON.stringify({ ...payload, request_id: state.request.id, expected_total: state.cartTotal,
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...payload, ...clubSession(), request_id: state.request.id, expected_total: state.cartTotal,
         ...(reward ? { expected_discount: rewardAmount(reward) } : {}),
         ...(remember ? { remember_checkout: true } : {}),
         ...(giftPayment ? { expected_gift: giftPayment.credit } : {}) })

@@ -1149,13 +1149,6 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     self.reply(404, "")
                 return
-            if path == "/api/order-receipt":
-                reference = self.headers.get("X-Order-Request", "")
-                row = db.execute("""SELECT reference, total, pickup_at, receipt_token, gift_amount, fulfilment, delivery_fee,
-                                           discount_amount FROM orders
-                    WHERE request_id = ? AND (payment NOT IN ('online', 'demo', 'qr') OR paid = 1)""", (reference,)).fetchone()
-                self.json(200 if row else 404, receipt_data(row, location.summary(db), delivery.settings(db)["minutes"]) if row else {})
-                return
             if path in {"/order-status", "/api/order-status"}:
                 token = parse_qs(urlsplit(self.path).query).get("receipt", [""])[0]
                 row = None
@@ -1185,22 +1178,6 @@ class Handler(BaseHTTPRequestHandler):
                 key = customer_memory.browser_key(self.checkout_token())
                 row = customer_memory.active(db, key) if key else None
                 self.json(200, {"saved": bool(row and row["name"]), "can_forget": bool(row)})
-                return
-            if path == "/api/club/me":
-                customer = club.signed_in(db, self.headers.get("X-Customer-Session"))
-                account = club.account(db, customer) if customer else {"signed_in": False}
-                if customer:
-                    menu = catalog.load(db)
-                    for order in account["orders"]:
-                        for item in order["items"]:
-                            if item["dish_id"] in menu:
-                                item["name"] = self.menu_text(menu[item["dish_id"]], "name", self.language())
-                    account["rewards"] = [
-                        reward | {"item": self.menu_text(menu[reward["item_id"]], "name", self.language())}
-                        if reward["item_id"] else reward
-                        for reward in account["rewards"] if not reward["item_id"] or reward["item_id"] in menu]
-                db.commit()
-                self.json(200, account)
                 return
             if path == "/api/payment-options":
                 self.json(200, {"online": bool(self.server.stripe), "demo": self.server.demo_payments,
@@ -1428,7 +1405,7 @@ class Handler(BaseHTTPRequestHandler):
                         db.commit()
                     self.json(200, {}, {"Set-Cookie": self.checkout_cookie()})
             return
-        if path in {"/api/club/signup", "/api/club/login", "/api/club/logout", "/api/club/delete",
+        if path in {"/api/club/me", "/api/club/signup", "/api/club/login", "/api/club/logout", "/api/club/delete",
                     "/api/club/confirm", "/api/club/resend", "/api/club/spin",
                     "/api/club/newsletter", "/api/club/data", "/api/club/exchange", "/api/club/birthday"}:
             if self.headers.get_content_type() != "application/json":
@@ -1444,6 +1421,21 @@ class Handler(BaseHTTPRequestHandler):
                 self.json(200, {"error": "Check your account details."})
             except ValueError as error:
                 self.json(200, {"error": str(error)})
+            return
+        if path == "/api/order-receipt" and self.headers.get_content_type() == "application/json":
+            # A browser that lost the answer to its order asks again with the order's secret id.
+            try:
+                reference = json.loads(raw)["request_id"]
+                if not isinstance(reference, str):
+                    raise ValueError
+            except (ValueError, KeyError, TypeError):
+                self.json(400, {"error": "Invalid form."})
+                return
+            with database(self.server.db_path) as db:
+                row = db.execute("""SELECT reference, total, pickup_at, receipt_token, gift_amount, fulfilment, delivery_fee,
+                                           discount_amount FROM orders
+                    WHERE request_id = ? AND (payment NOT IN ('online', 'demo', 'qr') OR paid = 1)""", (reference,)).fetchone()
+                self.json(200 if row else 404, receipt_data(row, location.summary(db), delivery.settings(db)["minutes"]) if row else {})
             return
         if path == "/api/chat" and self.headers.get_content_type() == "application/json":
             # Chat answers always use status 200: Streamlit Cloud hides error bodies.
@@ -1723,9 +1715,28 @@ class Handler(BaseHTTPRequestHandler):
                 email and not self.server.allow_login(("club-account", email))):
             raise ValueError("Too many attempts. Try again shortly.")
 
+    def account_view(self, db, customer):
+        """The account with dish names in the page's language."""
+        account = club.account(db, customer)
+        menu = catalog.load(db)
+        for order in account["orders"]:
+            for item in order["items"]:
+                if item["dish_id"] in menu:
+                    item["name"] = self.menu_text(menu[item["dish_id"]], "name", self.language())
+        account["rewards"] = [
+            reward | {"item": self.menu_text(menu[reward["item_id"]], "name", self.language())}
+            if reward["item_id"] else reward
+            for reward in account["rewards"] if not reward["item_id"] or reward["item_id"] in menu]
+        return account
+
     def customer_account(self, action, form):
         """Handle a customer club request. A ValueError holds the message for the guest."""
-        token = self.headers.get("X-Customer-Session")
+        # In the body, not in a header: Streamlit Cloud's proxy drops the app's own headers.
+        token = form.pop("session", None)
+        if action == "me":
+            with database(self.server.db_path) as db:
+                customer = club.signed_in(db, token)
+                return self.account_view(db, customer) if customer else {"signed_in": False}
         if action == "signup":
             self.allow_customer()
             name, email, password = club.account_details(form)
@@ -1947,7 +1958,7 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError as error:
                     self.json(409, {"code": "delivery_unavailable", "error": str(error)})
                     return
-                customer = club.signed_in(db, self.headers.get("X-Customer-Session"))
+                customer = club.signed_in(db, payload.get("session"))
                 reward, discount = None, 0
                 if reward_id:
                     try:

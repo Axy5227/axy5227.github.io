@@ -19,11 +19,12 @@
     } catch {}
   }
 
-  async function call(action, data) {
-    const headers = session ? { "X-Customer-Session": session } : {};
-    const response = await fetch(sitePrefix + "/api/club/" + action, data ? {
-      method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify(data)
-    } : { headers });
+  // The session travels in the body: Streamlit Cloud's proxy drops the app's own headers.
+  async function call(action, data = {}) {
+    const response = await fetch(sitePrefix + "/api/club/" + action, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(session ? { ...data, session } : data)
+    });
     if (!response.ok) throw new Error();
     return response.json();
   }

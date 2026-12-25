@@ -3,8 +3,8 @@
 A reward is tied to an account, so there is no code to share or guess. It is
 available until an order reserves it and used once that order is picked up.
 
-Streamlit Cloud drops cookies, so the browser keeps the session token itself and
-sends it in the X-Customer-Session header. Only its hash is stored.
+Streamlit Cloud drops cookies and the app's own headers, so the browser keeps the
+session token itself and sends it in the body of its requests. Only its hash is stored.
 """
 
 from hashlib import sha256
@@ -227,7 +227,7 @@ def by_email(db, email):
 
 
 def session_key(token):
-    return sha256(token.encode()).hexdigest() if re.fullmatch(r"[A-Za-z0-9_-]{43}", token or "") else ""
+    return sha256(token.encode()).hexdigest() if isinstance(token, str) and re.fullmatch(r"[A-Za-z0-9_-]{43}", token) else ""
 
 
 def start_session(db, customer_id):

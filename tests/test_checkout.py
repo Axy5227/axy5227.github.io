@@ -69,7 +69,7 @@ class CheckoutTests(unittest.TestCase):
         for retry, expected in ((self.order, 200), ({**self.order, "note": "Changed"}, 409)):
             with self.request("/api/orders", retry) as response:
                 self.assertEqual(response.status, expected)
-        with self.request("/api/order-receipt", headers={"X-Order-Request": self.order["request_id"]}) as recovered:
+        with self.request("/api/order-receipt", {"request_id": self.order["request_id"]}) as recovered:
             self.assertEqual(json.load(recovered), original)
         with database(self.db_path) as db:
             self.assertEqual(db.execute("SELECT note FROM orders").fetchall()[0][0], "")

@@ -187,7 +187,7 @@ Kunden kan frivilligt gemme dag og måned for sin fødselsdag (`birthday.py`). F
 
 Nyhedsbrevet er frivilligt og koster ikke gevinsten. `consent_events` gemmer hvert ja og nej med den præcise tekst, sprog og tidspunkt. Admin skriver nyhedsbrevet under *Newsletter*; det går kun til kunder med et gyldigt ja og en bekræftet e-mail og lander i deres simulerede indbakke. Afmelding sker på kontoen eller via linket i mailen. /privacy beskriver, hvad der gemmes, og kunden kan hente sine data som JSON.
 
-Streamlit Cloud fjerner cookies, så login gemmes i browserens `sessionStorage` og sendes i headeren `X-Customer-Session`. Kunden er logget ind, til fanen lukkes. Kunden kan slette sin konto; ordrerne beholdes uden kobling til den. I undervisningsdemoen slettes konti efter 90 dage uden aktivitet.
+Streamlit Cloud fjerner cookies, så login gemmes i browserens `sessionStorage` og sendes i selve forespørgslen, fordi proxyen også fjerner appens egne headere. Kunden er logget ind, til fanen lukkes. Kunden kan slette sin konto; ordrerne beholdes uden kobling til den. I undervisningsdemoen slettes konti efter 90 dage uden aktivitet.
 
 ## Frivillig genbestilling
 
