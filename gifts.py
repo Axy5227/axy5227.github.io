@@ -1,4 +1,4 @@
-"""Demo gift cards and their append-only balance history."""
+"""Gift cards and their append-only balance history."""
 
 from html import escape
 import re
@@ -126,21 +126,20 @@ def purchase_view(error=""):
     alert = f'<p class="error" role="alert">{escape(error)}</p>' if error else ""
     options = "".join(f'<option value="{amount}">{money(amount)}</option>' for amount in VALUES)
     return f"""<section class="panel login gift-panel">
-      <span class="pill">Demo only</span><h1>Buy a gift card</h1>
-      <p>This purchase is simulated. No money is charged.</p>
+      <h1>Buy a gift card</h1>
       <p>The gift card code will appear on the confirmation page. Write it down or save the confirmation link.</p>
       {alert}
       <form method="post" action="/gift-cards">
         <input type="hidden" name="request_key" value="{secrets.token_hex(16)}">
         <label><span id="gift-amount-label">Gift card amount</span><select name="amount" aria-labelledby="gift-amount-label">{options}</select></label>
-        <button>Simulate gift card purchase</button>
+        <button>Buy gift card</button>
       </form>
     </section>"""
 
 
 def receipt_view(card):
     return f"""<section class="panel login gift-panel gift-receipt">
-      <span class="pill">Demo only</span><h1>Gift card ready</h1>
+      <h1>Gift card ready</h1>
       <p id="gift-code-label">Gift card code</p><output class="gift-code" aria-labelledby="gift-code-label">{formatted(card["code"])}</output>
       <p><strong>Write down this code.</strong> <span>Keep the code private or share it only with the recipient.</span></p>
       <dl class="order-summary">
@@ -181,7 +180,7 @@ def admin_view(db, csrf, selected="", saved=False, error=""):
     alert = f'<p class="error" role="alert">{escape(error)}</p>' if error else ""
     form_token = f'<input type="hidden" name="csrf" value="{escape(csrf, quote=True)}">'
     return f"""<section class="gift-admin"><div class="staff-heading"><h1>Gift cards</h1></div>
-      <p class="field-help">Demo gift cards and balance history</p>{note}{alert}
+      <p class="field-help">Gift cards and balance history</p>{note}{alert}
       <div class="gift-admin-grid">
         <section class="panel availability">
           <h2>Redeem a gift card</h2>

@@ -223,7 +223,7 @@ class AccountTests(ServerCase):
         self.assertEqual(self.call("delete", {"password": self.guest["password"]}, session), {})
         self.assertEqual([self.count(table) for table in ("customers", "customer_sessions", "rewards")], [0, 0, 0])
 
-    def test_unused_demo_accounts_are_removed_after_90_days(self):
+    def test_unused_accounts_are_removed_after_90_days(self):
         self.call("signup", self.guest)
         self.call("signup", self.guest | {"email": "active@example.com"})
         with database(self.target) as db:
@@ -233,6 +233,32 @@ class AccountTests(ServerCase):
             self.assertEqual(db.execute("SELECT COUNT(*) FROM customers").fetchone()[0], 2)
             club.purge(db, inactive_accounts=True)
             self.assertEqual([row[0] for row in db.execute("SELECT email_key FROM customers")], ["active@example.com"])
+
+    def test_the_test_customer_on_the_page_can_sign_in(self):
+        login = {"email": club.TEST_EMAIL, "password": club.TEST_PASSWORD}
+        with urlopen(f"http://127.0.0.1:{self.server.server_port}/club?lang=da") as response:
+            page = response.read().decode()
+        for text in (*login.values(), "Testlogin", "Dette login er fælles."):
+            self.assertIn(text, page)
+        # Nobody can take the address before the first sign-in.
+        self.assertIn("error", self.call("signup", login | {"name": "Someone", "password": "another password"}))
+        # The account is shared by a class, so many sign-ins in a row are fine.
+        for _ in range(12):
+            session = self.call("login", login | {"password": f" {club.TEST_PASSWORD} "})["session"]
+        account = self.call("me", session=session)
+        self.assertEqual((account["name"], account["confirm"]), (club.TEST_NAME, False))
+        self.assertIn("error", self.call("login", login | {"password": "wrong password"}))
+        # Deleting it gives a fresh account at the next sign-in.
+        self.assertEqual(self.call("delete", {"password": club.TEST_PASSWORD}, session), {})
+        self.assertIn("session", self.call("login", login))
+        self.assertEqual(self.count("customers"), 1)
+
+    def test_the_test_customer_is_only_in_classroom_mode(self):
+        self.server.classroom_demo = False
+        with urlopen(f"http://127.0.0.1:{self.server.server_port}/club") as response:
+            self.assertNotIn(club.TEST_EMAIL, response.read().decode())
+        self.assertIn("error", self.call("login", {"email": club.TEST_EMAIL, "password": club.TEST_PASSWORD}))
+        self.assertEqual(self.count("customers"), 0)
 
     def test_the_club_page_is_translated(self):
         with database(self.target) as db:
@@ -294,6 +320,18 @@ class OrderCase(ServerCase):
             with self.post("/admin/status", {"csrf": csrf, "order": number, "status": status}, {"Cookie": cookie}, True) as response:
                 self.assertEqual(response.status, 303)
         return page
+
+
+class SharedAccountTests(OrderCase):
+    def test_the_test_customer_does_not_show_who_ordered(self):
+        session = self.call("login", {"email": club.TEST_EMAIL, "password": club.TEST_PASSWORD})["session"]
+        self.assertEqual(self.order(session, note="Ring the bell")[0], 201)
+        account = self.call("me", session=session)
+        self.assertEqual((account["phone"], len(account["orders"])), ("", 1))
+        data = json.dumps(self.call("data", session=session))
+        for detail in ("Test Guest", "0912345678", "Ring the bell"):
+            self.assertNotIn(detail, data)
+        self.assertIn("reference", data)
 
 
 class DiscountTests(OrderCase):
@@ -411,11 +449,11 @@ class DiscountTests(OrderCase):
         # Going back from the payment page offers the same discount, so the same order can be finished.
         self.assertEqual([entry["id"] for entry in self.call("me", session=session)["rewards"]], [reward])
         self.assertEqual(self.order(session, **fields), (200, order))
-        with self.post("/demo-payment", {"order": "club-order-request-0001", "decision": "cancel"}, form=True) as response:
+        with self.post("/payment", {"order": "club-order-request-0001", "decision": "cancel"}, form=True) as response:
             self.assertIn("betaling=afbrudt", response.headers["Location"])
         self.assertEqual(self.reward(), ("available", None))
         self.order(session, 2, **fields)
-        with self.post("/demo-payment", {"order": "club-order-request-0002", "decision": "pay"}, form=True):
+        with self.post("/payment", {"order": "club-order-request-0002", "decision": "pay"}, form=True):
             pass
         self.assertEqual(self.reward()[0], "reserved")
         self.assertEqual(self.call("me", session=session)["rewards"], [])
@@ -427,7 +465,7 @@ class DiscountTests(OrderCase):
         with database(self.target) as db:
             db.execute("UPDATE orders SET created = '2026-01-01 00:00:00'")
         self.assertEqual(self.order(session, 2, **fields)[0], 201)
-        with self.post("/demo-payment", {"order": "club-order-request-0001", "decision": "pay"}, form=True) as response:
+        with self.post("/payment", {"order": "club-order-request-0001", "decision": "pay"}, form=True) as response:
             self.assertIn("betaling=afbrudt", response.headers["Location"])
         with database(self.target) as db:
             reference = db.execute("SELECT reference FROM orders WHERE request_id = 'club-order-request-0002'").fetchone()[0]
@@ -777,6 +815,7 @@ class NewsletterTests(WheelCase):
                 page = response.read().decode().split('<script type="application/json"')[0]
             for title, lines in privacy.SECTIONS:
                 for text in (title, *lines):
+                    text = text.replace("used for two years", "used for 90 days")
                     self.assertIn(localization.translate(text, language), page)
                     if language != "en":
                         self.assertNotEqual(localization.translate(text, language), text)

@@ -1,5 +1,6 @@
 """The privacy page, and the copy of their own data that customers can download."""
 
+import club
 import footer
 import newsletter
 
@@ -13,7 +14,7 @@ SECTIONS = (
         "Your answer about the newsletter, with the words you saw and the time. We send the newsletter only if you say yes.",
     )),
     ("How long we keep it", (
-        "Your account and your newsletter answers are kept until you delete the account, or until it has not been used for two years. In this demo, an account is deleted after 90 days without use.",
+        "Your account and your newsletter answers are kept until you delete the account, or until it has not been used for two years.",
         "Orders stay with the restaurant when you delete your account, but without a link to it.",
         "One year after an order or a table booking, we remove your name, phone number, note and address from it.",
         "After you delete an account that has spun the wheel, a coded form of your email is kept for up to 90 days from the spin, so that each email gets one prize.",
@@ -30,11 +31,13 @@ SECTIONS = (
 )
 
 
-def page():
+def page(*, short_retention=False):
     sections = "".join(f"<h2>{title}</h2><ul>" + "".join(f"<li>{line}</li>" for line in lines) + "</ul>"
                        for title, lines in SECTIONS)
+    if short_retention:
+        sections = sections.replace("used for two years", "used for 90 days")
     return f"""<article class="privacy"><h1>Privacy</h1>
-      <p class="club-notice">This is a school demo. The restaurant is fictional, and you should only enter fictional details.</p>
+      <p class="club-notice">Nordic Napels is a fictional restaurant. Food is not delivered and no money is charged.</p>
       {sections}
       <h2>Contact</h2><p><span>Write to us about your data:</span> <span data-user-content>{footer.EMAIL}</span></p>
       <p><a class="button" href="/club">My account</a></p></article>"""
@@ -42,13 +45,17 @@ def page():
 
 def export(db, customer):
     """Everything saved about a customer, apart from the password's digest and keys that give access."""
+    # Several people share the test customer, so its orders leave out who placed them.
+    shared = customer["email_key"] == club.TEST_EMAIL
+    contact = "" if shared else " name, phone, note,"
+    address = "" if shared else " delivery_address,"
     def rows(query):
         return [dict(row) for row in db.execute(query, (customer["id"],))]
 
     return {
         "account": {key: customer[key] for key in ("name", "email", "phone", "language", "verified_at", "created")},
-        "orders": rows("""SELECT reference, created, name, phone, note, items, total, status, payment, pickup_at, fulfilment,
-                          delivery_address, delivery_fee, gift_amount, discount_amount, discount_label
+        "orders": rows(f"""SELECT reference, created,{contact} items, total, status, payment, pickup_at, fulfilment,
+                         {address} delivery_fee, gift_amount, discount_amount, discount_label
                           FROM orders WHERE customer_id = ? ORDER BY id"""),
         "rewards": rows("""SELECT source, kind, value, item_id, minimum, maximum, expires, status, order_ref, created
                            FROM rewards WHERE customer_id = ? ORDER BY id"""),

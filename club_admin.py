@@ -70,5 +70,5 @@ def view(db, csrf, *, saved=False, error="", form=None):
           <button>Save customer club settings</button>
         </form></section>
       <section class="panel availability" aria-labelledby="members-title"><h2 id="members-title">Newest customers</h2>
-        <p class="field-help">Emails are partly hidden, because the demo admin is open to everyone.</p>
+        <p class="field-help">Emails are partly hidden to protect our customers.</p>
         {f'<ul class="club-members">{entries}</ul>' if entries else "<p>No customers yet.</p>"}</section></section>"""

@@ -23,7 +23,8 @@ Browseren kalder restaurantens eksisterende API.
 Ved første start opretter appen tabeller i sit eget Supabase-skema. Streamlit
 starter som standard i undervisningstilstand og bruger skemaet `nordic_napels_demo`.
 Åbn **Admin login** nederst på forsiden for at se underviserens login til `Testadmin`.
-Brug fiktive kontaktoplysninger. De tidligere SQLite-filer læses ikke ved normal opstart.
+Kundeklubben viser på samme måde et testlogin (`TEST_EMAIL` i `club.py`). Kontoen er fælles, og
+hvis den slettes, bliver den oprettet på ny ved næste login. De tidligere SQLite-filer læses ikke ved normal opstart.
 
 Restauranten har 25 borde med 88 pladser: booths ved indgangen, langborde til
 grupper, borde i midten og små borde ved vinduerne. Bordenes placering står i

@@ -310,6 +310,15 @@ def provision_admin(target, password, *, classroom_demo=False):
             db.execute("DELETE FROM sessions")
 
 
+def provision_test_customer(target):
+    """Create the shared test customer when it is missing, such as after it was deleted."""
+    with database(target) as db:
+        db.write_lock()
+        if not club.by_email(db, club.TEST_EMAIL):
+            salt = secrets.token_bytes(16)
+            club.add_test_customer(db, salt, password_digest(club.TEST_PASSWORD, salt))
+
+
 def money(cents):
     return f"{cents:,}".replace(",", ".") + " VND"
 
@@ -350,11 +359,11 @@ def login_page(provisioned, error="", *, classroom_demo=False, email_login=False
     login = f'<section class="panel login"><h1>Admin</h1>{message}{form}</section>'
     if classroom_demo:
         login = f"""<div class="login-layout">{login}
-          <aside class="panel demo-login" aria-labelledby="demo-login-title">
-            <h2 id="demo-login-title">Classroom demo login</h2>
+          <aside class="panel test-login" aria-labelledby="test-login-title">
+            <h2 id="test-login-title">Test login</h2>
             <dl><div><dt>Username</dt><dd><code>{CLASSROOM_USERNAME}</code></dd></div>
             <div><dt>Password</dt><dd><code>{CLASSROOM_PASSWORD}</code></dd></div></dl>
-            <p>Use fictional names and phone numbers in the demo.</p>
+            <p>{club.TEST_LOGIN_NOTE}</p>
           </aside></div>"""
     return layout("Admin", login)
 
@@ -636,7 +645,7 @@ def receipt_data(row, details, minutes=0):
 
 def payment_label(row):
     labels = delivery.LABELS[row["fulfilment"]] | {
-        "online": "Paid online", "demo": "Card demo · No charge", "qr": "QR demo · No charge"}
+        "online": "Paid online", "demo": "Paid online by card", "qr": "Paid by QR code"}
     if row["gift_amount"] and row["gift_amount"] == row["total"]:
         return "Paid with gift card"
     return labels[row["payment"]]
@@ -696,8 +705,9 @@ def order_receipt(row, restaurant_location, minutes=0):
       </div></section><script src="/tracking.js" defer></script>""")
 
 
-def demo_page(order):
-    title = "QR payment demo" if order["payment"] == "qr" else "Online card demo"
+def payment_page(order):
+    """Finish a card or QR payment. No money moves, so it never asks for card details."""
+    title = "QR payment" if order["payment"] == "qr" else "Online card payment"
     pixels = ""
     if order["payment"] == "qr":
         # Decorative blocks only. They intentionally lack encoded payment information.
@@ -713,13 +723,13 @@ def demo_page(order):
                 else:
                     active = bool(digest[(y * 21 + x) % 32] & (1 << ((x + y) % 8)))
                 modules.append('<i class="filled"></i>' if active else '<i></i>')
-        pixels = '<div class="fake-qr" aria-hidden="true">' + "".join(modules) + "</div>"
-    return layout(title, f'''<section class="panel login payment-panel"><span class="pill">Demo only</span>
-      <h1>{title}</h1><p>This is a simulation. No money will be transferred.</p>
+        pixels = '<div class="qr-code" aria-hidden="true">' + "".join(modules) + "</div>"
+    return layout(title, f'''<section class="panel login payment-panel"><h1>{title}</h1>
+      <p>Check the amount and complete your payment.</p>
       {pixels}<p><span>Order total</span> <strong>{money(order["total"])}</strong></p>
-      <form method="post" action="/demo-payment">
+      <form method="post" action="/payment">
         <input type="hidden" name="order" value="{escape(order["request_id"], quote=True)}">
-        <button name="decision" value="pay">Simulate payment</button>
+        <button name="decision" value="pay">Pay now</button>
         <button class="secondary" name="decision" value="cancel">Return to the cart</button>
       </form></section>''')
 
@@ -794,7 +804,8 @@ Name allergens exactly as listed for the dish and for the choices the guest ment
 free from one: say that it is not on the kitchen's list, and that traces are possible.
 If allergens are NOT CONFIRMED, say so and ask the guest to contact the restaurant.
 For severe allergies, tell the guest to contact the restaurant before ordering.
-This is a classroom demo, so do not ask for card details or personal data.
+Do not ask for card details or personal data.
+The restaurant is fictional. Say so if a guest asks whether it is real, but do not bring it up yourself.
 
 {context}"""
 
@@ -1036,7 +1047,7 @@ class Handler(BaseHTTPRequestHandler):
                 if path == "/":
                     with database(self.server.db_path) as db:
                         contact = location.load(db)
-                        details = location.view(contact, self.language()) or footer.demo_contact()
+                        details = location.view(contact, self.language()) or footer.default_contact()
                         gallery, _ = showcase.public(db)
                         self.server.refresh_footer(db)
                         prizes = wheel.on_offer(db)
@@ -1054,11 +1065,11 @@ class Handler(BaseHTTPRequestHandler):
                 return
         if path == "/club":
             with database(self.server.db_path) as db:
-                page = club.page(db, self.language(), demo=self.server.classroom_demo)
+                page = club.page(db, self.language(), test_login=self.server.classroom_demo)
             self.reply(200, layout("Customer club", page))
             return
         if path == "/privacy":
-            self.reply(200, layout("Privacy", privacy.page()))
+            self.reply(200, layout("Privacy", privacy.page(short_retention=self.server.classroom_demo)))
             return
         if path.startswith("/dish-photos/"):
             filename = path.removeprefix("/dish-photos/")
@@ -1106,8 +1117,7 @@ class Handler(BaseHTTPRequestHandler):
                 fields = parse_qs(urlsplit(self.path).query)
                 item = fields.get("item", [""])[0]
                 self.reply(200, admin_page(allergens.admin_view(
-                    db, session["csrf"], item, saved=fields.get("saved") == ["1"],
-                    demo=self.server.demo_payments)))
+                    db, session["csrf"], item, saved=fields.get("saved") == ["1"])))
                 return
             if path in {"/gift-cards", "/gift-card-confirmation", "/admin/gift-cards"}:
                 query = parse_qs(urlsplit(self.path).query)
@@ -1215,7 +1225,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.json(200, {"online": bool(self.server.stripe), "demo": self.server.demo_payments,
                                 "gift_cards": self.server.demo_payments})
                 return
-            if path == "/demo-payment" and self.server.demo_payments:
+            if path == "/payment" and self.server.demo_payments:
                 request_id = parse_qs(urlsplit(self.path).query).get("order", [""])[0]
                 row = db.execute("""SELECT *, created < ? AS expired
                                     FROM orders WHERE request_id = ? AND payment IN ('demo', 'qr')""",
@@ -1227,7 +1237,7 @@ class Handler(BaseHTTPRequestHandler):
                 elif row["paid"]:
                     self.redirect(receipt_url(row["receipt_token"]))
                 else:
-                    self.reply(200, demo_page(row))
+                    self.reply(200, payment_page(row))
                 return
             if path == "/betaling":
                 session_id = parse_qs(urlsplit(self.path).query).get("session_id", [""])[0]
@@ -1251,8 +1261,6 @@ class Handler(BaseHTTPRequestHandler):
                 output = []
                 menu, reviews = catalog.load(db), allergens.load(db)
                 category_order = {name: index for index, name in enumerate(catalog.categories(db))}
-                samples = allergens.demo_reviews(db, reviews) if self.server.demo_payments else {}
-                example_reviews = reviews | samples
                 for key, item in sorted(menu.items(), key=lambda pair: category_order[pair[1]["category"]]):
                     groups = []
                     for index, group in enumerate(menu_options.groups(key)):
@@ -1260,13 +1268,10 @@ class Handler(BaseHTTPRequestHandler):
                         for option in group["choices"]:
                             component = menu.get(option["component"], {})
                             names, approved = allergens.choice_status(key, index, group, option, menu, reviews)
-                            demo_names, demo_checked = (allergens.choice_status(key, index, group, option, menu, example_reviews)
-                                                        if samples and not approved else ((), False))
                             label = self.menu_text(component, "name", language) if component else localization.translate(option["label"], language)
                             choices.append(dict(option, label=label,
                                                 allergens=[localization.translate(name, language) for name in sorted(names)],
                                                 allergens_verified=approved,
-                                                demo_allergens=[localization.translate(name, language) for name in sorted(demo_names)] if demo_checked else None,
                                                 available=option["component"] not in unavailable))
                         groups.append(dict(label=localization.translate(group["label"], language), choices=choices))
                     for group in menu_options.removal_groups(item):
@@ -1282,8 +1287,6 @@ class Handler(BaseHTTPRequestHandler):
                     available = not unavailable.intersection((key, *included)) and all(
                         any(choice["available"] for choice in group["choices"]) for group in groups)
                     base_allergens, approved = allergens.base_status(item, menu, reviews)
-                    demo_names, demo_checked = (allergens.base_status(item, menu, example_reviews)
-                                                if samples and not approved else ((), False))
                     image_url = ""
                     if item.get("has_image"):
                         image_url = f"/menu-image?id={key}"
@@ -1298,7 +1301,6 @@ class Handler(BaseHTTPRequestHandler):
                         image_url=image_url,
                         allergens=[localization.translate(name, language) for name in sorted(base_allergens)],
                         allergens_verified=approved,
-                        demo_allergens=[localization.translate(name, language) for name in sorted(demo_names)] if demo_checked else None,
                         feature=localization.translate(item.get("feature", ""), language),
                         servings=localization.translate(item.get("servings", ""), language),
                     ))
@@ -1497,7 +1499,7 @@ class Handler(BaseHTTPRequestHandler):
             except (ValueError, TypeError):
                 self.json(400, {"error": "Check your contact details and cart."})
             return
-        if path == "/demo-payment" and self.server.demo_payments and self.headers.get_content_type() == "application/x-www-form-urlencoded":
+        if path == "/payment" and self.server.demo_payments and self.headers.get_content_type() == "application/x-www-form-urlencoded":
             try:
                 fields = parse_qs(raw, max_num_fields=2)
                 request_id = fields.get("order", [""])[0]
@@ -1618,7 +1620,7 @@ class Handler(BaseHTTPRequestHandler):
                 try:
                     allergens.save(db, form)
                 except ValueError as error:
-                    self.reply(400, admin_page(allergens.admin_view(db, session["csrf"], item, error=str(error), demo=self.server.demo_payments)))
+                    self.reply(400, admin_page(allergens.admin_view(db, session["csrf"], item, error=str(error))))
                     return
                 db.commit()
                 self.redirect(f"/admin/allergens?item={item}&saved=1")
@@ -1763,6 +1765,10 @@ class Handler(BaseHTTPRequestHandler):
             with database(self.server.db_path) as db:
                 customer = club.signed_in(db, token)
                 return self.account_view(db, customer) if customer else {"signed_in": False}
+        test_account = (self.server.classroom_demo and action in {"login", "signup"}
+                        and club.email_key(form.get("email")) == club.TEST_EMAIL)
+        if test_account:
+            provision_test_customer(self.server.db_path)
         if action == "signup":
             self.allow_customer()
             name, email, password = club.account_details(form)
@@ -1814,9 +1820,13 @@ class Handler(BaseHTTPRequestHandler):
         password = form.get("password")
         if not isinstance(password, str) or not 1 <= len(password) <= 256:
             password = ""
+        if test_account:
+            # Accept the test login as shown on the page, even when copied with spaces.
+            password = password.strip()
         with database(self.server.db_path) as db:
             if action == "login":
-                self.allow_customer(club.email_key(form.get("email")))
+                # Everyone shares the test account, so its guesses are only limited per address.
+                self.allow_customer("" if test_account else club.email_key(form.get("email")))
                 customer = club.by_email(db, form.get("email"))
                 refusal = "Incorrect email or password."
             else:
@@ -2051,7 +2061,7 @@ class Handler(BaseHTTPRequestHandler):
         if result["fulfilment"] == "delivery" and pickup:
             result["arrives_at"] = delivery.arrival(pickup, minutes)
         if payment in DEMO_METHODS and not (existing and existing["paid"]):
-            result["checkout"] = "/demo-payment?order=" + request_id
+            result["checkout"] = "/payment?order=" + request_id
         if payment == "online" and not (existing and existing["paid"]):
             if not self.server.stripe:
                 self.json(503, {"error": "Online payment is temporarily unavailable."})

@@ -48,7 +48,7 @@
     find("club-mail").hidden = !account.confirm;
     find("mail-reason").textContent = t(account.wheel === "confirm" ? "Confirm your email before you spin the wheel."
       : "Confirm your email to get the newsletter.");
-    find("demo-mail").hidden = !account.confirm_link;
+    find("mail-view").hidden = !account.confirm_link;
     if (account.confirm_link) find("confirm-link").href = sitePrefix + account.confirm_link;
     if (!wheelSection) return;
     wheelSection.hidden = account.signed_in && !account.wheel;
@@ -133,7 +133,7 @@
 
   function mailView(mail) {
     const view = document.createElement("article");
-    view.className = "demo-mail";
+    view.className = "mail-view";
     const line = (text, className = "") => {
       const node = document.createElement("p");
       node.className = className;
@@ -233,7 +233,7 @@
       const result = await call("resend", {});
       if (result.error) throw Object.assign(new Error(), { refusal: result.error });
       await show();
-      say(t("A new link is in your simulated inbox."));
+      say(t("A new link is ready below."));
     } catch (problem) {
       error.textContent = problem.refusal || t("Could not reach the customer club. Try again.");
       error.hidden = false;

@@ -23,11 +23,6 @@ def initialize(db):
     )""")
 
 
-def demo_reviews(db, reviews):
-    return {(row["item_id"], row["option_key"]): row for row in db.execute("SELECT * FROM demo_allergen_reviews")
-            if (row["item_id"], row["option_key"]) not in reviews}
-
-
 def load(db):
     return {(row["item_id"], row["option_key"]): row for row in db.execute("SELECT * FROM allergen_reviews")}
 
@@ -191,18 +186,9 @@ def badge(verified):
     return '<span class="pill allergen-pending">Awaiting kitchen approval</span>'
 
 
-def demo_badge(names):
-    if names is None:
-        return ""
-    values = ", ".join(escape(name) for name in sorted(names))
-    details = f'<span>Example allergen list</span> · {values}' if values else 'No allergens entered for this example.'
-    return f'<span class="pill allergen-demo">Simulated review</span><p class="field-help">{details}</p>'
-
-
-def form_html(item_id, slot, title, names, verified, csrf, version, demo_names=None):
+def form_html(item_id, slot, title, names, verified, csrf, version):
     return f"""<section class="allergen-editor-entry" data-review="{slot or 'base'}">
       <header><h3>{escape(title)}</h3>{badge(verified)}</header>
-      {demo_badge(demo_names)}
       <form method="post" action="/admin/allergens">
         <input type="hidden" name="csrf" value="{escape(csrf, quote=True)}">
         <input type="hidden" name="item" value="{item_id}">
@@ -218,9 +204,8 @@ def form_html(item_id, slot, title, names, verified, csrf, version, demo_names=N
     </section>"""
 
 
-def admin_view(db, csrf, requested="", saved=False, error="", demo=False):
+def admin_view(db, csrf, requested="", saved=False, error=""):
     menu, reviews = catalog.load(db), load(db)
-    samples = demo_reviews(db, reviews) if demo else {}
     key = requested if requested in menu else next(iter(menu))
     item = menu[key]
     pick = "".join(f'<option value="{id_}"{" selected" if id_ == key else ""}>{escape(entry["name"])}</option>'
@@ -228,15 +213,12 @@ def admin_view(db, csrf, requested="", saved=False, error="", demo=False):
     note = '<p class="confirmation" role="status">Changes saved.</p>' if saved else ""
     alert = f'<p class="error" role="alert">{escape(error)}</p>' if error else ""
     _, verified = own_recipe(item, reviews)
-    sample, sample_checked = own_recipe(item, samples)
     base = form_html(key, "", "Base recipe", item.get("allergens", ()), verified, csrf,
-                     revision(base_fingerprint(item), verified), sample if sample_checked else None)
+                     revision(base_fingerprint(item), verified))
     inherited = []
     for component in item.get("included", ()):
         _, checked = component_status(menu[component], menu, reviews)
-        sample, sample_checked = component_status(menu[component], menu, reviews | samples) if samples and not checked else ((), False)
-        example = demo_badge(sample) if sample_checked else ""
-        inherited.append(f'<li><a href="/admin/allergens?item={component}">{escape(menu[component]["name"])}</a> {badge(checked)}{example}</li>')
+        inherited.append(f'<li><a href="/admin/allergens?item={component}">{escape(menu[component]["name"])}</a> {badge(checked)}</li>')
     group_cards = []
     for index, group in enumerate(menu_options.groups(key)):
         rows = []
@@ -244,15 +226,11 @@ def admin_view(db, csrf, requested="", saved=False, error="", demo=False):
             related = option["component"]
             if related:
                 _, checked = component_status(menu[related], menu, reviews)
-                sample, sample_checked = component_status(menu[related], menu, reviews | samples) if samples and not checked else ((), False)
-                example = demo_badge(sample) if sample_checked else ""
-                rows.append(f'<div><a href="/admin/allergens?item={related}">{escape(menu[related]["name"])}</a> {badge(checked)}{example}</div>')
+                rows.append(f'<div><a href="/admin/allergens?item={related}">{escape(menu[related]["name"])}</a> {badge(checked)}</div>')
             else:
                 names, checked = custom_option(key, index, group, option, reviews)
-                sample, sample_checked = custom_option(key, index, group, option, samples)
                 rows.append(form_html(key, option_key(index, option), option["label"], names, checked, csrf,
-                                      revision(option_fingerprint(group, option, names), checked),
-                                      sample if sample_checked else None))
+                                      revision(option_fingerprint(group, option, names), checked)))
         group_cards.append(f'<details class="panel allergen-group" open><summary>{escape(group["label"])}</summary>{"".join(rows)}</details>')
     fixed = f'<div><h2>Included components</h2><ul>{"".join(inherited)}</ul></div>' if inherited else ""
     return f"""<section class="allergen-admin">

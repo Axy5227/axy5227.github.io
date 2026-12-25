@@ -57,12 +57,12 @@ class FooterTests(unittest.TestCase):
                 server.shutdown()
                 thread.join()
 
-    def test_saved_contact_and_social_links_replace_the_demo_details(self):
+    def test_saved_contact_and_social_links_replace_the_defaults(self):
         with database(self.path) as db:
-            demo = footer.view(footer.load(db))
-            self.assertIn(footer.DEMO_ADDRESS, demo)
-            self.assertIn("Instagram (demo)", demo)
-            self.assertNotIn("YouTube", demo)
+            default = footer.view(footer.load(db))
+            self.assertIn(footer.DEFAULT_ADDRESS, default)
+            self.assertIn('role="img" aria-label="Instagram"', default)
+            self.assertNotIn("YouTube", default)
             location.save(db, {"address": "Main <street> 1", "phone": "+45 11 22 33 44"})
             showcase.update_social(db, {"instagram": "https://www.instagram.com/example/"})
             saved = footer.view(footer.load(db))
@@ -70,8 +70,8 @@ class FooterTests(unittest.TestCase):
         self.assertIn('href="tel:+4511223344"', saved)
         # The site runs inside a frame, where other sites refuse to open, so they get a new tab.
         self.assertIn('href="https://www.instagram.com/example/" target="_blank" rel="noopener"', saved)
-        self.assertNotIn("Instagram (demo)", saved)
-        self.assertNotIn(footer.DEMO_ADDRESS, saved)
+        self.assertNotIn('role="img" aria-label="Instagram"', saved)
+        self.assertNotIn(footer.DEFAULT_ADDRESS, saved)
 
 
 if __name__ == "__main__":

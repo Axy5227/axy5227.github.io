@@ -327,7 +327,7 @@ class CheckoutTests(unittest.TestCase):
             self.assertEqual(response.status, 201)
         with self.request("/api/customer-memory", headers=browser) as response:
             self.assertFalse(json.load(response)["saved"])
-        with self.request("/demo-payment", {"order": self.order["request_id"], "decision": "pay"},
+        with self.request("/payment", {"order": self.order["request_id"], "decision": "pay"},
                           form=True, headers=browser) as response:
             self.assertIn("order-status", response.url)
         with self.request("/api/customer-memory", headers=browser) as response:
@@ -422,7 +422,7 @@ class CheckoutTests(unittest.TestCase):
         with self.request("/api/orders", {**self.order, "payment": "qr"}) as response:
             checkout = json.load(response)["checkout"]
         for decision in ("cancel", "pay"):
-            with self.request("/demo-payment", {"order": self.order["request_id"], "decision": decision},
+            with self.request("/payment", {"order": self.order["request_id"], "decision": decision},
                               form=True) as response:
                 self.assertIn("cancelled_order=", response.url)
         with self.request(checkout) as response:
