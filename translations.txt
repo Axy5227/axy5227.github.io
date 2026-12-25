@@ -111,8 +111,8 @@ From|Fra|Từ|Von|De
 To|Til|Đến|Bis|À
 Back to menu|Til menukortet|Quay lại thực đơn|Zurück zur Speisekarte|Retour au menu
 Admin|Administration|Quản trị|Verwaltung|Administration
-Classroom demo login|Login til undervisningsdemo|Đăng nhập bản demo lớp học|Anmeldung für die Unterrichtsdemo|Connexion à la démo pédagogique
-Use fictional names and phone numbers in the demo.|Brug fiktive navne og telefonnumre i demoen.|Hãy dùng tên và số điện thoại giả trong bản demo.|Bitte verwenden Sie in der Demo fiktive Namen und Telefonnummern.|Utilisez des noms et numéros de téléphone fictifs dans la démo.
+Test login|Testlogin|Đăng nhập thử|Testanmeldung|Connexion de test
+This login is shared. Do not enter personal details.|Dette login er fælles. Skriv ikke personlige oplysninger.|Tài khoản này dùng chung. Không nhập thông tin cá nhân.|Dieser Zugang wird geteilt. Geben Sie keine persönlichen Daten ein.|Ce compte est partagé. N’indiquez pas de données personnelles.
 Username|Brugernavn|Tên đăng nhập|Benutzername|Identifiant
 Password|Adgangskode|Mật khẩu|Passwort|Mot de passe
 Log in|Log ind|Đăng nhập|Anmelden|Se connecter
@@ -186,23 +186,18 @@ No dip|Ingen dip|Không sốt chấm|Ohne Dip|Sans sauce
 Rosemary olive oil|Olivenolie med rosmarin|Dầu ô liu hương thảo|Rosmarin-Olivenöl|Huile d’olive au romarin
 Tomato dip|Tomatdip|Sốt cà chua|Tomatendip|Sauce tomate
 Drink|Drik|Đồ uống|Getränk|Boisson
-Online card (demo)|Onlinekort (demo)|Thẻ trực tuyến (mô phỏng)|Online-Kartenzahlung (Demo)|Carte en ligne (démo)
-QR payment (demo)|QR-betaling (demo)|Thanh toán QR (mô phỏng)|QR-Zahlung (Demo)|Paiement QR (démo)
-Online card demo|Onlinekortbetaling (demo)|Mô phỏng thanh toán thẻ|Online-Kartenzahlung als Demo|Démo de paiement par carte
-QR payment demo|QR-betaling (demo)|Mô phỏng thanh toán QR|QR-Zahlung als Demo|Démo de paiement QR
-Demo only|Kun demo|Chỉ mô phỏng|Nur Demo|Démo uniquement
-This is a simulation. No money will be transferred.|Dette er en simulering. Der trækkes ingen penge.|Đây là mô phỏng. Không có tiền được chuyển.|Dies ist eine Simulation. Es wird kein Geld überwiesen.|Ceci est une simulation. Aucun argent ne sera transféré.
-Demo confirmed. No money was transferred.|Demobetaling bekræftet. Der er ikke overført penge.|Đã xác nhận mô phỏng. Không có tiền được chuyển.|Demo bestätigt. Es wurde kein Geld überwiesen.|Simulation confirmée. Aucun argent n’a été transféré.
+Online card payment|Onlinekortbetaling|Thanh toán thẻ trực tuyến|Online-Kartenzahlung|Paiement par carte en ligne
+QR payment|QR-betaling|Thanh toán QR|QR-Zahlung|Paiement par QR
+Check the amount and complete your payment.|Tjek beløbet, og gennemfør betalingen.|Kiểm tra số tiền và hoàn tất thanh toán.|Prüfen Sie den Betrag und schließen Sie die Zahlung ab.|Vérifiez le montant et finalisez le paiement.
 Order total|Ordretotal|Tổng tiền đơn hàng|Bestellsumme|Total de la commande
-Simulate payment|Simulér betaling|Mô phỏng thanh toán|Zahlung simulieren|Simuler le paiement
+Pay now|Betal nu|Thanh toán ngay|Jetzt bezahlen|Payer maintenant
 Return to the cart|Tilbage til kurven|Quay lại giỏ hàng|Zurück zum Warenkorb|Retour au panier
-Card demo · No charge|Kortdemo · Intet træk|Thẻ mô phỏng · Không thu tiền|Kartendemo · Keine Abbuchung|Démo carte · Aucun débit
-QR demo · No charge|QR-demo · Intet træk|QR mô phỏng · Không thu tiền|QR-Demo · Keine Abbuchung|Démo QR · Aucun débit
+Paid online by card|Betalt online med kort|Đã thanh toán trực tuyến bằng thẻ|Online per Karte bezahlt|Payée en ligne par carte
+Paid by QR code|Betalt med QR-kode|Đã thanh toán bằng mã QR|Per QR-Code bezahlt|Payée par QR code
 Opening payment…|Åbner betaling…|Đang mở thanh toán…|Zahlung wird geöffnet…|Ouverture du paiement…
 Sending order…|Sender ordre…|Đang gửi đơn…|Bestellung wird gesendet…|Envoi de la commande…
 We restored your previous order. Your latest changes were not sent.|Vi fandt din tidligere ordre. Dine seneste ændringer blev ikke sendt.|Chúng tôi đã khôi phục đơn trước đó. Các thay đổi mới nhất chưa được gửi.|Ihre frühere Bestellung wurde wiederhergestellt. Die letzten Änderungen wurden nicht übermittelt.|Votre commande précédente a été restaurée. Les dernières modifications n’ont pas été envoyées.
 Use the original payment details to finish the pending checkout.|Brug de oprindelige betalingsvalg for at afslutte den afventende bestilling.|Dùng lựa chọn thanh toán ban đầu để hoàn tất đơn đang chờ.|Verwenden Sie die ursprünglichen Zahlungsdaten, um die offene Bestellung abzuschließen.|Utilisez les informations de paiement initiales pour terminer la commande en attente.
-This demo payment was cancelled. Start a new checkout.|Demobetalingen blev afbrudt. Start en ny bestilling.|Thanh toán mô phỏng đã bị hủy. Hãy bắt đầu đặt món lại.|Die Demozahlung wurde abgebrochen. Beginnen Sie eine neue Bestellung.|Le paiement de démonstration a été annulé. Recommencez la commande.
 Close options|Luk tilpasning|Đóng tùy chọn|Optionen schließen|Fermer les options
 Menu & prices|Menu og priser|Thực đơn và giá|Speisekarte und Preise|Menu et prix
 Pickup & contact|Afhentning og kontakt|Nhận món và liên hệ|Abholung und Kontakt|Retrait et contact
@@ -235,9 +230,7 @@ From {price}|Fra {price}|Từ {price}|Ab {price}|À partir de {price}
 Allergens vary by choice.|Allergener afhænger af dine valg.|Chất gây dị ứng thay đổi theo lựa chọn.|Die Allergene hängen von der gewählten Option ab.|Les allergènes varient selon les options.
 Listed allergens: {allergens}|Angivne allergener: {allergens}|Chất gây dị ứng được liệt kê: {allergens}|Aufgeführte Allergene: {allergens}|Allergènes indiqués : {allergens}
 Allergen details unverified.|Allergenoplysninger er ikke verificeret.|Thông tin về chất gây dị ứng chưa được xác minh.|Allergenangaben nicht geprüft.|Informations sur les allergènes non vérifiées.
-Allergen details are based on demo recipes. Confirm ingredients and cross-contact with the kitchen before ordering.|Allergenoplysningerne er baseret på demoopskrifter. Spørg køkkenet om ingredienser og krydskontakt, før du bestiller.|Thông tin về chất gây dị ứng dựa trên công thức mẫu. Hỏi bếp về thành phần và nguy cơ tiếp xúc chéo trước khi đặt món.|Die Angaben beruhen auf Demorezepten. Fragen Sie vor der Bestellung bei der Küche nach Zutaten und Kreuzkontakt.|Ces informations proviennent de recettes de démonstration. Consultez la cuisine au sujet des ingrédients et des contacts croisés avant de commander.
 View allergen guide|Se allergenoversigt|Xem danh sách chất gây dị ứng|Allergenübersicht ansehen|Voir le guide des allergènes
-Demo recipes. Confirm with the kitchen before ordering.|Demoopskrifter. Spørg køkkenet, før du bestiller.|Công thức mẫu. Vui lòng hỏi bếp trước khi đặt món.|Demorezepte. Fragen Sie vor der Bestellung beim Küchenteam nach.|Recettes de démonstration. Consultez la cuisine avant de commander.
 Wheat|Hvede|Lúa mì|Weizen|Blé
 Milk|Mælk|Sữa|Milch|Lait
 Eggs|Æg|Trứng|Eier|Œufs
@@ -400,7 +393,7 @@ Add photo|Tilføj billede|Thêm ảnh|Foto hinzufügen|Ajouter une photo
 Add review|Tilføj anmeldelse|Thêm đánh giá|Bewertung hinzufügen|Ajouter un avis
 Use your own photos of the restaurant and its food. Dish images can also be edited in the menu editor.|Brug egne billeder af restauranten og maden. Billeder af retter kan også ændres i menuredigeringen.|Dùng ảnh của nhà hàng và món ăn của mình. Có thể sửa ảnh món ăn trong trình chỉnh sửa thực đơn.|Verwenden Sie eigene Fotos des Restaurants und der Speisen. Gerichtebilder lassen sich auch in der Speisekarte bearbeiten.|Utilisez vos propres photos du restaurant et des plats. Les images des plats peuvent aussi être modifiées dans l’éditeur du menu.
 Share the original guest wording and link directly to the review.|Del gæstens originale tekst, og link direkte til anmeldelsen.|Chia sẻ nguyên văn của khách và liên kết trực tiếp đến đánh giá.|Übernehmen Sie den Originaltext und verlinken Sie die Bewertung direkt.|Publiez les mots du client et ajoutez un lien direct vers l’avis.
-Add the restaurant's official pages. Empty links show a demo icon in the footer.|Tilføj restaurantens officielle sider. Tomme links vises som demoikoner i sidefoden.|Thêm trang chính thức của nhà hàng. Liên kết trống hiển thị biểu tượng mô phỏng ở cuối trang.|Fügen Sie die offiziellen Seiten des Restaurants hinzu. Leere Links erscheinen als Demo-Symbol in der Fußzeile.|Ajoutez les pages officielles du restaurant. Les liens vides affichent une icône de démo en pied de page.
+Add the restaurant's official pages. Icons without a link still appear in the footer.|Tilføj restaurantens officielle sider. Ikoner uden link vises stadig i sidefoden.|Thêm trang chính thức của nhà hàng. Biểu tượng không có liên kết vẫn hiển thị ở cuối trang.|Fügen Sie die offiziellen Seiten des Restaurants hinzu. Symbole ohne Link erscheinen weiterhin in der Fußzeile.|Ajoutez les pages officielles du restaurant. Les icônes sans lien restent visibles en bas de page.
 Save social links|Gem sociale links|Lưu liên kết mạng xã hội|Links zu sozialen Netzwerken speichern|Enregistrer les liens sociaux
 Enter a complete HTTPS link.|Indtast et fuldt HTTPS-link.|Nhập liên kết HTTPS đầy đủ.|Geben Sie einen vollständigen HTTPS-Link ein.|Saisissez un lien HTTPS complet.
 Fill in the required fields and keep the text within the field limits.|Udfyld de krævede felter, og hold teksten inden for tegngrænsen.|Điền các trường bắt buộc và giữ nội dung trong giới hạn ký tự.|Füllen Sie die Pflichtfelder aus und beachten Sie die Zeichenlimits.|Remplissez les champs obligatoires en respectant leurs limites.
@@ -416,8 +409,7 @@ Gift cards|Gavekort|Thẻ quà tặng|Geschenkgutscheine|Cartes cadeaux
 Buy a gift card|Køb et gavekort|Mua thẻ quà tặng|Geschenkgutschein kaufen|Acheter une carte cadeau
 Buy another gift card|Køb endnu et gavekort|Mua thêm thẻ quà tặng|Weiteren Geschenkgutschein kaufen|Acheter une autre carte cadeau
 Gift card amount|Gavekortbeløb|Mệnh giá thẻ|Gutscheinbetrag|Montant de la carte cadeau
-Simulate gift card purchase|Simulér gavekortkøb|Mô phỏng mua thẻ|Gutscheinkauf simulieren|Simuler l’achat de la carte cadeau
-This purchase is simulated. No money is charged.|Købet er simuleret. Der trækkes ingen penge.|Đây là giao dịch mô phỏng. Không thu tiền.|Dies ist ein simulierter Kauf. Es wird nichts abgebucht.|Cet achat est simulé. Aucun montant ne sera débité.
+Buy gift card|Køb gavekort|Mua thẻ quà tặng|Gutschein kaufen|Acheter la carte cadeau
 The gift card code will appear on the confirmation page. Write it down or save the confirmation link.|Gavekortkoden vises på bekræftelsen. Skriv den ned, eller gem linket.|Mã thẻ sẽ hiện trên trang xác nhận. Hãy ghi lại hoặc lưu liên kết xác nhận.|Der Gutscheincode erscheint auf der Bestätigungsseite. Schreiben Sie ihn auf oder speichern Sie den Link.|Le code apparaît sur la page de confirmation. Notez-le ou enregistrez le lien.
 Gift card ready|Gavekortet er klar|Thẻ quà tặng đã sẵn sàng|Geschenkgutschein bereit|Votre carte cadeau est prête
 Gift card code|Gavekortkode|Mã thẻ quà tặng|Gutscheincode|Code de la carte cadeau
@@ -426,7 +418,7 @@ Keep the code private or share it only with the recipient.|Hold koden privat, el
 Original value|Oprindelig værdi|Giá trị ban đầu|Ursprünglicher Wert|Valeur initiale
 Remaining gift balance|Restsaldo på gavekortet|Số dư thẻ quà tặng|Restguthaben|Solde restant
 Use the code at checkout or show it to staff. Save this link to check the balance later.|Brug koden ved betaling, eller vis den til personalet. Gem linket for at tjekke saldoen senere.|Dùng mã khi thanh toán hoặc đưa cho nhân viên. Lưu liên kết để xem số dư sau.|Verwenden Sie den Code an der Kasse oder zeigen Sie ihn dem Personal. Speichern Sie diesen Link für eine spätere Guthabenabfrage.|Utilisez le code lors de la commande ou présentez-le au personnel. Enregistrez ce lien pour consulter le solde.
-Demo gift cards and balance history|Demogavekort og saldohistorik|Thẻ mô phỏng và lịch sử số dư|Demo-Gutscheine und Guthabenverlauf|Cartes cadeaux de démonstration et historique des soldes
+Gift cards and balance history|Gavekort og saldohistorik|Thẻ quà tặng và lịch sử số dư|Gutscheine und Guthabenverlauf|Cartes cadeaux et historique des soldes
 Redeem a gift card|Indløs gavekort|Dùng thẻ quà tặng|Geschenkgutschein einlösen|Utiliser une carte cadeau
 Amount in VND|Beløb i VND|Số tiền bằng VND|Betrag in VND|Montant en VND
 Record redemption|Registrér indløsning|Ghi nhận sử dụng|Einlösung erfassen|Enregistrer l’utilisation
@@ -541,7 +533,6 @@ Flavour|Smag|Hương vị|Geschmacksrichtung|Parfum
 Vanilla|Vanilje|Va-ni|Vanille|Vanille
 Dark chocolate|Mørk chokolade|Sô-cô-la đen|Dunkle Schokolade|Chocolat noir
 Track your order|Følg din bestilling|Theo dõi đơn hàng|Bestellung verfolgen|Suivre votre commande
-Demo order · Status advances automatically|Demoordre · Status opdateres automatisk|Đơn mô phỏng · Trạng thái tự cập nhật|Demobestellung · Status aktualisiert sich automatisch|Commande démo · Le statut évolue automatiquement
 Estimated time until pickup|Forventet tid til afhentning|Thời gian dự kiến đến lúc nhận món|Geschätzte Zeit bis zur Abholung|Temps estimé avant le retrait
 Order progress|Ordreforløb|Tiến trình đơn hàng|Bestellfortschritt|Suivi de la commande
 Could not refresh the order. Trying again shortly.|Ordren kunne ikke opdateres. Prøver igen om lidt.|Không thể cập nhật đơn hàng. Sẽ thử lại sau.|Der Bestellstatus konnte nicht aktualisiert werden. Wir versuchen es erneut.|Impossible d’actualiser la commande. Nouvel essai dans un instant.
@@ -576,10 +567,6 @@ Entrance|Indgang|Lối vào|Eingang|Entrée
 Restaurant tables|Restaurantens borde|Bàn trong nhà hàng|Tische des Restaurants|Tables du restaurant
 Active reservations without an assigned table|Aktive reservationer uden tildelt bord|Đặt bàn đang hoạt động chưa có số bàn|Aktive Reservierungen ohne Tischzuweisung|Réservations actives sans table attribuée
 Table not assigned|Bord ikke tildelt|Chưa gán bàn|Kein Tisch zugewiesen|Table non attribuée
-Simulated review|Simuleret gennemgang|Kiểm tra mô phỏng|Simulierte Prüfung|Vérification simulée
-Example allergen list|Eksempel på allergenliste|Danh sách chất gây dị ứng mẫu|Beispiel für eine Allergenliste|Exemple de liste d’allergènes
-Example allergen list: {allergens}|Eksempel på allergenliste: {allergens}|Danh sách chất gây dị ứng mẫu: {allergens}|Beispiel für eine Allergenliste: {allergens}|Exemple de liste d’allergènes : {allergens}
-No allergens entered for this example.|Ingen allergener angivet i eksemplet.|Ví dụ này chưa nhập chất gây dị ứng.|Für dieses Beispiel sind keine Allergene eingetragen.|Aucun allergène saisi pour cet exemple.
 Almonds|Mandler|Hạnh nhân|Mandeln|Amandes
 Fish|Fisk|Cá|Fisch|Poisson
 Celery|Selleri|Cần tây|Sellerie|Céleri
@@ -716,7 +703,6 @@ Company no.|CVR-nr.|Mã số doanh nghiệp|Handelsregisternr.|N° d’entrepris
 Quick links|Hurtige links|Liên kết nhanh|Schnellzugriff|Liens rapides
 Follow us|Følg os|Theo dõi chúng tôi|Folgen Sie uns|Suivez-nous
 Neapolitan dough and Nordic produce.|Napolitansk dej og nordiske råvarer.|Bột bánh kiểu Napoli và nguyên liệu Bắc Âu.|Neapolitanischer Teig und nordische Zutaten.|Pâte napolitaine et produits nordiques.
-Demo restaurant. The company details are fictional.|Demorestaurant. Virksomhedsoplysningerne er fiktive.|Nhà hàng mô phỏng. Thông tin doanh nghiệp là hư cấu.|Demo-Restaurant. Die Unternehmensangaben sind fiktiv.|Restaurant de démonstration. Les informations sur l’entreprise sont fictives.
 Our Dough|Vores dej|Đế bánh|Unser Teig|Notre pâte
 Visit|Besøg|Ghé thăm|Besuch|Nous trouver
 The Menu|Menukortet|Thực đơn của quán|Die Speisekarte|La carte
@@ -760,8 +746,7 @@ Create an account and get 10% off your first order.|Opret en konto, og få 10 % 
 Use my {percent}% discount|Brug min rabat på {percent} %|Dùng ưu đãi giảm {percent}% của tôi|Meinen Rabatt von {percent} % verwenden|Utiliser ma réduction de {percent} %
 Add {amount} more to use your discount.|Køb for {amount} mere for at bruge din rabat.|Thêm {amount} nữa để dùng ưu đãi.|Fügen Sie noch {amount} hinzu, um Ihren Rabatt zu nutzen.|Ajoutez encore {amount} pour utiliser votre réduction.
 Valid for {days} days on orders of at least {minimum} before delivery. The discount is at most {maximum}.|Gælder i {days} dage ved køb for mindst {minimum} før levering. Rabatten er højst {maximum}.|Có hiệu lực trong {days} ngày cho đơn từ {minimum}, chưa tính phí giao hàng. Giảm tối đa {maximum}.|{days} Tage gültig ab einem Bestellwert von {minimum} ohne Lieferung. Der Rabatt beträgt höchstens {maximum}.|Valable {days} jours à partir de {minimum} de commande hors livraison. La réduction est de {maximum} maximum.
-This is a school demo. Use a fictional name and email, and a password you do not use anywhere else.|Dette er en skoledemo. Brug et opdigtet navn og en opdigtet e-mail og en adgangskode, du ikke bruger andre steder.|Đây là bản mô phỏng cho trường học. Hãy dùng tên và email hư cấu, cùng một mật khẩu bạn không dùng ở nơi khác.|Dies ist eine Schul-Demo. Verwenden Sie einen erfundenen Namen, eine erfundene E-Mail-Adresse und ein Passwort, das Sie sonst nirgends nutzen.|Ceci est une démo scolaire. Utilisez un nom et une adresse e-mail fictifs, et un mot de passe que vous n’utilisez nulle part ailleurs.
-At least 8 characters.|Mindst 8 tegn.|Ít nhất 8 ký tự.|Mindestens 8 Zeichen.|Au moins 8 caractères.
+At least 8 characters. Choose one you do not use anywhere else.|Mindst 8 tegn. Vælg en, du ikke bruger andre steder.|Ít nhất 8 ký tự. Hãy chọn mật khẩu bạn không dùng ở nơi khác.|Mindestens 8 Zeichen. Wählen Sie eines, das Sie sonst nirgends verwenden.|Au moins 8 caractères. Choisissez-en un que vous n’utilisez nulle part ailleurs.
 We save your name, email and orders on your account. You can delete the account at any time.|Vi gemmer dit navn, din e-mail og dine ordrer på kontoen. Du kan altid slette kontoen.|Chúng tôi lưu tên, email và đơn hàng của bạn trong tài khoản. Bạn có thể xóa tài khoản bất cứ lúc nào.|Wir speichern Ihren Namen, Ihre E-Mail-Adresse und Ihre Bestellungen in Ihrem Konto. Sie können das Konto jederzeit löschen.|Nous enregistrons votre nom, votre e-mail et vos commandes dans votre compte. Vous pouvez le supprimer à tout moment.
 You have no discounts right now.|Du har ingen rabatter lige nu.|Hiện bạn chưa có ưu đãi nào.|Sie haben derzeit keine Rabatte.|Vous n’avez aucune réduction pour le moment.
 You stay signed in until you close this tab.|Du er logget ind, indtil du lukker denne fane.|Bạn vẫn đăng nhập cho đến khi đóng thẻ này.|Sie bleiben angemeldet, bis Sie diesen Tab schließen.|Vous restez connecté jusqu’à la fermeture de cet onglet.
@@ -799,11 +784,11 @@ You won: {prize}!|Du vandt: {prize}!|Bạn đã trúng: {prize}!|Sie haben gewon
 Your prize is saved on your account.|Din gevinst er gemt på din konto.|Giải thưởng đã được lưu trong tài khoản.|Ihr Preis ist in Ihrem Konto gespeichert.|Votre lot est enregistré sur votre compte.
 Confirm your email|Bekræft din e-mail|Xác nhận email của bạn|E-Mail-Adresse bestätigen|Confirmez votre e-mail
 Confirm your email before you spin the wheel.|Bekræft din e-mail, før du drejer hjulet.|Hãy xác nhận email trước khi quay.|Bestätigen Sie Ihre E-Mail-Adresse, bevor Sie am Rad drehen.|Confirmez votre e-mail avant de tourner la roue.
-This is a simulated inbox. No real email is sent.|Dette er en simuleret indbakke. Der sendes ingen rigtig e-mail.|Đây là hộp thư mô phỏng. Không có email thật nào được gửi.|Dies ist ein simuliertes Postfach. Es wird keine echte E-Mail gesendet.|Ceci est une boîte de réception simulée. Aucun e-mail réel n’est envoyé.
+Your confirmation message is below.|Din bekræftelsesbesked er herunder.|Tin nhắn xác nhận của bạn ở bên dưới.|Ihre Bestätigungsnachricht finden Sie unten.|Votre message de confirmation se trouve ci-dessous.
 Welcome to the customer club. Confirm your email with the button below. The link works once, within 24 hours.|Velkommen til kundeklubben. Bekræft din e-mail med knappen herunder. Linket virker én gang inden for 24 timer.|Chào mừng bạn đến với câu lạc bộ khách hàng. Hãy xác nhận email bằng nút bên dưới. Liên kết dùng được một lần trong 24 giờ.|Willkommen im Kundenclub. Bestätigen Sie Ihre E-Mail-Adresse mit der Schaltfläche unten. Der Link funktioniert einmal innerhalb von 24 Stunden.|Bienvenue au club client. Confirmez votre e-mail avec le bouton ci-dessous. Le lien fonctionne une fois, pendant 24 heures.
 Confirm my email|Bekræft min e-mail|Xác nhận email của tôi|Meine E-Mail-Adresse bestätigen|Confirmer mon e-mail
 Send a new link|Send et nyt link|Gửi liên kết mới|Neuen Link senden|Envoyer un nouveau lien
-A new link is in your simulated inbox.|Der ligger et nyt link i din simulerede indbakke.|Liên kết mới đã có trong hộp thư mô phỏng.|Ein neuer Link liegt in Ihrem simulierten Postfach.|Un nouveau lien se trouve dans votre boîte simulée.
+A new link is ready below.|Et nyt link er klar herunder.|Liên kết mới đã có ở bên dưới.|Ein neuer Link steht unten bereit.|Un nouveau lien est disponible ci-dessous.
 Your email is confirmed.|Din e-mail er bekræftet.|Email của bạn đã được xác nhận.|Ihre E-Mail-Adresse ist bestätigt.|Votre e-mail est confirmé.
 Your email is confirmed. Sign in to continue.|Din e-mail er bekræftet. Log ind for at fortsætte.|Email của bạn đã được xác nhận. Đăng nhập để tiếp tục.|Ihre E-Mail-Adresse ist bestätigt. Melden Sie sich an, um fortzufahren.|Votre e-mail est confirmé. Connectez-vous pour continuer.
 This link has expired or was already used.|Linket er udløbet eller allerede brugt.|Liên kết đã hết hạn hoặc đã được sử dụng.|Dieser Link ist abgelaufen oder wurde bereits verwendet.|Ce lien a expiré ou a déjà été utilisé.
@@ -833,7 +818,7 @@ Highest discount in VND|Højeste rabat i VND|Giảm tối đa (VND)|Höchster Ra
 Days to use the prize|Dage til at bruge gevinsten|Số ngày để dùng giải thưởng|Tage zum Einlösen|Jours pour utiliser le lot
 Save customer club settings|Gem indstillinger for kundeklubben|Lưu cài đặt câu lạc bộ|Kundenclub-Einstellungen speichern|Enregistrer les réglages du club
 Newest customers|Nyeste kunder|Khách hàng mới nhất|Neueste Kunden|Derniers clients
-Emails are partly hidden, because the demo admin is open to everyone.|E-mails er delvist skjult, fordi demoens admin er åben for alle.|Email được che một phần vì trang quản trị mô phỏng mở cho mọi người.|E-Mail-Adressen sind teilweise verborgen, weil der Demo-Adminbereich für alle offen ist.|Les e-mails sont en partie masqués, car l’admin de la démo est ouverte à tous.
+Emails are partly hidden to protect our customers.|E-mails er delvist skjult for at beskytte vores kunder.|Email được che một phần để bảo vệ khách hàng.|E-Mail-Adressen sind zum Schutz unserer Kunden teilweise verborgen.|Les e-mails sont en partie masqués pour protéger nos clients.
 No customers yet.|Ingen kunder endnu.|Chưa có khách hàng.|Noch keine Kunden.|Aucun client pour le moment.
 Email confirmed|E-mail bekræftet|Email đã xác nhận|E-Mail bestätigt|E-mail confirmé
 Email not confirmed|E-mail ikke bekræftet|Email chưa xác nhận|E-Mail nicht bestätigt|E-mail non confirmé
@@ -859,8 +844,7 @@ You get our newsletter.|Du får vores nyhedsbrev.|Bạn đang nhận bản tin c
 You do not get our newsletter.|Du får ikke vores nyhedsbrev.|Bạn không nhận bản tin của chúng tôi.|Sie erhalten unseren Newsletter nicht.|Vous ne recevez pas notre newsletter.
 You get this email because you said yes to the newsletter.|Du får denne e-mail, fordi du har sagt ja til nyhedsbrevet.|Bạn nhận email này vì đã đồng ý nhận bản tin.|Sie erhalten diese E-Mail, weil Sie dem Newsletter zugestimmt haben.|Vous recevez cet e-mail car vous avez accepté la newsletter.
 Confirm your email to get the newsletter.|Bekræft din e-mail for at få nyhedsbrevet.|Hãy xác nhận email để nhận bản tin.|Bestätigen Sie Ihre E-Mail-Adresse, um den Newsletter zu erhalten.|Confirmez votre e-mail pour recevoir la newsletter.
-Simulated inbox|Simuleret indbakke|Hộp thư mô phỏng|Simuliertes Postfach|Boîte de réception simulée
-No real email is sent.|Der sendes ingen rigtig e-mail.|Không có email thật nào được gửi.|Es wird keine echte E-Mail gesendet.|Aucun e-mail réel n’est envoyé.
+Inbox|Indbakke|Hộp thư|Posteingang|Boîte de réception
 Your data|Dine data|Dữ liệu của bạn|Ihre Daten|Vos données
 Download my data|Hent mine data|Tải dữ liệu của tôi|Meine Daten herunterladen|Télécharger mes données
 This link is no longer valid. Sign in to your account to change your choice.|Linket er ikke længere gyldigt. Log ind på din konto for at ændre dit valg.|Liên kết không còn hiệu lực. Đăng nhập vào tài khoản để thay đổi lựa chọn.|Dieser Link ist nicht mehr gültig. Melden Sie sich an, um Ihre Auswahl zu ändern.|Ce lien n’est plus valide. Connectez-vous à votre compte pour modifier votre choix.
@@ -870,26 +854,27 @@ Stop getting offers and news from Nordic Napels by email?|Vil du ikke længere h
 Write a subject with up to 100 characters.|Skriv et emne på højst 100 tegn.|Viết tiêu đề tối đa 100 ký tự.|Schreiben Sie einen Betreff mit höchstens 100 Zeichen.|Écrivez un objet de 100 caractères maximum.
 Write a message with up to 1500 characters.|Skriv en besked på højst 1500 tegn.|Viết nội dung tối đa 1500 ký tự.|Schreiben Sie eine Nachricht mit höchstens 1500 Zeichen.|Écrivez un message de 1500 caractères maximum.
 No customers receive the newsletter yet.|Ingen kunder modtager nyhedsbrevet endnu.|Chưa có khách hàng nào nhận bản tin.|Noch erhält kein Kunde den Newsletter.|Aucun client ne reçoit encore la newsletter.
-The newsletter is in the simulated inboxes.|Nyhedsbrevet ligger i de simulerede indbakker.|Bản tin đã có trong các hộp thư mô phỏng.|Der Newsletter liegt in den simulierten Postfächern.|La newsletter est dans les boîtes simulées.
+The newsletter is sent.|Nyhedsbrevet er sendt.|Bản tin đã được gửi.|Der Newsletter ist verschickt.|La newsletter est envoyée.
 Send newsletter|Send nyhedsbrev|Gửi bản tin|Newsletter senden|Envoyer la newsletter
 Preview|Forhåndsvisning|Xem trước|Vorschau|Aperçu
 Recipients|Modtagere|Người nhận|Empfänger|Destinataires
 Customers who get the newsletter|Kunder, der får nyhedsbrevet|Khách nhận bản tin|Kunden mit Newsletter|Clients qui reçoivent la newsletter
 Write a newsletter|Skriv et nyhedsbrev|Viết bản tin|Newsletter schreiben|Écrire une newsletter
-It goes to customers who said yes and confirmed their email. No real email is sent: it appears in the simulated inbox on their account.|Det går til kunder, der har sagt ja og bekræftet deres e-mail. Der sendes ingen rigtig e-mail: det vises i den simulerede indbakke på deres konto.|Bản tin được gửi đến khách đã đồng ý và xác nhận email. Không có email thật: bản tin hiện trong hộp thư mô phỏng của tài khoản.|Er geht an Kunden, die zugestimmt und ihre E-Mail-Adresse bestätigt haben. Es wird keine echte E-Mail gesendet: Er erscheint im simulierten Postfach des Kontos.|Elle est destinée aux clients qui ont accepté et confirmé leur e-mail. Aucun e-mail réel n’est envoyé : elle apparaît dans la boîte simulée de leur compte.
+It goes to customers who said yes and confirmed their email. They read it in the inbox on their account.|Det går til kunder, der har sagt ja og bekræftet deres e-mail. De læser det i indbakken på deres konto.|Bản tin được gửi đến khách đã đồng ý và xác nhận email. Họ đọc trong hộp thư ở tài khoản của mình.|Er geht an Kunden, die zugestimmt und ihre E-Mail bestätigt haben. Sie lesen ihn im Posteingang ihres Kontos.|Elle est destinée aux clients qui ont accepté et confirmé leur e-mail. Ils la lisent dans la boîte de réception de leur compte.
 Subject|Emne|Tiêu đề|Betreff|Objet
 Message|Besked|Nội dung|Nachricht|Message
 Sent newsletters|Sendte nyhedsbreve|Bản tin đã gửi|Gesendete Newsletter|Newsletters envoyées
 No newsletters yet.|Ingen nyhedsbreve endnu.|Chưa có bản tin nào.|Noch keine Newsletter.|Aucune newsletter pour le moment.
 Privacy|Privatliv|Quyền riêng tư|Datenschutz|Confidentialité
-This is a school demo. The restaurant is fictional, and you should only enter fictional details.|Dette er en skoledemo. Restauranten er fiktiv, og du bør kun skrive opdigtede oplysninger.|Đây là bản mô phỏng cho trường học. Nhà hàng là hư cấu và bạn chỉ nên nhập thông tin hư cấu.|Dies ist eine Schul-Demo. Das Restaurant ist fiktiv, und Sie sollten nur erfundene Angaben machen.|Ceci est une démo scolaire. Le restaurant est fictif et vous ne devez saisir que des informations fictives.
+Nordic Napels is a fictional restaurant. Food is not delivered and no money is charged.|Nordic Napels er en fiktiv restaurant. Der leveres ikke mad, og der trækkes ingen penge.|Nordic Napels là nhà hàng hư cấu. Không có món ăn nào được giao và không thu tiền.|Nordic Napels ist ein fiktives Restaurant. Es wird kein Essen geliefert und nichts abgebucht.|Nordic Napels est un restaurant fictif. Aucun plat n’est livré et aucun montant n’est débité.
 What we save|Det gemmer vi|Chúng tôi lưu những gì|Was wir speichern|Ce que nous enregistrons
 Your account: name, email, language, the phone number from your latest order, and a coded form of your password. We use it to sign you in and fill in your order.|Din konto: navn, e-mail, sprog, telefonnummeret fra din seneste ordre og en kodet udgave af din adgangskode. Vi bruger det til at logge dig ind og udfylde din bestilling.|Tài khoản: tên, email, ngôn ngữ, số điện thoại từ đơn gần nhất và dạng mã hóa của mật khẩu. Chúng tôi dùng để đăng nhập và điền sẵn đơn hàng.|Ihr Konto: Name, E-Mail-Adresse, Sprache, die Telefonnummer Ihrer letzten Bestellung und eine codierte Form Ihres Passworts. Wir nutzen es für die Anmeldung und zum Ausfüllen Ihrer Bestellung.|Votre compte : nom, e-mail, langue, numéro de téléphone de votre dernière commande et une forme codée de votre mot de passe. Nous les utilisons pour vous connecter et préremplir votre commande.
 Your orders: name, phone number, food, and the address for delivery. We use them to prepare and deliver your food.|Dine ordrer: navn, telefonnummer, mad og adressen ved levering. Vi bruger dem til at lave og levere din mad.|Đơn hàng: tên, số điện thoại, món ăn và địa chỉ giao hàng. Chúng tôi dùng để chuẩn bị và giao món.|Ihre Bestellungen: Name, Telefonnummer, Speisen und bei Lieferung die Adresse. Wir nutzen sie, um Ihr Essen zuzubereiten und zu liefern.|Vos commandes : nom, numéro de téléphone, plats et adresse en cas de livraison. Nous les utilisons pour préparer et livrer vos plats.
 Your prize from the wheel, and the discounts you have used.|Din gevinst fra hjulet og de rabatter, du har brugt.|Giải thưởng từ vòng quay và các ưu đãi bạn đã dùng.|Ihr Preis vom Glücksrad und die Rabatte, die Sie genutzt haben.|Votre lot de la roue et les réductions que vous avez utilisées.
 Your answer about the newsletter, with the words you saw and the time. We send the newsletter only if you say yes.|Dit svar om nyhedsbrevet med den tekst, du så, og tidspunktet. Vi sender kun nyhedsbrevet, hvis du siger ja.|Câu trả lời của bạn về bản tin, cùng nội dung bạn đã thấy và thời điểm. Chúng tôi chỉ gửi bản tin nếu bạn đồng ý.|Ihre Antwort zum Newsletter mit dem angezeigten Text und dem Zeitpunkt. Wir senden den Newsletter nur, wenn Sie zustimmen.|Votre réponse sur la newsletter, avec le texte affiché et l’heure. Nous n’envoyons la newsletter que si vous acceptez.
 How long we keep it|Så længe gemmer vi det|Chúng tôi lưu trong bao lâu|Wie lange wir es speichern|Durée de conservation
-Your account and your newsletter answers are kept until you delete the account, or until it has not been used for two years. In this demo, an account is deleted after 90 days without use.|Din konto og dine svar om nyhedsbrevet gemmes, indtil du sletter kontoen, eller indtil den ikke har været brugt i to år. I denne demo slettes en konto efter 90 dage uden brug.|Tài khoản và câu trả lời về bản tin được lưu cho đến khi bạn xóa tài khoản, hoặc cho đến khi tài khoản không được sử dụng trong hai năm. Trong bản mô phỏng này, tài khoản bị xóa sau 90 ngày không sử dụng.|Ihr Konto und Ihre Newsletter-Antworten werden gespeichert, bis Sie das Konto löschen oder es zwei Jahre lang nicht genutzt wurde. In dieser Demo wird ein Konto nach 90 Tagen ohne Nutzung gelöscht.|Votre compte et vos réponses sur la newsletter sont conservés jusqu’à la suppression du compte, ou jusqu’à ce qu’il n’ait pas été utilisé pendant deux ans. Dans cette démo, un compte est supprimé après 90 jours sans utilisation.
+Your account and your newsletter answers are kept until you delete the account, or until it has not been used for two years.|Din konto og dine svar om nyhedsbrevet gemmes, indtil du sletter kontoen, eller indtil den ikke har været brugt i to år.|Tài khoản và câu trả lời về bản tin được lưu cho đến khi bạn xóa tài khoản, hoặc cho đến khi tài khoản không được sử dụng trong hai năm.|Ihr Konto und Ihre Newsletter-Antworten werden gespeichert, bis Sie das Konto löschen oder es zwei Jahre lang nicht genutzt wurde.|Votre compte et vos réponses sur la newsletter sont conservés jusqu’à la suppression du compte, ou jusqu’à ce qu’il n’ait pas été utilisé pendant deux ans.
+Your account and your newsletter answers are kept until you delete the account, or until it has not been used for 90 days.|Din konto og dine svar om nyhedsbrevet gemmes, indtil du sletter kontoen, eller indtil den ikke har været brugt i 90 dage.|Tài khoản và câu trả lời về bản tin được lưu cho đến khi bạn xóa tài khoản, hoặc cho đến khi tài khoản không được sử dụng trong 90 ngày.|Ihr Konto und Ihre Newsletter-Antworten werden gespeichert, bis Sie das Konto löschen oder es 90 Tage lang nicht genutzt wurde.|Votre compte et vos réponses sur la newsletter sont conservés jusqu’à la suppression du compte, ou jusqu’à ce qu’il n’ait pas été utilisé pendant 90 jours.
 Orders stay with the restaurant when you delete your account, but without a link to it.|Restauranten beholder ordrerne, når du sletter din konto, men uden kobling til den.|Nhà hàng vẫn giữ đơn hàng khi bạn xóa tài khoản, nhưng không còn liên kết với tài khoản.|Bestellungen bleiben beim Restaurant, wenn Sie Ihr Konto löschen, aber ohne Verbindung dazu.|Le restaurant conserve les commandes lorsque vous supprimez votre compte, mais sans lien avec celui-ci.
 One year after an order or a table booking, we remove your name, phone number, note and address from it.|Et år efter en ordre eller en bordbestilling fjerner vi dit navn, telefonnummer, din note og adresse fra den.|Một năm sau mỗi đơn hàng hoặc lượt đặt bàn, chúng tôi xóa tên, số điện thoại, ghi chú và địa chỉ của bạn khỏi đó.|Ein Jahr nach einer Bestellung oder Tischreservierung entfernen wir Ihren Namen, Ihre Telefonnummer, Ihre Notiz und Ihre Adresse daraus.|Un an après une commande ou une réservation de table, nous en supprimons votre nom, votre numéro de téléphone, votre note et votre adresse.
 After you delete an account that has spun the wheel, a coded form of your email is kept for up to 90 days from the spin, so that each email gets one prize.|Når du sletter en konto, der har drejet hjulet, gemmes en kodet udgave af din e-mail i op til 90 dage fra spinnet, så hver e-mail kun får én gevinst.|Sau khi bạn xóa tài khoản đã quay, một dạng mã hóa của email được giữ tối đa 90 ngày kể từ lượt quay để mỗi email chỉ nhận một giải.|Wenn Sie ein Konto löschen, mit dem gedreht wurde, bleibt eine codierte Form Ihrer E-Mail-Adresse bis zu 90 Tage nach dem Drehen gespeichert, damit jede Adresse nur einen Preis erhält.|Après la suppression d’un compte qui a tourné la roue, une forme codée de votre e-mail est conservée jusqu’à 90 jours après le tour, afin que chaque e-mail ne reçoive qu’un lot.

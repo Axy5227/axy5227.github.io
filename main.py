@@ -58,7 +58,7 @@ async def restaurant_lifespan(_app):
     state = {"port": None, "error": None}
     url = setting("SUPABASE_DATABASE_URL")
     if not url:
-        state["error"] = "Set SUPABASE_DATABASE_URL in Streamlit Secrets to run the restaurant demo."
+        state["error"] = "Set SUPABASE_DATABASE_URL in Streamlit Secrets to run the restaurant."
         log(state["error"])
         yield {"restaurant": state}
         return
@@ -247,7 +247,7 @@ async def proxy_restaurant(request):
 
 RESTAURANT_PAGES = (
     "/book", "/booking-confirmation", "/club", "/privacy", "/unsubscribe", "/order-status", "/gift-cards",
-    "/gift-card-confirmation", "/demo-payment", "/betaling", "/gallery-image",
+    "/gift-card-confirmation", "/payment", "/betaling", "/gallery-image",
     "/menu-image", "/admin", "/admin/{path:path}", "/api/{path:path}",
     "/dish-photos/{path:path}",
 )

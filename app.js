@@ -81,7 +81,6 @@ function variant(id, options) {
     price: item.price + selected.reduce((sum, choice) => sum + choice.price, 0),
     detail: selected.map(choice => choice.label).filter(Boolean).join(" · "),
     allergens: [...new Set([...item.allergens, ...selected.flatMap(choice => choice.allergens)])],
-    demoAllergens: [item.demo_allergens, ...selected.map(choice => choice.demo_allergens)].filter(Array.isArray),
     allergensVerified: item.allergens_verified && selected.every(choice => choice.allergens_verified) };
 }
 
@@ -220,12 +219,6 @@ function updateDishTotal() {
     if (disclosure.textContent) disclosure.append(" ");
     disclosure.append(element("span", t("The kitchen has not completed its allergen review.")));
   }
-  const example = document.querySelector("#dish-demo-allergens");
-  example.hidden = !item.demoAllergens.length;
-  const sample = [...new Set(item.demoAllergens.flat())];
-  example.textContent = sample.length
-    ? t("Example allergen list: {allergens}", { allergens: new Intl.ListFormat(document.documentElement.lang).format(sample) })
-    : t("No allergens entered for this example.");
   dishForm.querySelector("#dish-add").disabled = !item.available || room < 1;
 }
 
@@ -1299,8 +1292,8 @@ fetch(sitePrefix + "/api/payment-options").then(response => response.json()).the
   giftDetails.hidden = !options.gift_cards;
   if (options.online) orderForm.elements.payment.add(new Option(t("Pay online by card"), "online"));
   if (options.demo) {
-    orderForm.elements.payment.add(new Option(t("Online card (demo)"), "demo"));
-    orderForm.elements.payment.add(new Option(t("QR payment (demo)"), "qr"));
+    orderForm.elements.payment.add(new Option(t("Online card payment"), "demo"));
+    orderForm.elements.payment.add(new Option(t("QR payment"), "qr"));
   }
   syncSegments();
 }).catch(() => {});

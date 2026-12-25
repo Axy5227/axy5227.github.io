@@ -63,10 +63,8 @@ def panel(row):
         for position, (key, label) in enumerate(stages(row).items()) if key != "cancelled"
     )
     has_timer = data["demo"] and current in {"new", "accepted"}
-    demo_label = '<p class="tracking-demo">Demo order · Status advances automatically</p>' if data["demo"] else ""
     return f"""<section id="order-tracking" class="tracking-panel" aria-labelledby="tracking-title"
       data-status="{current}" data-ready-ms="{data["ready_ms"] or ''}" data-server-ms="{data["server_ms"]}">
-      {demo_label}
       <h2 id="tracking-title">Track your order</h2>
       <p class="tracking-current" role="status"><span class="pill" id="tracking-status">{data["status_label"]}</span></p>
       <div id="tracking-timer" class="tracking-timer" {'' if has_timer else 'hidden'}>

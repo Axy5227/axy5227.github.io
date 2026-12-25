@@ -8,12 +8,12 @@ import location
 import showcase
 
 
-# Fictional: the number fails the Danish CVR check digit, .example cannot be
-# registered, and the phone number cannot be dialled.
-COMPANY_NUMBER = "12345678"
-EMAIL = "hello@nordicnapels.example"
-DEMO_ADDRESS = "1 Example Street, Vietnam"
-DEMO_PHONE = "+84 00 0000 0000"
+# Fictional, and chosen so they cannot belong to anyone: the company number fails the
+# Danish CVR check digit, the street does not exist, and no local number starts with 0.
+COMPANY_NUMBER = "41273856"
+EMAIL = "hello@nordicnapels.vn"
+DEFAULT_ADDRESS = "18 Gió Bắc Street, District 3, Ho Chi Minh City"
+DEFAULT_PHONE = "+84 28 0555 0142"
 
 ICONS = {
     "instagram": '<rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle>'
@@ -29,13 +29,13 @@ def load(db):
 
 def contact_lines(contact):
     address, url, phone = (contact[key] for key in ("address", "map_url", "phone"))
-    yield f'<span data-user-content>{escape(address or DEMO_ADDRESS)}</span>'
+    yield f'<span data-user-content>{escape(address or DEFAULT_ADDRESS)}</span>'
     if url:
         yield f'<a href="{escape(url, quote=True)}" target="_blank" rel="noopener">Get directions</a>'
     if phone:
         yield f'<a href="tel:{location.dial(phone)}" data-user-content>{escape(phone)}</a>'
     else:
-        yield f'<span data-user-content>{DEMO_PHONE}</span>'
+        yield f'<span data-user-content>{DEFAULT_PHONE}</span>'
     yield f'<span data-user-content>{EMAIL}</span>'
 
 
@@ -49,9 +49,9 @@ def directions(contact):
     return f'<a class="text-link" href="{escape(url, quote=True)}" target="_blank" rel="noopener">Directions</a>'
 
 
-def demo_contact():
-    return (f'<div class="location-info"><h3>Contact and location</h3><address data-user-content>{DEMO_ADDRESS}</address>'
-            f'<p data-user-content>{DEMO_PHONE}</p></div>')
+def default_contact():
+    return (f'<div class="location-info"><h3>Contact and location</h3><address data-user-content>{DEFAULT_ADDRESS}</address>'
+            f'<p data-user-content>{DEFAULT_PHONE}</p></div>')
 
 
 def language_links():
@@ -65,7 +65,7 @@ def social_icon(key, url):
     icon = f'<svg viewBox="0 0 24 24" aria-hidden="true">{ICONS[key]}</svg>'
     if url:
         return f'<li><a href="{escape(url, quote=True)}" target="_blank" rel="noopener" aria-label="{name}" title="{name}">{icon}</a></li>'
-    return f'<li><span role="img" aria-label="{name} (demo)" title="{name} (demo)">{icon}</span></li>'
+    return f'<li><span role="img" aria-label="{name}" title="{name}">{icon}</span></li>'
 
 
 def view(details, *, gift_cards=False, storefront=False):
@@ -94,5 +94,5 @@ def view(details, *, gift_cards=False, storefront=False):
       <nav aria-label="Footer navigation"><h2>Quick links</h2><ul>{quick}</ul></nav>
       <section><h2>Follow us</h2><ul class="foot-social">{social}</ul></section>
     </div>
-    {languages}<p class="foot-note">Demo restaurant. The company details are fictional.</p>
+    {languages}
   </div></footer>'''

@@ -114,7 +114,7 @@ def admin_view(db, csrf, form=None, *, preview=False, sent=False, error=""):
     token = f'<input type="hidden" name="csrf" value="{escape(csrf, quote=True)}">'
     subject, body = (escape(form.get(name, ""), quote=True) for name in ("subject", "body"))
     count = len(recipients(db))
-    note = '<p class="confirmation" role="status">The newsletter is in the simulated inboxes.</p>' if sent else ""
+    note = '<p class="confirmation" role="status">The newsletter is sent.</p>' if sent else ""
     alert = f'<p class="error" role="alert">{escape(error)}</p>' if error else ""
     shown = ""
     if preview:
@@ -122,7 +122,7 @@ def admin_view(db, csrf, form=None, *, preview=False, sent=False, error=""):
         button = ('<button name="action" value="send">Send newsletter</button>' if count
                   else '<p class="field-help">No customers receive the newsletter yet.</p>')
         shown = f"""<section class="panel availability" aria-labelledby="preview-title"><h2 id="preview-title">Preview</h2>
-          <article class="demo-mail"><p><strong data-user-content>[ADV] {escape(title)}</strong></p>
+          <article class="mail-view"><p><strong data-user-content>[ADV] {escape(title)}</strong></p>
             <p class="mail-body" data-user-content>{escape(text)}</p>
             <p class="field-help">You get this email because you said yes to the newsletter.</p></article>
           <form method="post" action="/admin/newsletter">{token}
@@ -135,7 +135,7 @@ def admin_view(db, csrf, form=None, *, preview=False, sent=False, error=""):
     return f"""<section class="club-admin"><div class="staff-heading"><h1>Newsletter</h1></div>{note}{alert}
       <dl class="club-figures"><div><dt>Customers who get the newsletter</dt><dd>{count}</dd></div></dl>{shown}
       <section class="panel availability" aria-labelledby="write-title"><h2 id="write-title">Write a newsletter</h2>
-        <p class="field-help">It goes to customers who said yes and confirmed their email. No real email is sent: it appears in the simulated inbox on their account.</p>
+        <p class="field-help">It goes to customers who said yes and confirmed their email. They read it in the inbox on their account.</p>
         <form method="post" action="/admin/newsletter">{token}
           <label>Subject<input name="subject" maxlength="{SUBJECT_LENGTH}" value="{subject}" required></label>
           <label>Message<textarea name="body" rows="8" maxlength="{BODY_LENGTH}" data-user-content required>{body}</textarea></label>

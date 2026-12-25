@@ -36,6 +36,11 @@ LABELS = {"welcome": "Welcome discount", "wheel": "Wheel prize", "points": "Poin
 COUNTED = "o.status <> 'cancelled' AND (o.payment NOT IN ('demo', 'qr') OR o.paid = 1 OR o.created >= ?)"
 MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October",
           "November", "December")
+# A shared customer for trying the club. The club page shows the login.
+TEST_NAME = "Test Customer"
+TEST_EMAIL = "kunde@nordicnapels.vn"
+TEST_PASSWORD = "kunde123"
+TEST_LOGIN_NOTE = "This login is shared. Do not enter personal details."
 EMAIL = re.compile(r"[^@\s]+@[^@\s.]+(\.[^@\s.]+)+")
 
 
@@ -139,6 +144,13 @@ def sign_up(db, name, email, salt, digest, language):
     send_confirmation(db, row["id"])
     welcome(db, row["id"])
     return row["id"]
+
+
+def add_test_customer(db, salt, digest):
+    """Create the test customer with a confirmed email, so the wheel is ready to spin."""
+    customer_id = sign_up(db, TEST_NAME, TEST_EMAIL, salt, digest, "en")
+    db.execute("DELETE FROM demo_mail WHERE customer_id = ?", (customer_id,))
+    db.execute("UPDATE customers SET verified_at = CURRENT_TIMESTAMP WHERE id = ?", (customer_id,))
 
 
 def first_reward(db, customer_id):
@@ -371,7 +383,9 @@ def spend(db, reference):
 
 
 def remember_order(db, customer_id, phone):
-    db.execute("UPDATE customers SET phone = ?, last_seen = ? WHERE id = ?", (phone, int(time.time()), customer_id))
+    # The test customer is shared, so the next person must not see this phone number.
+    db.execute("UPDATE customers SET phone = CASE WHEN email_key = ? THEN NULL ELSE ? END, last_seen = ? WHERE id = ?",
+               (TEST_EMAIL, phone, int(time.time()), customer_id))
 
 
 def money(amount):
@@ -416,7 +430,7 @@ def popup(db, prizes, language):
     </dialog>"""
 
 
-def page(db, language, *, demo=False):
+def page(db, language, *, test_login=False):
     """The club page. club.js shows the forms or the account, depending on the session."""
     prizes = wheel.on_offer(db)
     lead = ("Create an account, spin the wheel and win a prize for your first order. Every field wins." if prizes
@@ -431,8 +445,12 @@ def page(db, language, *, demo=False):
           <details><summary>See prizes and chances</summary><ul id="wheel-chances" class="wheel-chances"></ul>
             <p class="field-help">{terms(db)}</p></details></div>
       </section>""" if prizes else ""
-    notice = ("<p class=\"club-notice\">This is a school demo. Use a fictional name and email, "
-              "and a password you do not use anywhere else.</p>") if demo else ""
+    test_box = f"""<aside class="panel test-login" aria-labelledby="test-login-title">
+            <h2 id="test-login-title">Test login</h2>
+            <dl><div><dt>Email</dt><dd><code>{TEST_EMAIL}</code></dd></div>
+            <div><dt>Password</dt><dd><code>{TEST_PASSWORD}</code></dd></div></dl>
+            <p>{TEST_LOGIN_NOTE}</p>
+          </aside>""" if test_login else ""
     days = "".join(f"<option>{day}</option>" for day in range(1, 32))
     months = "".join(f'<option value="{number}">{name}</option>' for number, name in enumerate(MONTHS, 1))
     return f"""<div class="club" id="club">
@@ -440,12 +458,12 @@ def page(db, language, *, demo=False):
       <noscript><p class="error">Enable JavaScript in your browser to use the customer club.</p></noscript>
       <p id="club-status" role="status" hidden></p>
       <div id="club-intro" hidden><p class="club-lead">{lead}</p>
-        <p class="field-help">{terms(db)}</p>{notice}</div>
+        <p class="field-help">{terms(db)}</p></div>
       <section id="club-mail" class="panel" aria-labelledby="mail-title" hidden>
         <h2 id="mail-title" tabindex="-1">Confirm your email</h2>
         <p id="mail-reason"></p>
-        <p class="field-help">This is a simulated inbox. No real email is sent.</p>
-        <article class="demo-mail" id="demo-mail"><p><strong>Nordic Napels</strong></p>
+        <p class="field-help">Your confirmation message is below.</p>
+        <article class="mail-view" id="mail-view"><p><strong>Nordic Napels</strong></p>
           <p>Welcome to the customer club. Confirm your email with the button below. The link works once, within 24 hours.</p>
           <a class="button" id="confirm-link">Confirm my email</a></article>
         <p class="error" id="mail-error" role="alert" hidden></p>
@@ -460,19 +478,19 @@ def page(db, language, *, demo=False):
               <label>Name<input name="name" autocomplete="name" maxlength="80" required></label>
               <label>Email<input name="email" type="email" autocomplete="email" maxlength="254" required></label>
               <label>Password<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="256" required aria-describedby="password-help"></label>
-              <p class="field-help" id="password-help">At least 8 characters.</p>
+              <p class="field-help" id="password-help">At least 8 characters. Choose one you do not use anywhere else.</p>
               <label class="consent"><input type="checkbox" name="newsletter" value="1"> <span>{newsletter.CONSENT}</span></label>
               <button>Create account</button>
               <p class="field-help">We save your name, email and orders on your account. You can delete the account at any time.</p>
               <p class="field-help"><a href="/privacy">Privacy</a></p>
             </form></section>
-          <section class="panel login" aria-labelledby="signin-title"><h2 id="signin-title">Sign in</h2>
+          <div class="signin-column"><section class="panel login" aria-labelledby="signin-title"><h2 id="signin-title">Sign in</h2>
             <form id="club-login" method="post">
               <p class="error" role="alert" hidden></p>
               <label>Email<input name="email" type="email" autocomplete="username" maxlength="254" required></label>
               <label>Password<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label>
               <button class="secondary">Sign in</button>
-            </form></section>
+            </form></section>{test_box}</div>
         </div>
       </section>
       <section id="club-account" class="panel login" aria-labelledby="account-title" hidden>
@@ -504,8 +522,8 @@ def page(db, language, *, demo=False):
           <p class="field-help" id="newsletter-terms">{newsletter.CONSENT}</p>
           <p class="error" id="newsletter-error" role="alert" hidden></p>
           <button type="button" class="secondary" id="newsletter-toggle"></button></section>
-        <section id="club-inbox" aria-labelledby="inbox-title" hidden><h3 id="inbox-title">Simulated inbox</h3>
-          <p class="field-help">No real email is sent.</p><div id="inbox-mails"></div></section>
+        <section id="club-inbox" aria-labelledby="inbox-title" hidden><h3 id="inbox-title">Inbox</h3>
+          <div id="inbox-mails"></div></section>
         <h3>Your data</h3>
         <p class="error" id="data-error" role="alert" hidden></p>
         <button type="button" class="secondary" id="club-data">Download my data</button>

@@ -224,7 +224,7 @@ def admin_view(db, token, saved=False, error=""):
         <details class="menu-edit-card"><summary>Add review</summary>{review_form(None, csrf)}</details>{reviews}
       </section>
       <section class="panel availability" id="manage-social"><h2>Social links</h2>
-        <p class="field-help">Add the restaurant's official pages. Empty links show a demo icon in the footer.</p>
+        <p class="field-help">Add the restaurant's official pages. Icons without a link still appear in the footer.</p>
         <form method="post" action="/admin/showcase/social">{csrf}{fields}<button>Save social links</button></form>
       </section>
       <script src="/image-upload.js" defer></script>

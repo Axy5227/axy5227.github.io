@@ -105,21 +105,6 @@ class BookingTests(unittest.TestCase):
             self.assertIn('class="floor-furniture"', page)
             self.assertNotIn("demo", page.lower().replace("is_demo", ""))
 
-    def test_demo_allergens_do_not_count_as_kitchen_approvals(self):
-        with database(self.path) as db:
-            db.execute("INSERT INTO demo_allergen_reviews VALUES (?, ?, ?, ?)", (
-                "margherita", "", '["Wheat", "Milk"]', allergens.base_fingerprint(MENU["margherita"])))
-            real = allergens.load(db)
-            samples = allergens.demo_reviews(db, real)
-            dish = MENU["margherita"]
-            self.assertEqual(allergens.own_recipe(dish, real), (set(), False))
-            self.assertEqual(allergens.own_recipe(dish, samples), ({"Wheat", "Milk"}, True))
-            page = allergens.admin_view(db, "csrf", "margherita", demo=True)
-            self.assertIn("Simulated review", page)
-            self.assertIn("Awaiting kitchen approval", page)
-            self.assertNotIn("/admin/allergens/demo", page)
-            self.assertNotIn("Simulated review", allergens.admin_view(db, "csrf", "margherita"))
-
     def test_staff_move_checks_the_whole_interval_and_capacity(self):
         at = datetime(2026, 12, 10, 12, tzinfo=LOCAL_ZONE)
         with database(self.path) as db:
