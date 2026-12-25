@@ -36,6 +36,16 @@ def translate(value, language):
     if match:
         key = "Delivery needs an order of at least {amount}."
         return words.get(key, key).replace("{amount}", match[1])
+    match = re.fullmatch(r"([0-9]+)% off", value)
+    if match:
+        return words.get("{percent}% off", "{percent}% off").format(percent=match[1])
+    match = re.fullmatch(r"Free (.+)", value)
+    if match:
+        return words.get("Free {item}", "Free {item}").replace("{item}", translate(match[1], language))
+    match = re.fullmatch(r"Valid for ([0-9]+) days on orders of at least (.+) before delivery\. The discount is at most (.+)\.", value)
+    if match:
+        key = "Valid for {days} days on orders of at least {minimum} before delivery. The discount is at most {maximum}."
+        return words.get(key, key).format(days=match[1], minimum=match[2], maximum=match[3])
     match = re.fullmatch(r"Booked from ([0-9:]+)", value)
     if match:
         return words.get("Booked from {time}", "Booked from {time}").format(time=match[1])

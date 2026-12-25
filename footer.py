@@ -71,11 +71,11 @@ def social_icon(key, url):
 
 def view(details, *, gift_cards=False, storefront=False):
     home = "" if storefront else "/"
-    links = [(f"{home}#menu", "Menu & prices"), (f"{home}#om-os", "Our Dough"), ("/book", "Book a table")]
+    links = [(f"{home}#menu", "Menu & prices"), (f"{home}#om-os", "Our Dough"), ("/book", "Book a table"), ("/club", "Customer club")]
     if gift_cards:
         links.append(("/gift-cards", "Gift cards"))
     links += [(f"{home}#besoeg", "Pickup & contact"), (f"{home}#help", "Help"),
-              (f"{home}#ordering-terms", "Ordering terms"), (f"{home}#saved-checkout", "Saved checkout details")]
+              (f"{home}#ordering-terms", "Ordering terms"), (f"{home}#saved-checkout", "Saved checkout details"), ("/privacy", "Privacy")]
     if storefront:
         links.append(("/admin", "Admin login"))
         languages = language_links()

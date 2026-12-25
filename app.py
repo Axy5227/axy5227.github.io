@@ -20,8 +20,11 @@ from urllib.parse import parse_qs, urlencode, urlsplit
 from urllib.error import URLError
 
 import allergens
+import birthday
 import bookings
 import catalog
+import club
+import club_admin
 import demo_orders
 import customer_memory
 import booking_filters
@@ -31,6 +34,7 @@ import gifts
 import payments
 import operations
 import order_tracking
+import points
 import showcase
 import supabase_api
 from supabase_api import SupabaseError
@@ -40,6 +44,9 @@ import location
 import menu_options
 import menu_tags
 import migrations
+import newsletter
+import privacy
+import wheel
 
 try:
     import streamlit as st
@@ -63,6 +70,9 @@ ASSETS = {
     "/booking-drag.js": ("booking-drag.js", "text/javascript; charset=utf-8"),
     "/booking-filters.js": ("booking-filters.js", "text/javascript; charset=utf-8"),
     "/image-upload.js": ("image-upload.js", "text/javascript; charset=utf-8"),
+    "/wheel.js": ("wheel.js", "text/javascript; charset=utf-8"),
+    "/club-popup.js": ("club-popup.js", "text/javascript; charset=utf-8"),
+    "/club.js": ("club.js", "text/javascript; charset=utf-8"),
     "/chatbot.js": ("chatbot.js", "text/javascript; charset=utf-8"),
     "/hero.webp": ("hero.webp", "image/webp"),
     "/hero-mobile.webp": ("hero-mobile.webp", "image/webp"),
@@ -181,6 +191,7 @@ def initialize(path):
         showcase.initialize(db)
         gifts.initialize(db)
         delivery.initialize(db)
+        club.initialize(db)
         customer_memory.initialize(db)
         migrations.apply(db)
         if db.postgres:
@@ -242,7 +253,8 @@ def move_images_to_storage(target):
     return moved
 
 
-def request_hash(name, phone, note, payment, quantities, scheduled_pickup="", gift_code="", address=None):
+def request_hash(name, phone, note, payment, quantities, scheduled_pickup="", gift_code="", address=None,
+                 reward_id=None):
     fields = [name, phone, note, payment, quantities]
     if address:
         fields.append(["delivery", address])
@@ -250,6 +262,8 @@ def request_hash(name, phone, note, payment, quantities, scheduled_pickup="", gi
         fields.append(scheduled_pickup)
     if gift_code:
         fields.append(["gift", gift_code])
+    if reward_id:
+        fields.append(["reward", reward_id])
     data = json.dumps(fields, sort_keys=True, ensure_ascii=False)
     return sha256(data.encode()).hexdigest()
 
@@ -371,7 +385,7 @@ def order_cards(orders, csrf):
           <span class="pill">{label}</span></header>
           <p><span data-user-content>{escape(order["name"])}{" · " + escape(order["phone"]) if order["phone"] else ""}</span><br>
           <small>{order["created"][:16]} UTC</small></p>{pickup}{delivery.order_lines(order)}<ul>{lines}</ul>{note}
-          <p><strong>{money(order["total"])}</strong> · <span>{payment}</span></p>{gift_lines}
+          <p><strong>{money(order["total"])}</strong> · <span>{payment}</span></p>{order_discount(order)}{gift_lines}
           <form method="post" action="/admin/status">{token}
           <input type="hidden" name="order" value="{order["id"]}">{actions}</form></article>''')
     return "".join(cards) or "<p>There are no orders yet.</p>"
@@ -488,6 +502,8 @@ ADMIN_ICONS = {
     "hours": '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
     "location": '<path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>',
     "photos": '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-8 7"/>',
+    "club": '<circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/><circle cx="12" cy="12" r="2"/>',
+    "newsletter": '<rect x="3" y="6" width="18" height="13" rx="1"/><path d="M3 7l9 7 9-7"/>',
     "gifts": '<rect x="3" y="8" width="18" height="13" rx="1"/><path d="M3 12h18M12 8v13M12 8c-2-4-6-4-6-1s6 1 6 1 6 2 6-1-4-3-6 1"/>',
 }
 
@@ -504,7 +520,9 @@ def admin_navigation(db, orders):
         ("Menu", (("menu", "#menu-admin", "Menu editor", None), ("allergens", "/admin/allergens", "Allergen approvals", None))),
         ("Restaurant", (("hours", "#service", "Hours and capacity", None), ("location", "#location-admin", "Contact and location", None),
                         ("photos", "/admin/showcase", "Photos, reviews and social links", None))),
-        ("Sales", (("gifts", "/admin/gift-cards", "Gift cards", None),)),
+        ("Sales", (("gifts", "/admin/gift-cards", "Gift cards", None),
+                   ("club", "/admin/club", "Customer club", None),
+                   ("newsletter", "/admin/newsletter", "Newsletter", None))),
     )
     sections = "".join(
         f'<section class="admin-nav-group" aria-labelledby="admin-nav-{index}"><h2 id="admin-nav-{index}">{title}</h2><ul>'
@@ -599,7 +617,8 @@ def receipt_url(token):
 
 
 def receipt_data(row, details, minutes=0):
-    data = {key: row[key] for key in ("reference", "total", "pickup_at", "gift_amount", "fulfilment", "delivery_fee")}
+    data = {key: row[key] for key in ("reference", "total", "pickup_at", "gift_amount", "fulfilment", "delivery_fee",
+                                      "discount_amount")}
     if row["fulfilment"] == "delivery" and row["pickup_at"]:
         data["arrives_at"] = delivery.arrival(row["pickup_at"], minutes)
     return data | {"receipt_url": receipt_url(row["receipt_token"]), "location": details}
@@ -622,6 +641,13 @@ def order_gift_summary(row):
     return (f'<div class="order-gift-summary"><p><span>Gift card applied</span> <strong>{money(credit)}</strong></p>'
             f'<p><span>{"Amount due on delivery" if row["fulfilment"] == "delivery" else "Amount due at pickup"}</span> '
             f'<strong>{money(row["total"] - credit)}</strong></p></div>')
+
+
+def order_discount(row):
+    if not row["discount_amount"]:
+        return ""
+    return (f'<p class="order-discount"><span>{escape(row["discount_label"])}</span> '
+            f'<strong>−{money(row["discount_amount"])}</strong></p>')
 
 
 def pickup_label(value):
@@ -650,7 +676,7 @@ def order_receipt(row, restaurant_location, minutes=0):
         <div><dt>Order number</dt><dd>#{row["reference"]}</dd></div>
         {pickup}<div><dt>Payment method</dt><dd>{payment}</dd></div>
       </dl>
-      <ul class="review-items">{items}</ul>
+      <ul class="review-items">{items}</ul>{order_discount(row)}
       <div class="total"><span>Order total</span><strong>{money(row["total"])}</strong></div>
       {order_gift_summary(row)}{restaurant_location}
       <p>Save this link to check your order status later.</p>
@@ -726,6 +752,13 @@ def chatbot_context(db):
         lines.append(f"- Special {day}: " + (f"{hours[0]}-{hours[1]}" if hours else "closed"))
     if config["paused"]:
         lines.append("Online pickup orders are paused right now.")
+    prizes = wheel.on_offer(db)
+    lines.append("CUSTOMER CLUB: " + (
+        "a new customer creates an account, confirms the email and spins the wheel once for a prize on the first order. Prizes: "
+        + ", ".join(f"{club_admin.prize_name(prize)} ({prize['chance']:.0f}% chance)" for prize in prizes) + "."
+        if prizes else f"a new account gets {club.WELCOME}% off the first order.")
+        + f" {club.terms(db)} Guests sign up on the Customer club page. {club.perks()} There are no other discounts. "
+                 "The newsletter is voluntary and not needed for a discount.")
     contact = location.summary(db)
     lines.append(f"ADDRESS: {contact['address'] or 'not listed'}. PHONE: {contact['phone'] or 'not listed'}.")
     return "\n".join(lines)
@@ -740,9 +773,9 @@ If the message is too short to tell, reply in {CHAT_LANGUAGES.get(language, "Eng
 Translate dish descriptions into the guest's language, but keep dish names, prices and times as written below.
 Answer in at most 4 short sentences, as plain text without Markdown.
 Only help with the restaurant: the menu, prices, ingredients, allergens, opening hours, pickup orders,
-table booking, gift cards and how to find us. Politely decline other topics.
+table booking, gift cards, the customer club and how to find us. Politely decline other topics.
 Use only the facts below. Never invent dishes, prices, discounts or opening hours.
-Guests order pickup on the front page, book a table on the "Book a table" page and buy gift cards on the "Gift cards" page.
+Guests order pickup on the front page, join the club on the "Customer club" page, book a table on the "Book a table" page and buy gift cards on the "Gift cards" page.
 For severe allergies, tell the guest to contact the restaurant before ordering.
 This is a classroom demo, so do not ask for card details or personal data.
 
@@ -833,6 +866,7 @@ class RestaurantServer(ThreadingHTTPServer):
         try:
             with database(self.db_path) as db:
                 customer_memory.purge(db)
+                club.purge(db, inactive_accounts=self.classroom_demo)
         except DATABASE_UNAVAILABLE:
             self.next_memory_cleanup = time.monotonic() + 60
 
@@ -851,7 +885,7 @@ class RestaurantServer(ThreadingHTTPServer):
             sent.append(now)
             return True
 
-    def allow_login(self, address):
+    def allow_login(self, address, limit=8):
         now = time.monotonic()
         with self.lock:
             for key, attempts in list(self.attempts.items()):
@@ -860,7 +894,7 @@ class RestaurantServer(ThreadingHTTPServer):
                 if not attempts:
                     del self.attempts[key]
             attempts = self.attempts[address]
-            if len(attempts) >= 8:
+            if len(attempts) >= limit:
                 return False
             attempts.append(now)
             return True
@@ -983,7 +1017,12 @@ class Handler(BaseHTTPRequestHandler):
                         details = location.view(contact, self.language()) or footer.demo_contact()
                         gallery, _ = showcase.public(db)
                         self.server.refresh_footer(db)
+                        prizes = wheel.on_offer(db)
+                        offer, popup = club.offer(prizes), club.popup(db, prizes, self.language())
                     for marker, value in ((b"<!-- hero-directions -->", footer.directions(contact)),
+                                          *zip((b"<!-- club-title -->", b"<!-- club-text -->", b"<!-- club-button -->",
+                                                b"<!-- club-cart -->"), offer),
+                                          (b"<!-- club-popup -->", popup),
                                           (b"<!-- restaurant-location -->", details),
                                           (b"<!-- restaurant-showcase -->", gallery),
                                           (b"<!-- site-footer -->", self.server.footer(storefront=True))):
@@ -991,6 +1030,14 @@ class Handler(BaseHTTPRequestHandler):
                 # Fonts never change, and a cached font avoids a flash of fallback text.
                 self.reply(200, content, mime, {"Cache-Control": "public, max-age=604800"} if mime == "font/woff2" else None)
                 return
+        if path == "/club":
+            with database(self.server.db_path) as db:
+                page = club.page(db, self.language(), demo=self.server.classroom_demo)
+            self.reply(200, layout("Customer club", page))
+            return
+        if path == "/privacy":
+            self.reply(200, layout("Privacy", privacy.page()))
+            return
         if path.startswith("/dish-photos/"):
             filename = path.removeprefix("/dish-photos/")
             dish = filename.removesuffix(".webp")
@@ -1054,6 +1101,27 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     self.reply(404, layout("Gift cards", "<h1>Gift cards unavailable</h1>"))
                 return
+            if path == "/unsubscribe":
+                token = parse_qs(urlsplit(self.path).query).get("mail", [""])[0]
+                known = newsletter.owner(db, token) is not None
+                self.reply(200, layout("Unsubscribe", newsletter.unsubscribe_view(token, valid=known)))
+                return
+            if path == "/admin/newsletter":
+                session = self.session(db)
+                if not session:
+                    self.redirect("/admin/login")
+                    return
+                sent = parse_qs(urlsplit(self.path).query).get("sent") == ["1"]
+                self.reply(200, admin_page(newsletter.admin_view(db, session["csrf"], sent=sent)))
+                return
+            if path == "/admin/club":
+                session = self.session(db)
+                if not session:
+                    self.redirect("/admin/login")
+                    return
+                saved = parse_qs(urlsplit(self.path).query).get("saved") == ["1"]
+                self.reply(200, admin_page(club_admin.view(db, session["csrf"], saved=saved)))
+                return
             if path == "/admin/showcase":
                 session = self.session(db)
                 if not session:
@@ -1085,12 +1153,6 @@ class Handler(BaseHTTPRequestHandler):
                     self.reply(200, *found)
                 else:
                     self.reply(404, "")
-                return
-            if path == "/api/order-receipt":
-                reference = self.headers.get("X-Order-Request", "")
-                row = db.execute("""SELECT reference, total, pickup_at, receipt_token, gift_amount, fulfilment, delivery_fee FROM orders
-                    WHERE request_id = ? AND (payment NOT IN ('online', 'demo', 'qr') OR paid = 1)""", (reference,)).fetchone()
-                self.json(200 if row else 404, receipt_data(row, location.summary(db), delivery.settings(db)["minutes"]) if row else {})
                 return
             if path in {"/order-status", "/api/order-status"}:
                 token = parse_qs(urlsplit(self.path).query).get("receipt", [""])[0]
@@ -1266,10 +1328,24 @@ class Handler(BaseHTTPRequestHandler):
                     with database(self.server.db_path) as db:
                         db.execute("UPDATE orders SET status = 'cancelled' WHERE reference = ? AND payment = 'online' AND paid = 0",
                                    (reference,))
+                        if db.execute("SELECT 1 FROM orders WHERE reference = ? AND status = 'cancelled'",
+                                      (reference,)).fetchone():
+                            club.release(db, reference)
             except (KeyError, ValueError, TypeError):
                 self.json(400, {"error": "Webhook rejected."})
                 return
             self.json(200, {"received": True})
+            return
+        if path == "/unsubscribe" and self.headers.get_content_type() == "application/x-www-form-urlencoded":
+            try:
+                token = parse_qs(raw, max_num_fields=2).get("mail", [""])[0]
+            except ValueError:
+                token = ""
+            with database(self.server.db_path) as db:
+                customer = newsletter.owner(db, token)
+                if customer is not None and newsletter.subscribed(db, customer):
+                    newsletter.record(db, customer, False, localization.translate("Unsubscribe", self.language()), self.language(), "link")
+            self.reply(200, layout("Unsubscribe", newsletter.unsubscribe_view(valid=customer is not None, done=customer is not None)))
             return
         if path == "/book" and self.headers.get_content_type() == "application/x-www-form-urlencoded":
             try:
@@ -1334,6 +1410,38 @@ class Handler(BaseHTTPRequestHandler):
                         db.commit()
                     self.json(200, {}, {"Set-Cookie": self.checkout_cookie()})
             return
+        if path in {"/api/club/me", "/api/club/signup", "/api/club/login", "/api/club/logout", "/api/club/delete",
+                    "/api/club/confirm", "/api/club/resend", "/api/club/spin",
+                    "/api/club/newsletter", "/api/club/data", "/api/club/exchange", "/api/club/birthday"}:
+            if self.headers.get_content_type() != "application/json":
+                self.json(415, {"error": "Invalid form."})
+                return
+            # Like the chat, a refusal uses status 200 so that the browser can always read it.
+            try:
+                form = json.loads(raw)
+                if not isinstance(form, dict):
+                    raise ValueError("Check your account details.")
+                self.json(200, self.customer_account(path.rsplit("/", 1)[-1], form))
+            except json.JSONDecodeError:
+                self.json(200, {"error": "Check your account details."})
+            except ValueError as error:
+                self.json(200, {"error": str(error)})
+            return
+        if path == "/api/order-receipt" and self.headers.get_content_type() == "application/json":
+            # A browser that lost the answer to its order asks again with the order's secret id.
+            try:
+                reference = json.loads(raw)["request_id"]
+                if not isinstance(reference, str):
+                    raise ValueError
+            except (ValueError, KeyError, TypeError):
+                self.json(400, {"error": "Invalid form."})
+                return
+            with database(self.server.db_path) as db:
+                row = db.execute("""SELECT reference, total, pickup_at, receipt_token, gift_amount, fulfilment, delivery_fee,
+                                           discount_amount FROM orders
+                    WHERE request_id = ? AND (payment NOT IN ('online', 'demo', 'qr') OR paid = 1)""", (reference,)).fetchone()
+                self.json(200 if row else 404, receipt_data(row, location.summary(db), delivery.settings(db)["minutes"]) if row else {})
+            return
         if path == "/api/chat" and self.headers.get_content_type() == "application/json":
             # Chat answers always use status 200: Streamlit Cloud hides error bodies.
             try:
@@ -1380,6 +1488,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not row["paid"]:
                     if decision == "cancel" or row["status"] == "cancelled" or row["expired"]:
                         db.execute("UPDATE orders SET status = 'cancelled' WHERE id = ?", (row["id"],))
+                        club.release(db, row["reference"])
                         db.commit()
                         self.redirect(f"/?betaling=afbrudt&cancelled_order={request_id}#bestilling")
                         return
@@ -1391,7 +1500,7 @@ class Handler(BaseHTTPRequestHandler):
                         "/admin/status", "/admin/pause", "/admin/hours", "/admin/special-hours", "/admin/delivery",
                         "/admin/bookings/settings", "/admin/bookings/status", "/admin/bookings/move", "/admin/location", "/admin/allergens", "/admin/allergens/demo",
                         "/admin/showcase/photo", "/admin/showcase/review", "/admin/showcase/social",
-                        "/admin/gift-cards/redeem", "/admin/gift-cards/find"}:
+                        "/admin/gift-cards/redeem", "/admin/gift-cards/find", "/admin/club", "/admin/newsletter"}:
             self.json(404, {"error": "Page not found."})
             return
         if self.headers.get_content_type() != "application/x-www-form-urlencoded":
@@ -1432,6 +1541,31 @@ class Handler(BaseHTTPRequestHandler):
                 db.commit()
                 saved = "&saved=1" if path.endswith("/redeem") else ""
                 self.redirect(f"/admin/gift-cards?card={card_id}{saved}#gift-history")
+                return
+            if path == "/admin/newsletter":
+                sending = form.get("action") == "send"
+                try:
+                    if sending:
+                        newsletter.send(db, form)
+                    else:
+                        newsletter.draft(form)
+                except ValueError as error:
+                    self.reply(400, admin_page(newsletter.admin_view(db, session["csrf"], form, error=str(error))))
+                    return
+                if sending:
+                    db.commit()
+                    self.redirect("/admin/newsletter?sent=1")
+                else:
+                    self.reply(200, admin_page(newsletter.admin_view(db, session["csrf"], form, preview=True)))
+                return
+            if path == "/admin/club":
+                try:
+                    wheel.update(db, form)
+                except ValueError as error:
+                    self.reply(400, admin_page(club_admin.view(db, session["csrf"], error=str(error), form=form)))
+                    return
+                db.commit()
+                self.redirect("/admin/club?saved=1")
                 return
             if path.startswith("/admin/showcase/"):
                 section = path.rsplit("/", 1)[-1]
@@ -1508,6 +1642,10 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 if status == "cancelled":
                     gifts.return_order_credit(db, row["reference"])
+                    club.release(db, row["reference"])
+                elif status == "completed":
+                    club.spend(db, row["reference"])
+                    points.earn(db, row["reference"])
                 # Card and cash are paid at the counter when the guest picks the order up.
                 db.execute("""UPDATE orders SET status = ?, paid = CASE WHEN ? = 'completed' THEN 1 ELSE paid END
                               WHERE id = ?""", (status, status, form["order"]))
@@ -1571,6 +1709,110 @@ class Handler(BaseHTTPRequestHandler):
                 return
             db.commit()
             self.redirect("/admin")
+
+    def allow_customer(self, email=""):
+        """Limit guesses per account and per address, apart from the admin login's limit."""
+        address = self.client_address[0]
+        if self.server.trusted_local_proxy:
+            address = self.headers.get("X-Nordic-Client", address)
+        # A whole class can share one address, so the address gets more room than the account.
+        if not self.server.allow_login(("club", address), 40) or (
+                email and not self.server.allow_login(("club-account", email))):
+            raise ValueError("Too many attempts. Try again shortly.")
+
+    def account_view(self, db, customer):
+        """The account with dish names in the page's language."""
+        account = club.account(db, customer)
+        menu = catalog.load(db)
+        for order in account["orders"]:
+            for item in order["items"]:
+                if item["dish_id"] in menu:
+                    item["name"] = self.menu_text(menu[item["dish_id"]], "name", self.language())
+        account["rewards"] = [
+            reward | {"item": self.menu_text(menu[reward["item_id"]], "name", self.language())}
+            if reward["item_id"] else reward
+            for reward in account["rewards"] if not reward["item_id"] or reward["item_id"] in menu]
+        return account
+
+    def customer_account(self, action, form):
+        """Handle a customer club request. A ValueError holds the message for the guest."""
+        # In the body, not in a header: Streamlit Cloud's proxy drops the app's own headers.
+        token = form.pop("session", None)
+        if action == "me":
+            with database(self.server.db_path) as db:
+                customer = club.signed_in(db, token)
+                return self.account_view(db, customer) if customer else {"signed_in": False}
+        if action == "signup":
+            self.allow_customer()
+            name, email, password = club.account_details(form)
+            salt = secrets.token_bytes(16)
+            digest = password_digest(password, salt)
+            with database(self.server.db_path) as db:
+                db.write_lock()
+                customer_id = club.sign_up(db, name, email, salt, digest, self.language())
+                newsletter.record(db, customer_id, form.get("newsletter") == "1",
+                                  localization.translate(newsletter.CONSENT, self.language()), self.language(), "signup")
+                return {"session": club.start_session(db, customer_id)}
+        if action == "logout":
+            with database(self.server.db_path) as db:
+                club.end_session(db, token)
+            return {}
+        if action == "confirm":
+            with database(self.server.db_path) as db:
+                club.confirm(db, form.get("token"))
+            return {}
+        if action in {"resend", "spin", "newsletter", "data", "exchange", "birthday"}:
+            with database(self.server.db_path) as db:
+                # The lock makes a second click wait, and then get the prize of the first.
+                db.write_lock()
+                customer = club.signed_in(db, token)
+                if not customer:
+                    raise ValueError("Sign in to your account first.")
+                if action == "newsletter":
+                    granted = form.get("granted")
+                    if type(granted) is not bool:
+                        raise ValueError("Invalid form.")
+                    if granted != newsletter.subscribed(db, customer["id"]):
+                        newsletter.record(db, customer["id"], granted, localization.translate(
+                            newsletter.CONSENT if granted else "Unsubscribe", self.language()), self.language(), "account")
+                    return {}
+                if action == "exchange":
+                    club.exchange(db, customer, form.get("points"))
+                    return {}
+                if action == "birthday":
+                    birthday.save(db, customer, form)
+                    return {}
+                if action == "data":
+                    return privacy.export(db, customer)
+                if action == "spin":
+                    return {"prize": club.spin(db, customer)}
+                if not self.server.allow_login(("club-mail", customer["id"])):
+                    raise ValueError("Too many attempts. Try again shortly.")
+                club.send_confirmation(db, customer["id"])
+            return {}
+        password = form.get("password")
+        if not isinstance(password, str) or not 1 <= len(password) <= 256:
+            password = ""
+        with database(self.server.db_path) as db:
+            if action == "login":
+                self.allow_customer(club.email_key(form.get("email")))
+                customer = club.by_email(db, form.get("email"))
+                refusal = "Incorrect email or password."
+            else:
+                customer = club.signed_in(db, token)
+                if not customer:
+                    raise ValueError("Sign in to your account first.")
+                self.allow_customer(customer["email_key"])
+                refusal = "Incorrect password."
+            # Hash the password for unknown addresses too, so the answer takes the same time.
+            digest = password_digest(password, customer["salt"] if customer else b"unknown customer")
+            if not customer or not secrets.compare_digest(customer["digest"], digest):
+                raise ValueError(refusal)
+            db.write_lock()
+            if action == "login":
+                return {"session": club.start_session(db, customer["id"])}
+            club.delete_account(db, customer["id"])
+            return {}
 
     def login_view(self, provisioned, error=""):
         return login_page(provisioned, error, classroom_demo=self.server.classroom_demo,
@@ -1668,12 +1910,20 @@ class Handler(BaseHTTPRequestHandler):
             return
         if gift_code and (type(expected_gift) is not int or expected_gift <= 0):
             raise ValueError
+        reward_id, expected_discount = payload.get("reward_id"), payload.get("expected_discount")
+        if reward_id is not None:
+            if any(type(value) is not int or value <= 0 for value in (reward_id, expected_discount)):
+                raise ValueError
+            if payment == "online":
+                # Stripe is charged per item, and the paid amount must match the order exactly.
+                self.json(400, {"error": "Discounts cannot be used with online payment."})
+                return
         fulfilment = payload.get("fulfilment", "pickup")
         address = payload.get("delivery_address", "") if fulfilment == "delivery" else ""
         if fulfilment not in {"pickup", "delivery"} or not isinstance(address, str) or len(address) > 400:
             raise ValueError
         address = " ".join(address.split())
-        digest = request_hash(name, phone, note, payment, quantities, scheduled, gift_code, address)
+        digest = request_hash(name, phone, note, payment, quantities, scheduled, gift_code, address, reward_id)
         with database(self.server.db_path) as db:
             db.write_lock()
             existing = db.execute("SELECT * FROM orders WHERE request_id = ?",
@@ -1693,6 +1943,7 @@ class Handler(BaseHTTPRequestHandler):
                 items = json.loads(existing["items"])
                 pickup, receipt_token = existing["pickup_at"], existing["receipt_token"]
                 credit, fee = existing["gift_amount"], existing["delivery_fee"]
+                discount = existing["discount_amount"]
                 address = existing["delivery_address"] or ""
             else:
                 menu = catalog.load(db)
@@ -1712,8 +1963,19 @@ class Handler(BaseHTTPRequestHandler):
                 except ValueError as error:
                     self.json(409, {"code": "delivery_unavailable", "error": str(error)})
                     return
-                # The delivery fee is part of what the guest pays.
-                total += fee
+                customer = club.signed_in(db, payload.get("session"))
+                reward, discount = None, 0
+                if reward_id:
+                    try:
+                        reward = club.usable(db, customer, reward_id, phone)
+                        discount = club.discount(reward, items)
+                        if discount != expected_discount:
+                            raise ValueError("Your discount changed. Review your order again.")
+                    except ValueError as error:
+                        self.json(409, {"code": "reward_changed", "error": str(error)})
+                        return
+                # The delivery fee is part of what the guest pays, and is not discounted.
+                total += fee - discount
                 window = self.pickup_availability(db)
                 if scheduled:
                     if scheduled not in window["scheduled_slots"]:
@@ -1745,10 +2007,17 @@ class Handler(BaseHTTPRequestHandler):
                     gifts.debit(db, card, credit, "order:" + reference, "Used on an order", reference)
                 db.execute("""INSERT INTO orders
                     (reference, request_id, name, phone, note, items, total, payment, request_hash, pickup_at, receipt_token,
-                     gift_amount, fulfilment, delivery_address, delivery_fee)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                     gift_amount, fulfilment, delivery_address, delivery_fee,
+                     customer_id, reward_id, discount_amount, discount_label)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
                     (reference, request_id, name, phone, note, json.dumps(items, ensure_ascii=False), total,
-                     payment, digest, pickup, receipt_token, credit, fulfilment, address, fee))
+                     payment, digest, pickup, receipt_token, credit, fulfilment, address, fee,
+                     customer["id"] if customer else None, reward["id"] if reward else None, discount,
+                     club.LABELS[reward["source"]] if reward else ""))
+                if reward:
+                    club.reserve(db, reward, phone, reference)
+                if customer:
+                    club.remember_order(db, customer["id"], phone)
                 if payload.get("remember_checkout") is True:
                     browser = customer_memory.browser_key(self.checkout_token())
                     customer_memory.request_save(db, browser, reference)
@@ -1756,7 +2025,7 @@ class Handler(BaseHTTPRequestHandler):
             details = location.summary(db)
             minutes = delivery.settings(db)["minutes"]
             db.commit()
-        result = {"reference": reference, "total": total, "pickup_at": pickup, "gift_amount": credit,
+        result = {"reference": reference, "total": total, "pickup_at": pickup, "gift_amount": credit, "discount_amount": discount,
                   "fulfilment": "delivery" if fee or address else "pickup", "delivery_fee": fee}
         if result["fulfilment"] == "delivery" and pickup:
             result["arrives_at"] = delivery.arrival(pickup, minutes)

@@ -40,7 +40,8 @@ def browser_key(token):
     return digest(token) if re.fullmatch(r"[a-f0-9]{64}", token or "") else ""
 
 
-def phone_key(browser, phone):
+def normalized_phone(phone):
+    """Return the digits of a phone number in its local form, or "" when it is not a number."""
     if not isinstance(phone, str) or len(phone) > 30 or not re.fullmatch(r"[0-9+ ()-]+", phone):
         return ""
     number = "".join(c for c in phone if c.isascii() and c.isdigit())
@@ -50,7 +51,12 @@ def phone_key(browser, phone):
         number = "0" + number[4:]
     elif number.startswith("84") and len(number) > 10:
         number = "0" + number[2:]
-    return digest(browser + ":" + number)
+    return number
+
+
+def phone_key(browser, phone):
+    number = normalized_phone(phone)
+    return digest(browser + ":" + number) if number else ""
 
 
 def prepare(db, token):

@@ -10,6 +10,8 @@
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
   <script src="/chatbot.js" defer></script>
+  <script src="/wheel.js" defer></script>
+  <script src="/club-popup.js" defer></script>
 </head>
 <body>
   <a class="skip" href="#menu">Skip to the menu</a>
@@ -60,6 +62,13 @@
         <div class="hero-live"><span id="ordering-status" role="status">Checking ordering hours…</span> <!-- hero-directions --></div>
       </div>
       <picture><source media="(max-width: 820px)" srcset="crust-mobile.webp"><img src="crust.webp" width="1240" height="1440" alt=""></picture>
+    </section>
+    <section class="club-offer" id="club-offer" aria-labelledby="club-offer-title">
+      <div class="wrap">
+        <div><h2 id="club-offer-title"><!-- club-title --></h2>
+          <p id="club-offer-text"><!-- club-text --></p></div>
+        <a class="button secondary" id="club-offer-link" href="/club"><!-- club-button --></a>
+      </div>
     </section>
     <section id="menu" class="menu-section" aria-labelledby="menu-title">
       <div class="wrap">
@@ -112,6 +121,7 @@
         <details><summary>When can I collect my order?</summary><p>At checkout, choose the earliest pickup or select an available date and time. Your confirmation shows the pickup time in Vietnam local time.</p></details>
         <details><summary>How do I check my order status?</summary><p>Open the receipt link from your order confirmation and select Refresh order status.</p></details>
         <details><summary>Can I change or cancel an order?</summary><p>Before confirming, you can edit your order. After confirming, contact the restaurant with your order number.</p><p><a href="#besoeg">Pickup &amp; contact</a></p></details>
+        <details><summary>How do I use my customer club discount?</summary><p>Sign in before you order. The discount is taken off in the cart. If the order is cancelled, you get the discount back.</p><p><a href="/club">Customer club</a></p></details>
         <details><summary>How do I pay?</summary><p>Pay by card or cash at pickup. Online payment appears at checkout when available.</p></details>
         <details id="ordering-terms"><summary>Ordering terms</summary><p>Orders are for pickup. For questions about changing or cancelling an order, contact the restaurant with your order number.</p><p><a href="#besoeg">Pickup &amp; contact</a></p></details>
       </div>
@@ -149,9 +159,17 @@
     <div class="cart-heading"><h2 id="cart-title">Your order</h2><span class="pill" id="cart-mode">Pickup</span><button type="button" class="secondary drawer-close" id="cart-close" aria-label="Close cart">×</button></div>
     <p id="cart-feedback" class="visually-hidden" role="status"></p>
     <p id="cart-empty">Add an item from the menu.</p>
+    <p id="reorder-notice" class="club-notice" role="status" hidden></p>
     <p id="pickup-estimate" class="field-help"></p>
     <ul id="cart-items" class="cart-items"></ul>
     <div id="checkout" hidden>
+      <div id="cart-reward" class="cart-reward" hidden>
+        <label class="remember-checkout"><input id="use-reward" type="checkbox" checked aria-describedby="reward-help"> <span id="reward-name"></span></label>
+        <p class="field-help" id="reward-help" hidden></p>
+        <label id="reward-pick" hidden>Your discounts<select id="reward-select"></select></label>
+      </div>
+      <p class="cart-reward" id="cart-club-link" hidden><a href="/club"><!-- club-cart --></a></p>
+      <div class="total delivery-fee-line" id="cart-discount" hidden><span>Discount</span><span id="cart-discount-amount"></span></div>
       <div class="total delivery-fee-line" id="cart-delivery" hidden><span>Delivery fee</span><span id="cart-delivery-fee"></span></div>
       <div class="total"><span>Total</span><strong id="cart-total"></strong></div>
       <button class="primary" id="checkout-open" type="button">Go to checkout</button>
@@ -190,6 +208,7 @@
           <dl class="order-summary">
             <div><dt id="review-time-label">Pickup time</dt><dd id="review-pickup"></dd></div>
             <div id="review-address-row" hidden><dt>Delivery address</dt><dd id="review-address"></dd></div>
+            <div id="review-discount-row" hidden><dt>Discount</dt><dd id="review-discount"></dd></div>
             <div id="review-fee-row" hidden><dt>Delivery fee</dt><dd id="review-fee"></dd></div>
             <div><dt>Payment method</dt><dd id="review-payment"></dd></div>
           </dl>
@@ -213,6 +232,7 @@
     <a class="button primary" id="dock-order" href="#menu">Order takeaway</a>
     <button class="primary" type="button" id="mobile-order" hidden><span>View order</span> <span id="cart-count" aria-hidden="true">0</span> <strong id="mobile-order-total"></strong></button>
   </div>
+  <!-- club-popup -->
   <!-- site-footer -->
 </body>
 </html>

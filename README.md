@@ -98,6 +98,11 @@ gør det samme manuelt og fjerner desuden alle rettigheder for de to roller.
   ordren markeres som afhentet. Demo og QR er betalt med det samme.
 - **Fremmednøgler** binder gavekorthændelser og ventende kundeprofiler til ordren
   og udsolgt-markeringer og allergengodkendelser til retten.
+- **Kundeklubben** ligger i `customers`, `customer_sessions` og `rewards`. En gevinst
+  hører til en konto og er ledig, reserveret eller brugt. Databasen tillader kun én
+  velkomstgevinst pr. konto og pr. telefonnummer. `orders` peger på kunden og gevinsten
+  og gemmer rabatten i `discount_amount`.
+- **Lykkehjulet** ligger i `club_settings`, `wheel_prizes` og `wheel_spins`.
 - Engangsmigreringer registreres i `schema_migrations`, så de kun kører én gang.
 
 ## Chatbot
@@ -163,6 +168,26 @@ Under /admin/showcase kan personalet tilføje egne fotos, gæsteanmeldelser og o
 ## Demogavekort
 
 Ved start med --demo-payments kan gæsten købe et simuleret gavekort under /gift-cards. Koden vises på siden efter købet og kan skrives ned. Den kan indløses i admin under /admin/gift-cards eller bruges i ordrecheckout. Restbeløb betales med kort eller kontant ved afhentning. Ved annullering af en ordre i admin tilbageføres gavekortbeløbet. Supabase gemmer køb, indløsninger, tilbageførsler og saldo før og efter hver post.
+
+## Kundeklub
+
+Gæster opretter en konto på /club med navn, e-mail og adgangskode, bekræfter e-mailen og drejer lykkehjulet én gang. Gevinsten gælder første ordre. Demoen sender ingen rigtige mails: bekræftelseslinket vises i en simuleret indbakke på kundens egen konto (`demo_mail`), virker én gang og udløber efter 24 timer.
+
+Forsiden viser hjulet i en pop op efter 3 sekunder (`club-popup.js`). Den vises ikke for kunder, der er logget ind, har varer i kurven eller har lukket den inden for 7 dage.
+
+Serveren vælger gevinsten ud fra vægtene i `wheel_prizes`, før hjulet bevæger sig; `wheel.js` viser kun resultatet. `wheel_spins` tillader ét spin pr. konto. En ny konto med samme e-mail får samme gevinst igen, og derfor gemmes en hash af e-mailen i 90 dage efter sletning. En gratis ret skal ligge i kurven.
+
+Under *Customer club* i admin ændres vægte, minimumskøb, højeste rabat og gyldighed, og hjulet kan slås fra. Så får nye kunder i stedet 10 % (`WELCOME` i `club.py`). Kunder, der allerede har de 10 %, får ikke et spin oveni.
+
+Rabatten trækkes fra maden før levering og gavekort. Serveren beregner den og kontrollerer, at hverken kontoen eller telefonnummeret har bestilt før. Gevinsten reserveres sammen med ordren, frigives ved annullering eller en demobetaling, der ikke er gennemført efter 15 minutter, og er brugt, når ordren er afhentet. Rabatter kan ikke bruges sammen med rigtig Stripe-betaling.
+
+Ved afhentning giver en medlemsordre 1 point pr. 10.000 VND mad (efter rabat, uden levering), én gang pr. ordre (`points.py`, historik i `point_events`). 100 point kan veksles til 50.000 VND rabat. Saldoen kan ikke blive negativ.
+
+Kunden kan frivilligt gemme dag og måned for sin fødselsdag (`birthday.py`). Fra 7 dage før til 7 dage efter lægges en gratis dessert på kontoen, højst én gang om året; datoen kan ændres én gang om året. Kontoen viser de seneste fem ordrer med *Order again*, som fylder kurven med det, der stadig findes på menuen. Har kunden flere gevinster, vælges én pr. ordre i kurven.
+
+Nyhedsbrevet er frivilligt og koster ikke gevinsten. `consent_events` gemmer hvert ja og nej med den præcise tekst, sprog og tidspunkt. Admin skriver nyhedsbrevet under *Newsletter*; det går kun til kunder med et gyldigt ja og en bekræftet e-mail og lander i deres simulerede indbakke. Afmelding sker på kontoen eller via linket i mailen. /privacy beskriver, hvad der gemmes, og kunden kan hente sine data som JSON.
+
+Streamlit Cloud fjerner cookies, så login gemmes i browserens `sessionStorage` og sendes i selve forespørgslen, fordi proxyen også fjerner appens egne headere. Kunden er logget ind, til fanen lukkes. Kunden kan slette sin konto; ordrerne beholdes uden kobling til den. I undervisningsdemoen slettes konti efter 90 dage uden aktivitet.
 
 ## Frivillig genbestilling
 
