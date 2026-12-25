@@ -158,7 +158,7 @@ button.secondary:disabled { border-color: var(--line); background: var(--soft-gr
 .kitchen-removals { margin-block: .35rem .6rem; padding: .4rem .65rem; border-inline-start: 3px solid var(--forest); background: var(--soft-gray); color: var(--forest); }
 .kitchen-removals ul { margin-block: .2rem 0; overflow-wrap: anywhere; }
 
-.club-offer { border-top: 1px solid var(--line); }
+.club-offer { background: var(--naples-yellow); }
 .club-offer .wrap { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 1.5rem; padding-block: 1.8rem; }
 .club-offer h2 { font-size: 1.8rem; letter-spacing: -.02em; }
 .club-offer p { margin-top: .25rem; color: var(--muted); }
@@ -702,6 +702,7 @@ a:hover { color: var(--accent-hover); }
 .menu-part { display: grid; grid-template-columns: 4fr 9fr; gap: 0 2rem; padding-top: 4.4rem; }
 .menu-part h3 { font-size: clamp(2.4rem, 3.4vw, 2.9rem); font-style: italic; line-height: 1; letter-spacing: -.02em; }
 .menu-part-title p { margin-top: .5rem; color: var(--muted); }
+.menu-part-title .dish-photo { margin-top: 1.5rem; border-radius: 0; }
 .dish { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .4rem 2rem; align-items: center; padding-block: 1.25rem; border-top: 1px solid var(--line); cursor: pointer; }
 .dish:last-child { border-bottom: 1px solid var(--line); }
 .dish h4 { font: 500 1.95rem/1.1 var(--serif); letter-spacing: -.01em; }
@@ -727,6 +728,7 @@ a:hover { color: var(--accent-hover); }
 .dough-facts li { padding: 1.6rem 1rem 0 0; }
 .dough-facts li + li { padding-left: 2.2rem; border-left: 1px solid var(--line); }
 .dough-facts strong { display: block; font: 500 clamp(3.4rem, 6vw, 5.5rem)/1 var(--serif); font-feature-settings: "lnum"; letter-spacing: -.03em; }
+.dough { border-top: 0; background: var(--forest); color: var(--cream); --line: #4a4743; --ink: #8b857b; }
 .dough-facts span { display: block; max-width: 15em; margin-top: .6rem; }
 
 .showcase-section { scroll-margin-top: 0; }
@@ -829,6 +831,13 @@ body:has(dialog[open]) { overflow: hidden; }
   .menu-search { flex: 1 1 100%; }
   .menu-part, .help .wrap { grid-template-columns: minmax(0, 1fr); padding-top: 3rem; }
   .menu-part-title { padding-bottom: 1.3rem; }
+  /* Wide photos scale the photo sheets the same way as the dish dialog. */
+  .menu-part-title .dish-photo { aspect-ratio: 2/1; margin-top: 1.1rem; }
+  .menu-part-title .dish-photo[data-dish] { background-size: 400% auto; background-position: var(--image-x, 0%) var(--dialog-y, 19.2%); }
+  .menu-part-title .dish-photo:is([data-dish="focaccia"], [data-dish="buratta"], [data-dish="limonata"], [data-dish="vand"]) { --dialog-y: 80.8%; }
+  .menu-part-title .dish-photo:is([data-dish="garden"], [data-dish="salad"], [data-dish="tiramisu"], [data-dish="panna"]) { background-size: 200% auto; --dialog-y: 10%; }
+  .menu-part-title .dish-photo:is([data-dish="tiramisu"], [data-dish="panna"]) { --dialog-y: 90%; }
+  .menu-part-title .dish-photo:is([data-dish="pizza-for-two"], [data-dish="family-pizza-box"]) { background-size: cover; background-position: 78% 45%; }
   .help .wrap { padding-top: 0; }
   .help h2 { grid-row: auto; margin-bottom: 1.6rem; }
   .dough-intro { grid-template-columns: minmax(0, 1fr); }
