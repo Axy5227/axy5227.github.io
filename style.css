@@ -724,6 +724,9 @@ a:hover { color: var(--accent-hover); }
 .dough-intro { display: grid; grid-template-columns: 6fr 7fr; gap: clamp(2rem, 6vw, 5rem); align-items: center; }
 .dough-intro p { max-width: 27em; margin-top: 1.75rem; font-size: 1.12rem; }
 .dough-intro img { display: block; width: 100%; height: auto; aspect-ratio: 7/5; object-fit: cover; }
+.story { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.2rem; margin-top: 4.5rem; }
+.story h3 { font-size: 1.9rem; font-style: italic; }
+.story p { max-width: 30em; margin-top: .8rem; }
 .dough-facts { display: grid; grid-template-columns: repeat(3, 1fr); margin: 5rem 0 0; padding: 0; border-top: 1px solid var(--ink); list-style: none; }
 .dough-facts li { padding: 1.6rem 1rem 0 0; }
 .dough-facts li + li { padding-left: 2.2rem; border-left: 1px solid var(--line); }
@@ -840,7 +843,8 @@ body:has(dialog[open]) { overflow: hidden; }
   .menu-part-title .dish-photo:is([data-dish="pizza-for-two"], [data-dish="family-pizza-box"]) { background-size: cover; background-position: 78% 45%; }
   .help .wrap { padding-top: 0; }
   .help h2 { grid-row: auto; margin-bottom: 1.6rem; }
-  .dough-intro { grid-template-columns: minmax(0, 1fr); }
+  .dough-intro, .story { grid-template-columns: minmax(0, 1fr); }
+  .story { margin-top: 3rem; }
   .chat-toggle { width: 50px; height: 50px; padding: 0; }
   .chat-toggle-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .order-dock { display: grid; grid-template-columns: 1fr 1fr; padding-inline: 1rem; }

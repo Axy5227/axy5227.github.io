@@ -37,7 +37,7 @@ class MenuTagTests(unittest.TestCase):
                     page = urlopen(base + "?lang=da").read().decode()
                     self.assertNotIn("<!-- hero-directions -->", page)
                     self.assertIn("Vores dej", page)
-                    for asset in ("crust.webp", "crust-mobile.webp", "dough.webp", "grain.webp",
+                    for asset in ("crust.webp", "crust-mobile.webp", "team.webp", "grain.webp",
                                   "fonts/inter-latin.woff2", "fonts/cormorant-vietnamese-italic.woff2"):
                         self.assertTrue(urlopen(base + asset).read(), asset)
                     dishes = {item["id"]: item for item in json.load(urlopen(base + "api/menu"))}
