@@ -1,6 +1,8 @@
 """Checks for the storefront chatbot that do not call Google Gemini."""
 
 import os
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
@@ -45,6 +47,27 @@ class ChatReplyTests(unittest.TestCase):
         self.assertIn("Danish", text)
         self.assertIn("language of the guest's latest message", text)
         self.assertIn("MENU: Margherita", text)
+
+    def test_context_separates_labelled_dishes_and_hides_unapproved_allergens(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "chat.sqlite3"
+            app.initialize(path)
+            with app.database(path) as db:
+                menu = app.catalog.load(db)
+                db.execute("""INSERT INTO allergen_reviews VALUES ('beef-ragu', '', ?, ?, '2026-12-25 10:00:00')""",
+                           (app.json.dumps(menu["beef-ragu"]["allergens"]), app.allergens.base_fingerprint(menu["beef-ragu"])))
+                lines = {line[2:].split(":")[0]: line for line in app.chatbot_context(db).splitlines() if line.startswith("- ")}
+        self.assertIn("VEGETARIAN", lines["Margherita"])
+        for dish in ("Funghi", "Quattro Formaggi", "Prosciutto"):
+            self.assertNotIn("VEGETARIAN", lines[dish])
+        self.assertIn("Celery, Eggs, Milk, Sulphites, Wheat", lines["Tagliatelle with Beef Ragù"])
+        self.assertIn("NOT CONFIRMED", lines["Funghi"])
+        self.assertIn("those of each dish the guest chooses", lines["Pizza & Drink"])
+
+    def test_instructions_limit_vegetarian_and_allergen_claims(self):
+        text = app.chatbot_instructions("", "en")
+        self.assertIn("Only call a dish vegetarian if it is labelled VEGETARIAN", text)
+        self.assertIn("Never guess an allergen", text)
 
     def test_uses_the_configured_model(self):
         self.assertEqual(app.GEMINI_MODEL, "gemini-3.5-flash-lite")

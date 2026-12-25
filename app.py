@@ -203,6 +203,7 @@ def initialize(path):
         club.initialize(db)
         customer_memory.initialize(db)
         migrations.apply(db)
+        allergens.add_missing(db, MENU)
         if db.postgres:
             protect_tables(db)
 
@@ -739,7 +740,7 @@ class ChatUnavailable(Exception):
 
 def chatbot_context(db):
     """Describe the restaurant from the live database, so answers match the site."""
-    menu = catalog.load(db)
+    menu, reviews = catalog.load(db), allergens.load(db)
     sold_out = {row[0] for row in db.execute("SELECT item_id FROM sold_out")}
     lines = ["MENU (prices in Vietnamese dong):"]
     for category in catalog.categories(db):
@@ -748,8 +749,9 @@ def chatbot_context(db):
             if item["category"] != category:
                 continue
             details = [money(item["price"]), item.get("description", "")]
-            if item.get("allergens"):
-                details.append("allergens: " + ", ".join(item["allergens"]))
+            tags = menu_tags.labels(item, MENU.get(key))["tags"]
+            details += [label for tag, label in (("vegetarian", "labelled VEGETARIAN"), ("spicy", "spicy")) if tag in tags]
+            details.append(allergens.describe(item, menu, reviews))
             if not item.get("available", True) or key in sold_out:
                 details.append("SOLD OUT today")
             lines.append(f"- {item['name']}: " + "; ".join(part for part in details if part))
@@ -785,6 +787,12 @@ Only help with the restaurant: the menu, prices, ingredients, allergens, opening
 table booking, gift cards, the customer club and how to find us. Politely decline other topics.
 Use only the facts below. Never invent dishes, prices, discounts or opening hours.
 Guests order pickup on the front page, join the club on the "Customer club" page, book a table on the "Book a table" page and buy gift cards on the "Gift cards" page.
+Only call a dish vegetarian if it is labelled VEGETARIAN below. If the guest asks about any other dish, say that it
+is not labelled vegetarian. Funghi and Quattro Formaggi are not: Parmesan and Gorgonzola are traditionally made with animal rennet.
+Adding Parmesan to a dish also means it is no longer vegetarian. No dish is labelled vegan, so never promise that one is.
+Name allergens exactly as listed for the dish and for the choices the guest mentions. Never guess an allergen or call a dish
+free from one: say that it is not on the kitchen's list, and that traces are possible.
+If allergens are NOT CONFIRMED, say so and ask the guest to contact the restaurant.
 For severe allergies, tell the guest to contact the restaurant before ordering.
 This is a classroom demo, so do not ask for card details or personal data.
 

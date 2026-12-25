@@ -63,6 +63,31 @@ class AllergenTests(unittest.TestCase):
             self.assertEqual(allergens.choice_status("family-pizza-box", 0, group, group["choices"][0], menu, allergens.load(db)),
                              ({"Milk"}, False))
 
+    def test_new_allergens_reach_an_existing_menu_and_keep_its_approvals(self):
+        with database(self.path) as db:
+            # The menu as it was before celery, soy and sulphites.
+            for key, names in (("beef-ragu", "Wheat, Milk, Eggs"), ("arancini", "Wheat, Milk, Eggs")):
+                catalog.set_allergens(db, key, names.split(", "))
+            self.review(db, "beef-ragu", "Wheat, Milk, Eggs")
+            self.review(db, "arancini", "Wheat, Milk, Eggs", action="draft")
+            self.review(db, "gelato", "", slot="0:dark-chocolate")
+            self.review(db, "chocolate-brownie", "Wheat, Milk, Eggs")
+            db.execute("UPDATE menu_items SET description = 'Rewritten.' WHERE id = 'chocolate-brownie'")
+            db.execute("DELETE FROM schema_migrations WHERE name = '2026-12-celery-soy-sulphites'")
+            allergens.add_missing(db, MENU)
+            menu, records = catalog.load(db), allergens.load(db)
+            self.assertEqual(allergens.own_recipe(menu["beef-ragu"], records),
+                             ({"Wheat", "Milk", "Eggs", "Celery", "Sulphites"}, True))
+            self.assertIn("Celery", menu["arancini"]["allergens"])
+            self.assertEqual(allergens.own_recipe(menu["arancini"], records), (set(), False))
+            group = menu_options.groups("gelato")[0]
+            self.assertEqual(allergens.custom_option("gelato", 0, group, group["choices"][1], records), (["Soy"], True))
+            self.assertNotIn("Soy", menu["chocolate-brownie"]["allergens"])
+            # It runs once, so a later change by the kitchen stays.
+            self.review(db, "beef-ragu", "Wheat")
+            allergens.add_missing(db, MENU)
+            self.assertEqual(catalog.load(db)["beef-ragu"]["allergens"], ["Wheat"])
+
     def test_stale_approval_is_rejected(self):
         with database(self.path) as db:
             version = allergens.revision(allergens.base_fingerprint(MENU["panna"]), False)

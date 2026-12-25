@@ -584,6 +584,8 @@ Almonds|Mandler|Hạnh nhân|Mandeln|Amandes
 Fish|Fisk|Cá|Fisch|Poisson
 Celery|Selleri|Cần tây|Sellerie|Céleri
 Mustard|Sennep|Mù tạt|Senf|Moutarde
+Soy|Soja|Đậu nành|Soja|Soja
+Sulphites|Sulfitter|Sulfit|Sulfite|Sulfites
 
 Move a booking|Flyt en booking|Chuyển bàn đặt|Reservierung verschieben|Déplacer une réservation
 Move booking|Flyt booking|Chuyển bàn đặt|Reservierung verschieben|Déplacer la réservation

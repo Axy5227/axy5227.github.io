@@ -7,6 +7,7 @@ import json
 
 import catalog
 import menu_options
+import migrations
 
 
 def initialize(db):
@@ -123,6 +124,65 @@ def save(db, form):
                   fingerprint = excluded.fingerprint, reviewed_at = excluded.reviewed_at""",
                (key, slot, json.dumps(names, ensure_ascii=False),
                 digest if reviewed_at else None, reviewed_at))
+
+
+def add_missing(db, original):
+    """Once, add the allergens that the dishes in menu.json have gained to a menu that already exists.
+
+    Nothing is removed. A dish that staff have rewritten is left alone. An entry that was
+    approved stays approved with the longer list; any other entry stays a draft.
+    """
+    if not migrations.once(db, "2026-12-celery-soy-sulphites"):
+        return
+    menu, reviews = catalog.load(db), load(db)
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+
+    def store(key, slot, names, digest, verified):
+        db.execute("""INSERT INTO allergen_reviews (item_id, option_key, names, fingerprint, reviewed_at)
+                      VALUES (?, ?, ?, ?, ?)
+                      ON CONFLICT(item_id, option_key) DO UPDATE SET names = excluded.names,
+                      fingerprint = excluded.fingerprint, reviewed_at = excluded.reviewed_at""",
+                   (key, slot, json.dumps(names, ensure_ascii=False),
+                    digest if verified else None, now if verified else None))
+
+    for key, seeded in original.items():
+        item = menu.get(key)
+        if not item or any(item[field] != seeded[field] for field in ("name", "description")):
+            continue
+        names = list(dict.fromkeys([*item["allergens"], *seeded.get("allergens", ())]))
+        if len(names) > len(item["allergens"]):
+            _, verified = own_recipe(item, reviews)
+            catalog.set_allergens(db, key, names)
+            store(key, "", names, base_fingerprint(item | {"allergens": names}), verified)
+        for index, group in enumerate(menu_options.groups(key)):
+            wanted = {choice["id"]: choice.get("allergens", ()) for entry in menu_options.SEED["groups"].get(key, ())
+                      if entry["label"] == group["label"] for choice in entry["choices"]}
+            for option in group["choices"]:
+                if option["component"]:
+                    continue
+                current, verified = custom_option(key, index, group, option, reviews)
+                names = list(dict.fromkeys([*current, *wanted.get(option["id"], ())]))
+                if len(names) > len(current):
+                    store(key, option_key(index, option), names, option_fingerprint(group, option, names), verified)
+
+
+def describe(item, menu, reviews):
+    """The approved allergens of a dish and its choices, as plain English for the chatbot."""
+    names, verified = base_status(item, menu, reviews)
+    unknown = "NOT CONFIRMED by the kitchen"
+    groups = menu_options.groups(item["id"])
+    if any(option["component"] for group in groups for option in group["choices"]):
+        # A meal deal: its own list is empty or covers only the fixed part, such as the focaccia.
+        fixed = f" plus {', '.join(sorted(names))} from the fixed items" if names else ""
+        return "allergens: those of each dish the guest chooses" + (fixed if verified else f"; the rest is {unknown}")
+    parts = ["allergens: " + ((", ".join(sorted(names)) or "none listed") if verified else unknown)]
+    for index, group in enumerate(groups):
+        for option in group["choices"]:
+            extra, checked = choice_status(item["id"], index, group, option, menu, reviews)
+            if extra or not checked:
+                parts.append(f"{group['label']} \"{option['label']}\" adds allergens: "
+                             + (", ".join(sorted(extra)) if checked else unknown))
+    return "; ".join(parts)
 
 
 def badge(verified):

@@ -616,11 +616,21 @@
     "choices": [
      {
       "id": "mixed",
-      "label": "Mixed in"
+      "label": "Mixed in",
+      "allergens": [
+       "Eggs",
+       "Fish",
+       "Mustard"
+      ]
      },
      {
       "id": "aside",
-      "label": "On the side"
+      "label": "On the side",
+      "allergens": [
+       "Eggs",
+       "Fish",
+       "Mustard"
+      ]
      },
      {
       "id": "without",
@@ -681,7 +691,10 @@
      },
      {
       "id": "dark-chocolate",
-      "label": "Dark chocolate"
+      "label": "Dark chocolate",
+      "allergens": [
+       "Soy"
+      ]
      }
     ]
    }
