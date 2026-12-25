@@ -147,9 +147,6 @@ def initialize(path):
                 payment TEXT NOT NULL DEFAULT 'card', paid INTEGER NOT NULL DEFAULT 0,
                 request_hash TEXT, pickup_at TEXT
             );
-            CREATE TABLE IF NOT EXISTS menu_overrides (
-                item_id TEXT PRIMARY KEY, fields TEXT NOT NULL, image BLOB, image_type TEXT
-            );
             CREATE TABLE IF NOT EXISTS special_hours (
                 date TEXT PRIMARY KEY, opens TEXT, closes TEXT
             );
@@ -239,10 +236,10 @@ def move_images_to_storage(target):
         raise ValueError("Set SUPABASE_URL and SUPABASE_SECRET_KEY first.")
     moved = 0
     with database(target) as db:
-        for row in db.execute("""SELECT item_id, image, image_type FROM menu_overrides
+        for row in db.execute("""SELECT id, image, image_type FROM menu_items
                                  WHERE image IS NOT NULL AND image_path IS NULL""").fetchall():
-            path = client.upload("menu", row["item_id"], bytes(row["image"]), row["image_type"])
-            db.execute("UPDATE menu_overrides SET image = NULL, image_path = ? WHERE item_id = ?", (path, row["item_id"]))
+            path = client.upload("menu", row["id"], bytes(row["image"]), row["image_type"])
+            db.execute("UPDATE menu_items SET image = NULL, image_path = ? WHERE id = ?", (path, row["id"]))
             db.commit()
             moved += 1
         for row in db.execute("""SELECT id, image, mime FROM showcase_photos

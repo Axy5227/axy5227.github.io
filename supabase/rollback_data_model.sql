@@ -1,7 +1,9 @@
 -- Rollback for the supabase-platform data model, if the old code must run again.
 --
--- Nothing old was deleted by the migration: menu_overrides is untouched and the
--- old booking column is kept as legacy_table_numbers. This script makes the old
+-- Since 2026-12-25 the backups are gone: menu_overrides is dropped and so is the
+-- old booking column legacy_table_numbers. The old code creates an empty
+-- menu_overrides itself, so it shows menu.json without later menu edits, and
+-- this script rebuilds the booking column from booking_tables. It makes the old
 -- code's tables look as it expects. Run it in Supabase -> SQL Editor right after
 -- putting the old code back on master, then reboot the Streamlit app.
 --
@@ -13,7 +15,8 @@ BEGIN;
 SET LOCAL search_path TO nordic_napels_demo;
 
 -- Bookings: give the old column back, including bookings made after the switch.
-ALTER TABLE bookings RENAME COLUMN legacy_table_numbers TO table_numbers;
+DROP VIEW IF EXISTS booking_details;
+ALTER TABLE bookings ADD COLUMN table_numbers TEXT NOT NULL DEFAULT '';
 UPDATE bookings b SET table_numbers = COALESCE((
     SELECT string_agg(t.table_no::text, ',' ORDER BY t.table_no)
     FROM booking_tables t WHERE t.booking_id = b.id), '');

@@ -61,8 +61,11 @@ class DataModelTests(unittest.TestCase):
                          ["water", "still", "cola", "lemon", "peach", "coffee", "elderflower"])
         self.assertEqual(line["price"], 159000 + 24000)
 
-    def test_old_menu_overrides_move_into_the_menu_tables_once(self):
+    def test_old_menu_overrides_move_into_the_menu_tables_and_the_table_is_dropped(self):
         with database(self.path) as db:
+            self.assertEqual(db.columns("menu_overrides"), set())
+            db.execute("""CREATE TABLE menu_overrides (item_id TEXT PRIMARY KEY, fields TEXT NOT NULL, image BLOB,
+                          image_type TEXT, is_custom INTEGER NOT NULL DEFAULT 0)""")
             db.execute("DELETE FROM schema_migrations WHERE name = '2026-12-menu-overrides'")
             db.execute("INSERT INTO menu_categories (name, normalized, position) VALUES ('Lunch', 'lunch', 50)")
             db.execute("INSERT INTO menu_overrides (item_id, fields, image, image_type, is_custom) VALUES (?, ?, ?, ?, 0)",
@@ -74,6 +77,7 @@ class DataModelTests(unittest.TestCase):
                        ("dish-" + "a" * 24, json.dumps({"category": "Lunch", "name": "Soup", "description": "Hot.",
                                                         "price": 50000, "allergens": []})))
             catalog.move_overrides(db)
+            self.assertEqual(db.columns("menu_overrides"), set())
             catalog.move_overrides(db)
             menu = catalog.load(db)
         salad = menu["salad"]
@@ -98,10 +102,18 @@ class DataModelTests(unittest.TestCase):
             bookings.initialize(db)
             rows = {row["reference"]: row for row in db.execute("SELECT * FROM booking_details")}
             active = dict(db.execute("SELECT table_no, active FROM booking_tables").fetchall())
-            legacy = db.execute("SELECT legacy_table_numbers FROM bookings WHERE reference = 'R1'").fetchone()[0]
+            columns = db.columns("bookings")
         self.assertEqual(rows["R1"]["table_numbers"], "5,6")
-        self.assertEqual(legacy, "6,5")
+        self.assertFalse({"table_numbers", "legacy_table_numbers"} & columns)
         self.assertEqual(active, {5: 1, 6: 1, 1: 0})
+
+    def test_the_kept_backup_column_of_table_numbers_is_dropped(self):
+        with database(self.path) as db:
+            db.execute("DROP VIEW booking_details")
+            db.execute("ALTER TABLE bookings ADD COLUMN legacy_table_numbers TEXT")
+            bookings.initialize(db)
+            self.assertNotIn("legacy_table_numbers", db.columns("bookings"))
+            self.assertIn("table_numbers", db.columns("booking_details"))
 
     def test_cancelling_a_booking_frees_its_tables(self):
         with database(self.path) as db:

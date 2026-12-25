@@ -86,14 +86,14 @@ gør det samme manuelt og fjerner desuden alle rettigheder for de to roller.
   (fx pizzaen i en kombimenu), peger på `menu_items.id` og får navnet derfra.
   Rettelser i admin ændrer rækkerne direkte. `menu.json` og `menu_options.json`
   fylder kun tabellerne med retter, der ikke findes endnu, og overskriver aldrig
-  noget. Den gamle tabel `menu_overrides` flyttes én gang ind i tabellerne og
-  bliver derefter liggende urørt som backup.
+  noget. En database fra før menutabellerne får sin gamle tabel `menu_overrides`
+  flyttet ind i tabellerne én gang, hvorefter den slettes.
 - **Køkkenets allergengodkendelser** i `allergen_reviews` er et bevidst øjebliksbillede
   med fingeraftryk, så en ændret opskrift kræver ny godkendelse.
 - **Bordene i en booking** ligger i `booking_tables` (én række pr. bord). Postgres
   afviser selv to aktive bookinger på samme bord på samme tid. Visningen
-  `booking_details` viser bordene som `3,4`. Den gamle kolonne hedder nu
-  `legacy_table_numbers` og bruges ikke længere.
+  `booking_details` viser bordene som `3,4`. Den gamle kommakolonne er
+  flyttet ind i `booking_tables` og slettet.
 - **Betaling:** kort og kontant betales ved afhentning, så `paid` bliver 1, når
   ordren markeres som afhentet. Demo og QR er betalt med det samme.
 - **Fremmednøgler** binder gavekorthændelser og ventende kundeprofiler til ordren

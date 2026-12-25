@@ -69,6 +69,9 @@ def initialize(db):
     db.execute("CREATE INDEX IF NOT EXISTS booking_tables_by_table ON booking_tables(table_no, starts_at)")
     if "table_numbers" in columns:
         move_table_numbers(db)
+    if "legacy_table_numbers" in columns:
+        # Kept as a backup while booking_tables was new; booking_tables is now the only source.
+        drop_column(db, "legacy_table_numbers")
     create_details_view(db)
     migrations.add_constraint(db, "booking_tables", "booking_tables_no_double_booking", """EXCLUDE USING gist (
         int4range(table_no::int, table_no::int, '[]') WITH &&, tstzrange(starts_at, ends_at) WITH &&) WHERE (active = 1)""")
@@ -87,18 +90,20 @@ ACTIVE = ("confirmed", "seated")
 
 
 def move_table_numbers(db):
-    """Copy the old comma-separated table_numbers into booking_tables, once.
-
-    The old column is kept as legacy_table_numbers, so nothing is lost and the
-    change can be rolled back.
-    """
+    """Copy the old comma-separated table_numbers into booking_tables, once, then drop the column."""
     if migrations.once(db, "2026-12-booking-tables"):
         rows = db.execute("SELECT id, starts_at, ends_at, status, table_numbers FROM bookings").fetchall()
         db.executemany("""INSERT INTO booking_tables (booking_id, table_no, starts_at, ends_at, active)
                           VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING""",
                        [(row["id"], int(number), row["starts_at"], row["ends_at"], row["status"] in ACTIVE)
                         for row in rows for number in row["table_numbers"].split(",") if number.strip()])
-    db.execute("ALTER TABLE bookings RENAME COLUMN table_numbers TO legacy_table_numbers")
+    drop_column(db, "table_numbers")
+
+
+def drop_column(db, column):
+    """Drop an old bookings column. booking_details selects b.*, so it goes first and is made again after."""
+    db.execute("DROP VIEW IF EXISTS booking_details")
+    db.execute(f"ALTER TABLE bookings DROP COLUMN {column}")
 
 
 def create_details_view(db):
