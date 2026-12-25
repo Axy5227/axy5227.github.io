@@ -32,6 +32,7 @@ import delivery
 import footer
 import gifts
 import payments
+import retention
 import operations
 import order_tracking
 import points
@@ -867,6 +868,7 @@ class RestaurantServer(ThreadingHTTPServer):
             with database(self.db_path) as db:
                 customer_memory.purge(db)
                 club.purge(db, inactive_accounts=self.classroom_demo)
+                retention.purge(db)
         except DATABASE_UNAVAILABLE:
             self.next_memory_cleanup = time.monotonic() + 60
 

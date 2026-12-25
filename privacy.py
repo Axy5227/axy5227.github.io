@@ -13,8 +13,9 @@ SECTIONS = (
         "Your answer about the newsletter, with the words you saw and the time. We send the newsletter only if you say yes.",
     )),
     ("How long we keep it", (
-        "Your account and your newsletter answers are kept until you delete the account. In this demo, an account is also deleted after 90 days without use.",
+        "Your account and your newsletter answers are kept until you delete the account, or until it has not been used for two years. In this demo, an account is deleted after 90 days without use.",
         "Orders stay with the restaurant when you delete your account, but without a link to it.",
+        "One year after an order or a table booking, we remove your name, phone number, note and address from it.",
         "After you delete an account that has spun the wheel, a coded form of your email is kept for up to 90 days from the spin, so that each email gets one prize.",
     )),
     ("Who handles it", (

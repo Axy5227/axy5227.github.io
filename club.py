@@ -24,6 +24,8 @@ import wheel
 
 SESSION_SECONDS = 7 * 24 * 3600
 INACTIVE_SECONDS = 90 * 24 * 3600
+# Outside the demo, an account nobody has used for two years is deleted.
+ACCOUNT_RETENTION_SECONDS = 2 * 365 * 24 * 3600
 CONFIRM_SECONDS = 24 * 3600
 # What a new account gets while the wheel is off, in percent. The limits are set in admin.
 WELCOME = 10
@@ -527,11 +529,11 @@ def delete_account(db, customer_id):
 
 
 def purge(db, *, inactive_accounts=False):
-    """Remove expired sessions and, in the open demo, accounts unused for 90 days."""
+    """Remove expired sessions and unused accounts: after 90 days in the open demo, else after two years."""
     instant = int(time.time())
     db.execute("DELETE FROM customer_sessions WHERE expires <= ?", (instant,))
     db.execute("DELETE FROM demo_mail WHERE expires <= ?", (instant,))
     db.execute("DELETE FROM wheel_spins WHERE customer_id IS NULL AND created <= ?", (instant - INACTIVE_SECONDS,))
-    if inactive_accounts:
-        for row in db.execute("SELECT id FROM customers WHERE last_seen <= ?", (instant - INACTIVE_SECONDS,)).fetchall():
-            delete_account(db, row["id"])
+    unused = INACTIVE_SECONDS if inactive_accounts else ACCOUNT_RETENTION_SECONDS
+    for row in db.execute("SELECT id FROM customers WHERE last_seen <= ?", (instant - unused,)).fetchall():
+        delete_account(db, row["id"])
