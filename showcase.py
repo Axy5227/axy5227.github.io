@@ -7,7 +7,7 @@ import catalog
 import supabase_api
 
 
-NETWORKS = {"instagram": "Instagram", "facebook": "Facebook", "tiktok": "TikTok", "youtube": "YouTube"}
+NETWORKS = {"instagram": "Instagram", "facebook": "Facebook", "tiktok": "TikTok"}
 
 
 def initialize(db):

@@ -62,6 +62,7 @@ class FooterTests(unittest.TestCase):
             demo = footer.view(footer.load(db))
             self.assertIn(footer.DEMO_ADDRESS, demo)
             self.assertIn("Instagram (demo)", demo)
+            self.assertNotIn("YouTube", demo)
             location.save(db, {"address": "Main <street> 1", "phone": "+45 11 22 33 44"})
             showcase.update_social(db, {"instagram": "https://www.instagram.com/example/"})
             saved = footer.view(footer.load(db))

@@ -20,7 +20,6 @@ ICONS = {
                  '<circle class="dot" cx="17.2" cy="6.8" r="1.2"></circle>',
     "facebook": '<path d="M17 3h-2.5A4.5 4.5 0 0 0 10 7.5V21M6.5 12H15"></path>',
     "tiktok": '<path d="M13 3v12.5a3.75 3.75 0 1 1-3.75-3.75M13 3c.3 3 2.4 5 5.5 5.2"></path>',
-    "youtube": '<rect x="2" y="5" width="20" height="14" rx="4"></rect><path class="dot" d="M10 9v6l5-3z"></path>',
 }
 
 
