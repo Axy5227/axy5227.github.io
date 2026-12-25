@@ -723,7 +723,7 @@ a:hover { color: var(--accent-hover); }
 
 .dough-intro { display: grid; grid-template-columns: 6fr 7fr; gap: clamp(2rem, 6vw, 5rem); align-items: center; }
 .dough-intro p { max-width: 27em; margin-top: 1.75rem; font-size: 1.12rem; }
-.dough-intro img { display: block; width: 100%; height: auto; aspect-ratio: 7/5; object-fit: cover; }
+.dough-intro img { display: block; width: 100%; height: auto; aspect-ratio: 3/2; object-fit: cover; }
 .story { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.2rem; margin-top: 4.5rem; }
 .story h3 { font-size: 1.9rem; font-style: italic; }
 .story p { max-width: 30em; margin-top: .8rem; }
