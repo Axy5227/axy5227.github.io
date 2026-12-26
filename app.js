@@ -405,19 +405,45 @@ function replaceOptions(select, options, previous) {
   if (options.some(option => option.value === previous)) select.value = previous;
 }
 
+// Dishes in the cart that must be ordered ahead, such as the dough kit, with their number.
+function preordered() {
+  const chosen = new Map();
+  for (const [id, quantity] of state.cart) {
+    const item = state.menu.find(dish => dish.id === id.split(".")[0]);
+    if (!item?.preorder) continue;
+    chosen.set(item.id, { name: item.name, rule: item.preorder, quantity: quantity + (chosen.get(item.id)?.quantity || 0) });
+  }
+  return [...chosen.values()];
+}
+
+function readyToday() {
+  return Boolean(state.window?.available) && !preordered().length;
+}
+
 function updatePickupOptions(preferAvailable = false) {
   // The pizza of the month must also be collected in its own month.
   const lastDay = [...state.cart.keys()].map(id => state.menu.find(item => item.id === id.split(".")[0])?.monthly?.until)
     .filter(Boolean).sort()[0];
-  const scheduled = (state.window?.scheduled_slots || []).filter(value => !lastDay || value.slice(0, 10) <= lastDay);
-  pickupLimit.hidden = !lastDay;
+  const ahead = preordered();
+  const scheduled = (state.window?.scheduled_slots || []).filter(value => (!lastDay || value.slice(0, 10) <= lastDay) &&
+    ahead.every(({ rule, quantity }) => value.slice(0, 10) >= rule.first && (rule.left[value.slice(0, 10)] ?? 0) >= quantity));
+  pickupLimit.hidden = !lastDay && !ahead.length;
   if (lastDay) pickupLimit.textContent = t("The pizza of the month can be collected until {date}.", {
     date: calendarText(lastDay, { day: "numeric", month: "long" })
   });
+  if (ahead.length) {
+    const first = scheduled[0] || ahead.map(({ rule }) => rule.first).sort().at(-1);
+    pickupLimit.textContent = scheduled.length
+      ? t("{dish} is ordered ahead. The whole order can be collected from {date}.", {
+        dish: ahead[0].name, date: calendarText(first.slice(0, 10), { day: "numeric", month: "long" }) })
+      : t("There are not enough left of {dish} for the coming days. Choose a smaller number.", { dish: ahead[0].name });
+    pickupEstimate.textContent = pickupLimit.textContent;
+  }
   const remembered = state.request?.pickupAt;
   const slots = remembered && !scheduled.includes(remembered) ? [...scheduled, remembered].sort() : scheduled;
-  pickupMode.options[0].disabled = !state.window?.available && !state.request;
+  pickupMode.options[0].disabled = !readyToday() && !state.request;
   pickupMode.options[1].disabled = !slots.length;
+  if (ahead.length && !state.request) pickupMode.value = "scheduled";
   if (preferAvailable && pickupMode.selectedOptions[0]?.disabled) {
     if (pickupMode.options[0].disabled !== pickupMode.options[1].disabled) {
       pickupMode.value = pickupMode.options[0].disabled ? "scheduled" : "asap";
@@ -483,7 +509,7 @@ segmented(orderForm.elements.payment);
 function canPlaceOrder() {
   if (belowMinimum()) return false;
   if (pickupMode.value === "scheduled") return Boolean(pickupSlot.value);
-  return Boolean(state.window?.available || state.request);
+  return Boolean(readyToday() || state.request);
 }
 
 function updateCheckoutControls() {
@@ -1311,6 +1337,9 @@ async function startOrdering() {
   }
   await loadMenu();
   orderAgain();
+  // A link such as /#dough-kit shows that dish, which is not on the page until the menu has loaded.
+  const linked = state.menu.find(item => "#" + item.id === location.hash);
+  if (linked) menuItems.querySelector(`[data-item="${CSS.escape(linked.id)}"]`)?.scrollIntoView({ block: "center" });
 }
 // "Order again" on the club page. Dishes or options that are gone are left out, and named.
 function orderAgain() {

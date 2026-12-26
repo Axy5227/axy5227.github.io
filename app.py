@@ -29,6 +29,7 @@ import demo_orders
 import customer_memory
 import booking_filters
 import delivery
+import events
 import footer
 import gifts
 import payments
@@ -36,6 +37,8 @@ import retention
 import operations
 import order_tracking
 import points
+import preorder
+import school
 import showcase
 import supabase_api
 from supabase_api import SupabaseError
@@ -92,7 +95,7 @@ ASSETS = {
 ADMIN_FORM_PAGES = {
     "/admin/logout": "/admin", "/admin/status": "/admin", "/admin/pause": "/admin",
     "/admin/menu": "/admin", "/admin/menu-edit": "/admin", "/admin/menu-create": "/admin", "/admin/menu-category": "/admin",
-    "/admin/menu-monthly": "/admin",
+    "/admin/menu-monthly": "/admin", "/admin/menu-preorder": "/admin",
     "/admin/hours": "/admin", "/admin/special-hours": "/admin", "/admin/delivery": "/admin", "/admin/location": "/admin",
     "/admin/bookings/settings": "/admin/bookings", "/admin/bookings/status": "/admin/bookings",
     "/admin/bookings/move": "/admin/bookings",
@@ -197,12 +200,15 @@ def initialize(path):
         bookings.initialize(db)
         catalog.initialize(db, MENU_SEED)
         monthly.initialize(db)
+        preorder.initialize(db)
         location.initialize(db)
         allergens.initialize(db)
         if "gift_amount" not in columns:
             db.execute("ALTER TABLE orders ADD COLUMN gift_amount INTEGER NOT NULL DEFAULT 0")
         showcase.initialize(db)
         gifts.initialize(db)
+        events.initialize(db)
+        school.initialize(db)
         delivery.initialize(db)
         club.initialize(db)
         customer_memory.initialize(db)
@@ -518,7 +524,7 @@ def edit_menu(db, token, selected, selected_category="", draft=None):
         f'<summary>{escape(category)}</summary><div class="menu-category-dishes">{"".join(cards) or empty_category}</div></details>'
         for category, cards in categories.items()
     )
-    return menu_create_forms(names, token, selected_category, draft) + monthly.admin_form(db, token, menu) + groups
+    return menu_create_forms(names, token, selected_category, draft) + monthly.admin_form(db, token, menu) + preorder.admin_form(db, token, menu) + groups
 
 
 ADMIN_ICONS = {
@@ -530,6 +536,8 @@ ADMIN_ICONS = {
     "location": '<path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>',
     "photos": '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-8 7"/>',
     "club": '<circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/><circle cx="12" cy="12" r="2"/>',
+    "school": '<path d="M12 4l10 5-10 5L2 9z"/><path d="M6 11v5c3 3 9 3 12 0v-5"/>',
+    "events": '<path d="M4 20h16M6 20V10l6-6 6 6v10"/><path d="M10 20v-6h4v6"/>',
     "newsletter": '<rect x="3" y="6" width="18" height="13" rx="1"/><path d="M3 7l9 7 9-7"/>',
     "gifts": '<rect x="3" y="8" width="18" height="13" rx="1"/><path d="M3 12h18M12 8v13M12 8c-2-4-6-4-6-1s6 1 6 1 6 2 6-1-4-3-6 1"/>',
 }
@@ -543,7 +551,9 @@ def admin_navigation(db, orders):
                            AND status IN ('confirmed', 'seated')""",
                         (today.isoformat(), (today + timedelta(days=1)).isoformat())).fetchone()[0]
     groups = (
-        ("Today", (("orders", "#orders", "Orders", waiting), ("bookings", "/admin/bookings", "Table bookings", booked))),
+        ("Today", (("orders", "#orders", "Orders", waiting), ("bookings", "/admin/bookings", "Table bookings", booked),
+                   ("school", "/admin/school", "Pizza school", school.booked(db)),
+                   ("events", "/admin/events", "Event enquiries", events.waiting(db)))),
         ("Menu", (("menu", "#menu-admin", "Menu editor", None), ("allergens", "/admin/allergens", "Allergen approvals", None))),
         ("Restaurant", (("hours", "#service", "Hours and capacity", None), ("location", "#location-admin", "Contact and location", None),
                         ("photos", "/admin/showcase", "Photos, reviews and social links", None))),
@@ -790,6 +800,7 @@ def chatbot_context(db):
         lines.append(f"- Special {day}: " + (f"{hours[0]}-{hours[1]}" if hours else "closed"))
     if config["paused"]:
         lines.append("Online pickup orders are paused right now.")
+    lines += [text for text in (preorder.facts(db, menu), school.facts(db), events.FACTS) if text]
     prizes = wheel.on_offer(db)
     lines.append("CUSTOMER CLUB: " + (
         "a new customer creates an account, confirms the email and spins the wheel once for a prize on the first order. Prizes: "
@@ -811,9 +822,11 @@ If the message is too short to tell, reply in {CHAT_LANGUAGES.get(language, "Eng
 Translate dish descriptions into the guest's language, but keep dish names, prices and times as written below.
 Answer in at most 4 short sentences, as plain text without Markdown.
 Only help with the restaurant: the menu, prices, ingredients, allergens, opening hours, pickup orders,
-table booking, gift cards, the customer club and how to find us. Politely decline other topics.
+table booking, the pizza school, the dough kit, events and catering, gift cards, the customer club and how to find us. Politely decline other topics.
 Use only the facts below. Never invent dishes, prices, discounts or opening hours.
 Guests order pickup on the front page, join the club on the "Customer club" page, book a table on the "Book a table" page and buy gift cards on the "Gift cards" page.
+They book the pizza school on the "Pizza school" page, read about the dough kit on the "Dough kit" page and ask for an event offer on the "Events & catering" page.
+You cannot book, order or send an enquiry for the guest: point to the page.
 Only call a dish vegetarian if it is labelled VEGETARIAN below. If the guest asks about any other dish, say that it
 is not labelled vegetarian. Funghi and Quattro Formaggi are not: Parmesan and Gorgonzola are traditionally made with animal rennet.
 Adding Parmesan to a dish also means it is no longer vegetarian. No dish is labelled vegan, so never promise that one is.
@@ -975,7 +988,7 @@ class Handler(BaseHTTPRequestHandler):
         if not headers or "Cache-Control" not in headers:
             self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
-        self.send_header("Referrer-Policy", "no-referrer" if urlsplit(self.path).path in {"/order-status", "/api/order-status", "/booking-confirmation", "/gift-card-confirmation"} else "same-origin")
+        self.send_header("Referrer-Policy", "no-referrer" if urlsplit(self.path).path in {"/order-status", "/api/order-status", "/booking-confirmation", "/gift-card-confirmation", "/pizza-school-booking"} else "same-origin")
         self.send_header("Content-Security-Policy", "default-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
         explicit = parse_qs(urlsplit(self.path).query).get("lang", [""])[0]
         if explicit in localization.LANGUAGES:
@@ -1147,7 +1160,7 @@ class Handler(BaseHTTPRequestHandler):
                         self.reply(200, admin_page(gifts.admin_view(db, session["csrf"],
                                      query.get("card", [""])[0], query.get("saved") == ["1"])))
                 elif path == "/gift-cards" and self.server.demo_payments:
-                    self.reply(200, layout("Buy a gift card", gifts.purchase_view()))
+                    self.reply(200, layout("Buy a gift card", gifts.purchase_view(school=query.get("for") == ["school"])))
                 elif path == "/gift-card-confirmation":
                     token = query.get("gift", [""])[0]
                     card = db.execute("SELECT * FROM gift_cards WHERE token = ?", (token,)).fetchone() if re.fullmatch(r"[a-f0-9]{48}", token) else None
@@ -1157,6 +1170,10 @@ class Handler(BaseHTTPRequestHandler):
                         self.reply(404, layout("Gift cards", "<h1>Gift card not found.</h1>"))
                 else:
                     self.reply(404, layout("Gift cards", "<h1>Gift cards unavailable</h1>"))
+                return
+            if path in {"/events", "/event-request", "/pizza-school", "/pizza-school-booking", "/dough-kit",
+                        "/admin/events", "/admin/school"}:
+                self.offer_page(db, path, {key: values[0] for key, values in parse_qs(urlsplit(self.path).query).items()})
                 return
             if path == "/unsubscribe":
                 token = parse_qs(urlsplit(self.path).query).get("mail", [""])[0]
@@ -1279,7 +1296,7 @@ class Handler(BaseHTTPRequestHandler):
                 output = []
                 menu, reviews = catalog.load(db), allergens.load(db)
                 category_order = {name: index for index, name in enumerate(catalog.categories(db))}
-                current = monthly.offer(db, menu)
+                current, ahead = monthly.offer(db, menu), preorder.offers(db)
                 for key, item in sorted(monthly.listed(menu, current).items(), key=lambda pair: category_order[pair[1]["category"]]):
                     groups = []
                     for index, group in enumerate(menu_options.groups(key)):
@@ -1311,6 +1328,9 @@ class Handler(BaseHTTPRequestHandler):
                         special = {field: current[field] for field in ("active", "starts", "until", "next_starts")}
                         special["next"] = self.menu_text(upcoming, "name", language) if upcoming else ""
                         available = available and current["active"]
+                    advance = ahead.get(key)
+                    if advance:
+                        available = available and any(advance["left"].values())
                     base_allergens, approved = allergens.base_status(item, menu, reviews)
                     image_url = ""
                     if item.get("has_image"):
@@ -1318,7 +1338,7 @@ class Handler(BaseHTTPRequestHandler):
                     elif item.get("generated_photo"):
                         image_url = f"/dish-photos/{key}.webp?v={PHOTO_VERSIONS.get(key, 0)}"
                     output.append(dict(
-                        item, available=available, monthly=special, groups=groups, **menu_tags.labels(item, MENU.get(key)),
+                        item, available=available, monthly=special, preorder=advance, groups=groups, **menu_tags.labels(item, MENU.get(key)),
                         category=localization.translate(item["category"], language),
                         category_key=item["category"],
                         name=self.menu_text(item, "name", language),
@@ -1415,6 +1435,9 @@ class Handler(BaseHTTPRequestHandler):
                     self.redirect(bookings.private_url(token))
                 else:
                     self.reply(status, layout("Book a table", bookings.booking_view(db, form, error)))
+            return
+        if path in {"/events", "/event-request", "/pizza-school"} and self.headers.get_content_type() == "application/x-www-form-urlencoded":
+            self.offer_form(path, raw)
             return
         if path == "/gift-cards" and self.server.demo_payments and self.headers.get_content_type() == "application/x-www-form-urlencoded":
             try:
@@ -1553,11 +1576,12 @@ class Handler(BaseHTTPRequestHandler):
                     customer_memory.finalize(db, row["reference"])
             self.redirect(receipt_url(row["receipt_token"]))
             return
-        if path not in {"/admin/login", "/admin/logout", "/admin/menu", "/admin/menu-edit", "/admin/menu-create", "/admin/menu-category", "/admin/menu-monthly",
+        if path not in {"/admin/login", "/admin/logout", "/admin/menu", "/admin/menu-edit", "/admin/menu-create", "/admin/menu-category", "/admin/menu-monthly", "/admin/menu-preorder",
                         "/admin/status", "/admin/pause", "/admin/hours", "/admin/special-hours", "/admin/delivery",
                         "/admin/bookings/settings", "/admin/bookings/status", "/admin/bookings/move", "/admin/location", "/admin/allergens",
                         "/admin/showcase/photo", "/admin/showcase/review", "/admin/showcase/social",
-                        "/admin/gift-cards/redeem", "/admin/gift-cards/find", "/admin/club", "/admin/newsletter"}:
+                        "/admin/gift-cards/redeem", "/admin/gift-cards/find", "/admin/club", "/admin/newsletter",
+                        "/admin/events", "/admin/school"}:
             self.json(404, {"error": "Page not found."})
             return
         if self.headers.get_content_type() != "application/x-www-form-urlencoded":
@@ -1614,6 +1638,16 @@ class Handler(BaseHTTPRequestHandler):
                     self.redirect("/admin/newsletter?sent=1")
                 else:
                     self.reply(200, admin_page(newsletter.admin_view(db, session["csrf"], form, preview=True)))
+                return
+            if path in {"/admin/events", "/admin/school"}:
+                module = events if path == "/admin/events" else school
+                try:
+                    module.update(db, form)
+                except ValueError as error:
+                    self.reply(400, admin_page(module.admin_view(db, session["csrf"], error=str(error), form=form)))
+                    return
+                db.commit()
+                self.redirect(path + "?saved=1")
                 return
             if path == "/admin/club":
                 try:
@@ -1717,7 +1751,8 @@ class Handler(BaseHTTPRequestHandler):
                 db.commit()
                 self.redirect("/admin?" + urlencode(query | {"saved": 1}) + "#menu-admin")
                 return
-            elif path in ("/admin/hours", "/admin/special-hours", "/admin/menu-edit", "/admin/menu-monthly", "/admin/location", "/admin/delivery"):
+            elif path in ("/admin/hours", "/admin/special-hours", "/admin/menu-edit", "/admin/menu-monthly",
+                          "/admin/menu-preorder", "/admin/location", "/admin/delivery"):
                 try:
                     if path == "/admin/hours":
                         operations.update_hours(db, form)
@@ -1729,6 +1764,8 @@ class Handler(BaseHTTPRequestHandler):
                         location.save(db, form)
                     elif path == "/admin/menu-monthly":
                         monthly.save(db, form)
+                    elif path == "/admin/menu-preorder":
+                        preorder.save(db, form)
                     else:
                         catalog.update(db, form)
                 except ValueError as error:
@@ -1739,6 +1776,8 @@ class Handler(BaseHTTPRequestHandler):
                     self.redirect(f'/admin?saved=1&edit={form["item"]}#menu-admin')
                 elif path == "/admin/menu-monthly":
                     self.redirect("/admin?" + urlencode({"saved": 1, "category": monthly.CATEGORY}) + "#menu-admin")
+                elif path == "/admin/menu-preorder":
+                    self.redirect("/admin?" + urlencode({"saved": 1, "category": catalog.load(db)[form["item"]]["category"]}) + "#menu-admin")
                 elif path == "/admin/location":
                     self.server.refresh_footer(db)
                     self.redirect("/admin?saved=1#location-admin")
@@ -1761,6 +1800,65 @@ class Handler(BaseHTTPRequestHandler):
                 return
             db.commit()
             self.redirect("/admin")
+
+    def offer_page(self, db, path, query):
+        """The pages for events, the pizza school and the dough kit, for guests and staff."""
+        if path.startswith("/admin/"):
+            session = self.session(db)
+            if not session:
+                self.redirect("/admin/login")
+                return
+            module = events if path == "/admin/events" else school
+            self.reply(200, admin_page(module.admin_view(db, session["csrf"], saved=query.get("saved") == "1")))
+        elif path == "/events":
+            self.reply(200, layout("Events & catering", events.form_view()))
+        elif path == "/pizza-school":
+            self.reply(200, layout("Pizza school", school.page(db, query, gift_cards=self.server.demo_payments)))
+        elif path == "/dough-kit":
+            self.reply(200, layout("Dough kit", preorder.page(catalog.load(db))))
+        else:
+            event = path == "/event-request"
+            row = events.by_token(db, query.get("request")) if event else school.by_token(db, query.get("booking"))
+            title = "Your event enquiry" if event else "Pizza school"
+            if not row:
+                self.reply(404, layout(title, "<h1>Page not found</h1>"))
+                return
+            view = events.request_view if event else school.confirmation_view
+            self.reply(200, layout(title, view(row, location.view(location.load(db), compact=True))))
+
+    def offer_form(self, path, raw):
+        """A guest's event enquiry, their answer to an offer, or a pizza school booking."""
+        try:
+            form = {key: values[0] for key, values in parse_qs(raw, max_num_fields=12).items()}
+        except ValueError:
+            self.reply(400, layout("Page not found", "<h1>Invalid form.</h1>"))
+            return
+        with database(self.server.db_path) as db:
+            db.write_lock()
+            row = events.by_token(db, form.get("request")) if path == "/event-request" else None
+            if path == "/event-request" and not row:
+                self.reply(404, layout("Your event enquiry", "<h1>Page not found</h1>"))
+                return
+            try:
+                if path == "/events":
+                    target = events.private_url(events.send(db, form))
+                elif path == "/event-request":
+                    events.answer(db, row, form)
+                    target = events.private_url(row["token"])
+                else:
+                    target = school.private_url(school.book(db, form, gift_cards=self.server.demo_payments))
+            except ValueError as error:
+                if path == "/events":
+                    page = layout("Events & catering", events.form_view(form, str(error)))
+                elif path == "/event-request":
+                    page = layout("Your event enquiry", events.request_view(
+                        row, location.view(location.load(db), compact=True), str(error)))
+                else:
+                    page = layout("Pizza school", school.page(db, form, str(error), gift_cards=self.server.demo_payments))
+                self.reply(400, page)
+                return
+            db.commit()
+        self.redirect(target)
 
     def allow_customer(self, email=""):
         """Limit guesses per account and per address, apart from the admin login's limit."""
@@ -2052,6 +2150,11 @@ class Handler(BaseHTTPRequestHandler):
                     monthly.check(db, menu, items, pickup)
                 except ValueError as error:
                     self.json(409, {"code": "monthly_unavailable", "error": str(error)})
+                    return
+                try:
+                    preorder.check(db, items, pickup)
+                except ValueError as error:
+                    self.json(409, {"code": "preorder_unavailable", "error": str(error)})
                     return
                 receipt_token = secrets.token_hex(24)
                 unavailable = {row[0] for row in db.execute("SELECT item_id FROM sold_out")}

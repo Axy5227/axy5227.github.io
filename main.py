@@ -247,7 +247,8 @@ async def proxy_restaurant(request):
 
 RESTAURANT_PAGES = (
     "/book", "/booking-confirmation", "/club", "/privacy", "/unsubscribe", "/order-status", "/gift-cards",
-    "/gift-card-confirmation", "/payment", "/betaling", "/gallery-image",
+    "/gift-card-confirmation", "/events", "/event-request", "/pizza-school", "/pizza-school-booking", "/dough-kit",
+    "/payment", "/betaling", "/gallery-image",
     "/menu-image", "/admin", "/admin/{path:path}", "/api/{path:path}",
     "/dish-photos/{path:path}",
 )

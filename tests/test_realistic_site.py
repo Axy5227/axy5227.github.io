@@ -27,9 +27,10 @@ class RealisticSiteTests(unittest.TestCase):
                     address = f"http://127.0.0.1:{server.server_port}"
                     guest, staff = build_opener(), build_opener(HTTPCookieProcessor())
                     staff.open(address + "/admin/login", urlencode({"username": "Testadmin", "password": "admin123"}).encode()).close()
-                    pages = [(guest, page) for page in ("/", "/club", "/book", "/gift-cards", "/privacy", "/admin/login")]
+                    pages = [(guest, page) for page in ("/", "/club", "/book", "/gift-cards", "/events", "/pizza-school", "/dough-kit",
+                                                 "/privacy", "/admin/login")]
                     pages += [(staff, "/admin" + page) for page in (
-                        "", "/club", "/newsletter", "/gift-cards", "/bookings", "/allergens", "/showcase")]
+                        "", "/club", "/newsletter", "/gift-cards", "/bookings", "/allergens", "/showcase", "/events", "/school")]
                     for language in localization.LANGUAGES:
                         for browser, page in pages:
                             with browser.open(f"{address}{page}?lang={language}") as response:

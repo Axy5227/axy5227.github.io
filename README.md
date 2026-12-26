@@ -92,6 +92,15 @@ gør det samme manuelt og fjerner desuden alle rettigheder for de to roller.
 - **Månedens pizza** (`monthly.py`): `monthly_pizzas` peger fra en måned (`2027-01`) på en ret i
   kategorien *Pizza of the month*. Retter i den kategori vises og sælges kun i deres måned, og
   afhentningen skal også ligge i måneden. Månederne vælges i admin under *Menu editor*.
+- **Arrangementer og catering** (`events.py`): `event_requests` gemmer gæstens forespørgsel og personalets
+  tilbud. Gæsten læser og besvarer tilbuddet på en privat side. Der sendes ingen e-mail. Personalet svarer
+  under *Event enquiries* i admin.
+- **Pizzaskolen** (`school.py`): `class_evenings` er aftenerne og `class_bookings` pladserne. Pladserne tælles
+  under skrivelåsen, så en aften ikke kan overbookes. Et gavekort kan betale, og beløbet føres tilbage, hvis
+  bookingen eller aftenen aflyses. Aftenerne styres under *Pizza school* i admin.
+- **Retter, der bestilles i forvejen** (`preorder.py`): `dish_rules` siger, hvor mange dage før en ret skal
+  bestilles, og hvor mange køkkenet laver pr. dag. Dejkittet har en regel fra start. Reglerne ændres i admin
+  under *Menu editor*. Opskriften ligger på `/dough-kit`.
 - **Køkkenets allergengodkendelser** i `allergen_reviews` er et bevidst øjebliksbillede
   med fingeraftryk, så en ændret opskrift kræver ny godkendelse.
 - **Bordene i en booking** ligger i `booking_tables` (én række pr. bord). Postgres

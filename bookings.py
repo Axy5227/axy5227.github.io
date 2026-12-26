@@ -421,7 +421,8 @@ def large_party_help(db, max_party):
     phone = location.load(db)["phone"]
     call = (f' <a href="tel:{escape(location.dial(phone), quote=True)}">{escape(phone)}</a>' if phone else "")
     return (f'<p class="field-help" id="large-party-help"><span>For {max_party + 1} or more guests, '
-            f'please call the restaurant.</span>{call}</p>')
+            f'please call the restaurant.</span>{call} '
+            '<a href="/events">Or ask for an event offer</a></p>')
 
 
 def booking_view(db, fields, message=""):

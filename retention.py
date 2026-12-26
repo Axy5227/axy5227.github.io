@@ -1,4 +1,4 @@
-"""Storage limitation: personal details on old orders and bookings are removed.
+"""Storage limitation: personal details on old orders, bookings and event enquiries are removed.
 
 The restaurant needs a guest's name, phone, note and address to prepare,
 deliver and seat them. A year later only the amounts, food and times are
@@ -31,4 +31,9 @@ def purge(db, instant=None):
                         (day,)).rowcount
     bookings = db.execute("""UPDATE bookings SET name = '', phone = '', note = ''
                              WHERE ends_at < ? AND (name <> '' OR phone <> '' OR note <> '')""", (day,)).rowcount
+    # Pizza school evenings and events are kept for the statistics, but without the guests.
+    db.execute("""UPDATE class_bookings SET name = '', phone = '', note = '' WHERE name <> ''
+                  AND evening_id IN (SELECT id FROM class_evenings WHERE ends_at < ?)""", (day,))
+    db.execute("""UPDATE event_requests SET name = '', phone = '', email = '', company = '', message = '', offer = ''
+                  WHERE event_date < ? AND name <> ''""", (day,))
     return orders, bookings

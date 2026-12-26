@@ -9,6 +9,7 @@ SECTIONS = (
     ("What we save", (
         "Your account: name, email, language, the phone number from your latest order, and a coded form of your password. We use it to sign you in and fill in your order.",
         "Your orders: name, phone number, food, and the address for delivery. We use them to prepare and deliver your food.",
+        "Your bookings and event enquiries: name, phone number, number of guests and what you write to us, and for events also your email and company. We use them to plan the evening and to write an offer.",
         "Your prize from the wheel, your points, and the discounts you have used.",
         "The day and month of your birthday, if you give them, to give you a free dessert. We never ask for the year.",
         "Your answer about the newsletter, with the words you saw and the time. We send the newsletter only if you say yes.",
@@ -16,7 +17,7 @@ SECTIONS = (
     ("How long we keep it", (
         "Your account and your newsletter answers are kept until you delete the account, or until it has not been used for two years.",
         "Orders stay with the restaurant when you delete your account, but without a link to it.",
-        "One year after an order or a table booking, we remove your name, phone number, note and address from it.",
+        "One year after an order, a booking or an event, we remove your name, contact details, address and what you wrote from it.",
         "After you delete an account that has spun the wheel, a coded form of your email is kept for up to 90 days from the spin, so that each email gets one prize.",
     )),
     ("Who handles it", (

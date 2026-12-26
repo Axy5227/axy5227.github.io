@@ -6,6 +6,9 @@ import secrets
 
 
 VALUES = (100000, 250000, 500000, 1000000)
+# One and two places at the pizza school.
+SCHOOL_PRICE = 690000
+SCHOOL_VALUES = (SCHOOL_PRICE, 2 * SCHOOL_PRICE)
 
 
 def initialize(db):
@@ -64,7 +67,7 @@ def event(db, card_id, key, kind, amount, before, after, reference=""):
 
 def purchase(db, form):
     key, amount = form.get("request_key", ""), integer(form.get("amount", ""))
-    if not valid_key(key) or amount not in VALUES:
+    if not valid_key(key) or amount not in VALUES + SCHOOL_VALUES:
         raise ValueError("Choose a valid gift card amount.")
     existing = db.execute("SELECT token FROM gift_cards WHERE request_key = ?", (key,)).fetchone()
     if existing:
@@ -110,28 +113,36 @@ def redeem(db, form):
     return card["id"]
 
 
-def return_order_credit(db, reference):
+def return_credit(db, paid_key, refund_key, reference=""):
+    """Put the amount of one debit back on its card, once."""
     row = db.execute("""SELECT e.card_id, e.amount, c.balance FROM gift_events e
                         JOIN gift_cards c ON c.id = e.card_id
                         WHERE e.request_key = ? AND NOT EXISTS (SELECT 1 FROM gift_events WHERE request_key = ?)""",
-                     ("order:" + reference, "refund:" + reference)).fetchone()
+                     (paid_key, refund_key)).fetchone()
     if row:
         after = row["balance"] + row["amount"]
         db.execute("UPDATE gift_cards SET balance = ? WHERE id = ?", (after, row["card_id"]))
-        event(db, row["card_id"], "refund:" + reference, "Returned after cancellation",
+        event(db, row["card_id"], refund_key, "Returned after cancellation",
               row["amount"], row["balance"], after, reference)
 
 
-def purchase_view(error=""):
+def return_order_credit(db, reference):
+    return_credit(db, "order:" + reference, "refund:" + reference, reference)
+
+
+def purchase_view(error="", *, school=False):
     alert = f'<p class="error" role="alert">{escape(error)}</p>' if error else ""
-    options = "".join(f'<option value="{amount}">{money(amount)}</option>' for amount in VALUES)
+    def options(amounts, chosen=None):
+        return "".join(f'<option value="{amount}"{" selected" if amount == chosen else ""}>{money(amount)}</option>'
+                       for amount in amounts)
     return f"""<section class="panel login gift-panel">
       <h1>Buy a gift card</h1>
       <p>The gift card code will appear on the confirmation page. Write it down or save the confirmation link.</p>
       {alert}
       <form method="post" action="/gift-cards">
         <input type="hidden" name="request_key" value="{secrets.token_hex(16)}">
-        <label><span id="gift-amount-label">Gift card amount</span><select name="amount" aria-labelledby="gift-amount-label">{options}</select></label>
+        <label><span id="gift-amount-label">Gift card amount</span><select name="amount" aria-labelledby="gift-amount-label">{options(VALUES)}
+          <optgroup label="Pizza school, one or two places">{options(SCHOOL_VALUES, SCHOOL_PRICE if school else None)}</optgroup></select></label>
         <button>Buy gift card</button>
       </form>
     </section>"""
@@ -187,7 +198,7 @@ def admin_view(db, csrf, selected="", saved=False, error=""):
           <form method="post" action="/admin/gift-cards/redeem">{form_token}
             <input type="hidden" name="request_key" value="{secrets.token_hex(16)}">
             <label>Gift card code<input name="code" autocomplete="off" maxlength="32" required></label>
-            <label>Amount in VND<input name="amount" type="number" min="1" max="1000000" step="1" required></label>
+            <label>Amount in VND<input name="amount" type="number" min="1" max="{max(VALUES + SCHOOL_VALUES)}" step="1" required></label>
             <button>Record redemption</button>
           </form>
         </section>

@@ -36,5 +36,6 @@
   {"id": "pizza-for-two", "category": "Meal deals", "name": "Pizza for Two", "description": "Two regular pizzas and two drinks. Choose each pizza and drink.", "price": 319000, "servings": "Serves 2", "feature": "Meal deal", "default_photo": true},
   {"id": "family-pizza-box", "category": "Meal deals", "name": "Family Pizza Box", "description": "Three regular pizzas, rosemary focaccia and two drinks. Choose each pizza and drink.", "price": 499000, "servings": "Serves 3–4", "included": ["focaccia"], "default_photo": true},
   {"id": "chanterelle", "category": "Pizza of the month", "name": "Chanterelle & Västerbotten", "description": "Butter-fried chanterelles, aged Västerbotten cheese, thyme and crème fraîche on our 48-hour dough.", "price": 219000, "allergens": ["Wheat", "Milk"], "generated_photo": true},
-  {"id": "smoked-salmon", "category": "Pizza of the month", "name": "Cold-Smoked Salmon & Dill", "description": "Cold-smoked salmon, crème fraîche, dill and lemon on our 48-hour dough.", "price": 229000, "allergens": ["Wheat", "Milk", "Fish"]}
+  {"id": "smoked-salmon", "category": "Pizza of the month", "name": "Cold-Smoked Salmon & Dill", "description": "Cold-smoked salmon, crème fraîche, dill and lemon on our 48-hour dough.", "price": 229000, "allergens": ["Wheat", "Milk", "Fish"]},
+  {"id": "dough-kit", "category": "Take home", "name": "Dough Kit for Two", "description": "Two balls of our 48-hour dough, tomato sauce, flour and a recipe for your own oven or frying pan.", "price": 149000, "allergens": ["Wheat"], "servings": "Makes 2 pizzas"}
 ]
