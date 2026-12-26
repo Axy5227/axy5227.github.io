@@ -65,6 +65,7 @@ ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/favicon.ico": ("favicon.ico", "image/vnd.microsoft.icon"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
+    "/account.js": ("account.js", "text/javascript; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/tracking.js": ("tracking.js", "text/javascript; charset=utf-8"),
     "/admin.js": ("admin.js", "text/javascript; charset=utf-8"),
@@ -331,11 +332,14 @@ def layout(title, body, *, admin_subpage=False):
         back = ('<a class="button secondary admin-back" href="/admin">'
                 '<span aria-hidden="true">←</span><span>Back to admin</span></a>')
         languages = f'<div class="admin-subpage-tools">{back}{languages}</div>'
+    staff = title == "Admin"
+    script = "" if staff else '<script src="/account.js" defer></script>'
+    account = "" if staff else club.ACCOUNT_LINK
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light">
-    <title>{escape(title)} | Nordic Napels</title><link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/style.css"></head>
+    <title>{escape(title)} | Nordic Napels</title><link rel="icon" href="/favicon.ico"><link rel="stylesheet" href="/style.css">{script}</head>
     <body><header class="site-head"><div class="wrap mast"><a class="brand" href="/">Nordic Napels</a>
-    <a href="/">Back to menu</a></div></header><main class="wrap staff">{languages}{body}</main><!-- site-footer --></body></html>'''
+    <a href="/">Back to menu</a>{account}</div></header><main class="wrap staff">{languages}{body}</main><!-- site-footer --></body></html>'''
 
 
 def admin_page(body):
@@ -1052,7 +1056,8 @@ class Handler(BaseHTTPRequestHandler):
                         self.server.refresh_footer(db)
                         prizes = wheel.on_offer(db)
                         offer, popup = club.offer(prizes), club.popup(db, prizes, self.language())
-                    for marker, value in ((b"<!-- hero-directions -->", footer.directions(contact)),
+                    for marker, value in ((b"<!-- account-link -->", club.ACCOUNT_LINK),
+                                          (b"<!-- hero-directions -->", footer.directions(contact)),
                                           *zip((b"<!-- club-title -->", b"<!-- club-text -->", b"<!-- club-button -->",
                                                 b"<!-- club-cart -->"), offer),
                                           (b"<!-- club-popup -->", popup),
