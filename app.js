@@ -811,15 +811,18 @@ function clubSession() {
 }
 async function refreshClub() {
   let account = { signed_in: false };
+  let answered = true;
   try {
     const session = clubSession();
     if (session.session) {
       const response = await fetch(sitePrefix + "/api/club/me", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(session)
       });
+      answered = response.ok;
       if (response.ok) account = await response.json();
     }
-  } catch {}
+  } catch { answered = false; }
+  if (answered) document.dispatchEvent(new CustomEvent("club-account", { detail: account }));
   state.club = account;
   showRewards();
   const reward = account.rewards?.[0];

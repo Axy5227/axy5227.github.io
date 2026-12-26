@@ -392,6 +392,12 @@ def money(amount):
     return f"{amount:,} VND".replace(",", ".")
 
 
+# The top bar's way in to the club. account.js shows the customer's name when they are signed in.
+ACCOUNT_LINK = """<a class="account-link" id="account-link" href="/club#signin-title">
+        <span class="account-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="3.9"/><path d="M4.4 20.4c.7-4 3.7-6.2 7.6-6.2s6.9 2.2 7.6 6.2"/></svg><span class="account-initial" data-user-content></span></span>
+        <span class="account-label">Sign in</span></a>"""
+
+
 def terms(db):
     limits = wheel.settings(db)
     return (f"Valid for {limits['days']} days on orders of at least {money(limits['minimum'])} before delivery. "
@@ -458,7 +464,9 @@ def page(db, language, *, test_login=False):
       <noscript><p class="error">Enable JavaScript in your browser to use the customer club.</p></noscript>
       <p id="club-status" role="status" hidden></p>
       <div id="club-intro" hidden><p class="club-lead">{lead}</p>
-        <p class="field-help">{terms(db)}</p></div>
+        <p class="field-help">{terms(db)}</p>
+        <p class="club-ways"><a class="button primary" href="#signup-title">Create account</a>
+          <a class="button secondary" href="#signin-title">Sign in</a></p></div>
       <section id="club-mail" class="panel" aria-labelledby="mail-title" hidden>
         <h2 id="mail-title" tabindex="-1">Confirm your email</h2>
         <p id="mail-reason"></p>
@@ -472,7 +480,7 @@ def page(db, language, *, test_login=False):
       {wheel_section}
       <section id="club-guest" hidden>
         <div class="login-layout">
-          <section class="panel login" aria-labelledby="signup-title"><h2 id="signup-title">Create account</h2>
+          <section class="panel login" aria-labelledby="signup-title"><h2 id="signup-title" tabindex="-1">Create account</h2>
             <form id="club-signup" method="post">
               <p class="error" role="alert" hidden></p>
               <label>Name<input name="name" autocomplete="name" maxlength="80" required></label>
@@ -484,7 +492,7 @@ def page(db, language, *, test_login=False):
               <p class="field-help">We save your name, email and orders on your account. You can delete the account at any time.</p>
               <p class="field-help"><a href="/privacy">Privacy</a></p>
             </form></section>
-          <div class="signin-column"><section class="panel login" aria-labelledby="signin-title"><h2 id="signin-title">Sign in</h2>
+          <div class="signin-column"><section class="panel login" aria-labelledby="signin-title"><h2 id="signin-title" tabindex="-1">Sign in</h2>
             <form id="club-login" method="post">
               <p class="error" role="alert" hidden></p>
               <label>Email<input name="email" type="email" autocomplete="username" maxlength="254" required></label>

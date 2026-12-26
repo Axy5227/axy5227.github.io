@@ -174,6 +174,7 @@
     find("club-guest").hidden = find("club-intro").hidden = account.signed_in;
     showWheel(account);
     find("club-account").hidden = !account.signed_in;
+    document.dispatchEvent(new CustomEvent("club-account", { detail: account }));
     if (!account.signed_in) return;
     find("account-name").textContent = account.name;
     find("account-email").textContent = account.email;
@@ -340,10 +341,30 @@
     }
   });
 
+  const PLACES = ["signin-title", "signup-title", "account-title"];
+  // False when that part is hidden, such as the sign-in form for a customer who is signed in.
+  function open(title) {
+    if (!PLACES.includes(title) || !find(title).offsetParent) return false;
+    find(title).scrollIntoView();
+    find(title).focus({ preventScroll: true });
+    return true;
+  }
+  // The links also work when the address already ends with the same place.
+  document.addEventListener("click", event => {
+    const link = event.target.closest("a[href]");
+    if (!link || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (link.pathname === location.pathname && open(link.hash.slice(1))) event.preventDefault();
+  });
+
   async function start() {
     const address = new URL(location.href);
     const token = address.searchParams.get("confirm");
-    if (!token) return show();
+    if (!token) {
+      await show();
+      // The forms are hidden while the page loads, so the browser cannot go to them by itself.
+      open(location.hash.slice(1));
+      return;
+    }
     // The link works once, so it is taken out of the address before the page can be reloaded.
     address.searchParams.delete("confirm");
     history.replaceState(null, "", address);
