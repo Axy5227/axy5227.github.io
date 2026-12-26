@@ -231,7 +231,7 @@ def page(db, form=None, error="", *, gift_cards=True):
     return f"""<div class="offer-page"><h1>Pizza school</h1>
       <p class="offer-lead">One evening, one dough, your own pizza. Our chefs show you how to stretch, top and bake it in a 485°C oven.</p>
       <div class="offer-columns">
-        <div><img src="/team.webp" alt="Four pizza chefs in denim aprons, each holding a pizza">
+        <div><img src="/school.webp" width="1160" height="773" alt="Two hands pressing out pizza dough on a floured marble table">
           <h2>Choose an evening</h2><p class="field-help">Vietnam local time</p>{listed}</div>
         <section class="panel" id="book">{body}{give}</section>
       </div></div>"""

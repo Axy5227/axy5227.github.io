@@ -85,6 +85,7 @@ ASSETS = {
     "/crust.webp": ("crust.webp", "image/webp"),
     "/crust-mobile.webp": ("crust-mobile.webp", "image/webp"),
     "/team.webp": ("team.webp", "image/webp"),
+    "/school.webp": ("school.webp", "image/webp"),
     "/grain.webp": ("grain.webp", "image/webp"),
     "/menu-photos.webp": ("menu-photos.webp", "image/webp"),
     "/seasonal-photos.webp": ("seasonal-photos.webp", "image/webp"),

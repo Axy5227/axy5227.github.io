@@ -787,7 +787,7 @@ label .month-name, label .month-name span { display: inline; }
 .offer-page h2 strong, .event-card h2 strong { font-weight: inherit; }
 .offer-lead { max-width: 36em; margin-top: 1rem; font-size: 1.12rem; }
 .offer-columns { display: grid; grid-template-columns: 6fr 5fr; gap: 2.5rem clamp(2rem, 5vw, 4rem); align-items: start; margin-top: 2.8rem; }
-.offer-columns img { display: block; width: 100%; aspect-ratio: 3/2; object-fit: cover; }
+.offer-columns img { display: block; width: 100%; height: auto; aspect-ratio: 3/2; object-fit: cover; }
 .offer-columns img + h2 { margin-top: 2.2rem; }
 .offer-columns .panel { border-radius: 4px; scroll-margin-top: calc(var(--head-h) + 1rem); }
 .offer-columns form { margin-top: 1.2rem; }
