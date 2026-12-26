@@ -89,6 +89,9 @@ gør det samme manuelt og fjerner desuden alle rettigheder for de to roller.
   fylder kun tabellerne med retter, der ikke findes endnu, og overskriver aldrig
   noget. En database fra før menutabellerne får sin gamle tabel `menu_overrides`
   flyttet ind i tabellerne én gang, hvorefter den slettes.
+- **Månedens pizza** (`monthly.py`): `monthly_pizzas` peger fra en måned (`2027-01`) på en ret i
+  kategorien *Pizza of the month*. Retter i den kategori vises og sælges kun i deres måned, og
+  afhentningen skal også ligge i måneden. Månederne vælges i admin under *Menu editor*.
 - **Køkkenets allergengodkendelser** i `allergen_reviews` er et bevidst øjebliksbillede
   med fingeraftryk, så en ændret opskrift kræver ny godkendelse.
 - **Bordene i en booking** ligger i `booking_tables` (én række pr. bord). Postgres

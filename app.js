@@ -16,6 +16,7 @@ const checkoutOpen = document.querySelector("#checkout-open");
 const pickupMode = document.querySelector("#pickup-mode");
 const pickupDate = document.querySelector("#pickup-date");
 const pickupSlot = document.querySelector("#pickup-time");
+const pickupLimit = document.querySelector("#pickup-limit");
 const pickupSlots = document.querySelector("#pickup-slots");
 const checkoutFields = document.querySelector(".checkout-fields");
 const review = document.querySelector("#order-review");
@@ -36,6 +37,7 @@ const shopDateFormat = new Intl.DateTimeFormat(document.documentElement.lang, {
   timeZone: "Asia/Ho_Chi_Minh", weekday: "short", month: "short", day: "numeric"
 });
 const nav = document.querySelector(".mast nav");
+const monthlyBand = document.querySelector("#monthly");
 const menuFilters = document.querySelector("#menu-filters");
 const cart = document.querySelector("#bestilling");
 const dishDialog = document.querySelector("#dish-dialog");
@@ -404,7 +406,14 @@ function replaceOptions(select, options, previous) {
 }
 
 function updatePickupOptions(preferAvailable = false) {
-  const scheduled = state.window?.scheduled_slots || [];
+  // The pizza of the month must also be collected in its own month.
+  const lastDay = [...state.cart.keys()].map(id => state.menu.find(item => item.id === id.split(".")[0])?.monthly?.until)
+    .filter(Boolean).sort()[0];
+  const scheduled = (state.window?.scheduled_slots || []).filter(value => !lastDay || value.slice(0, 10) <= lastDay);
+  pickupLimit.hidden = !lastDay;
+  if (lastDay) pickupLimit.textContent = t("The pizza of the month can be collected until {date}.", {
+    date: calendarText(lastDay, { day: "numeric", month: "long" })
+  });
   const remembered = state.request?.pickupAt;
   const slots = remembered && !scheduled.includes(remembered) ? [...scheduled, remembered].sort() : scheduled;
   pickupMode.options[0].disabled = !state.window?.available && !state.request;
@@ -626,11 +635,46 @@ function dishRow(item) {
   return row;
 }
 
+// "31 January" for a plain date such as 2027-01-31.
+function calendarText(day, options) {
+  return new Intl.DateTimeFormat(document.documentElement.lang, { timeZone: "UTC", ...options }).format(new Date(day + "T00:00:00Z"));
+}
+
+// The pizza of the month has its own place above the menu.
+function renderMonthly(item) {
+  monthlyBand.replaceChildren();
+  if (!item) return;
+  const { active, starts, until, next, next_starts } = item.monthly;
+  const dayMonth = { day: "numeric", month: "long" };
+  const add = dishAction(item);
+  if (item.available) add.querySelector(".dish-action-label").textContent = t("Add to cart");
+  monthlyBand.dataset.item = item.id;
+  monthlyBand.dataset.search = [item.name, item.category, item.description].join(" ");
+  monthlyBand.dataset.tags = item.tags.join(" ");
+  const heading = element("h3");
+  heading.id = "monthly-title";
+  heading.append(action(item.name, () => chooseDish(item, true, add), "dish-details-button"));
+  const dates = [t(active ? "On the menu until {date}." : "On the menu from {date}.", { date: calendarText(active ? until : starts, dayMonth) })];
+  if (next) dates.push(t("From {date}: {dish}.", { date: calendarText(next_starts, dayMonth), dish: next }));
+  const body = element("div");
+  body.append(element("p", t("Pizza of the month") + " · " + calendarText(starts, { month: "long" }), "monthly-label"),
+  heading, element("p", item.description), element("p", dates.join(" "), "monthly-label"));
+  const controls = element("div", "", "dish-actions");
+  controls.append(element("strong", menuPrice(item)));
+  if (active) controls.append(add);
+  body.append(controls);
+  const photo = dishPhoto(item);
+  monthlyBand.classList.toggle("without-photo", !photo);
+  monthlyBand.append(...(photo ? [photo] : []), body);
+}
+
 function renderMenu() {
+  renderMonthly(state.menu.find(item => item.monthly));
   menuItems.replaceChildren();
   categories.replaceChildren();
   const groups = new Map();
   for (const item of state.menu) {
+    if (item.monthly) continue;
     if (!groups.has(item.category_key)) groups.set(item.category_key, []);
     groups.get(item.category_key).push(item);
   }
@@ -707,15 +751,19 @@ function filterMenu() {
   const words = searchable(menuSearch.value.trim()).split(/\s+/).filter(Boolean);
   const filters = [...menuFilters.querySelectorAll('[aria-pressed="true"]')].map(button => button.dataset.filter);
   const filtering = words.length > 0 || filters.length > 0;
-  let count = 0;
+  const matches = row => {
+    const text = searchable(row.dataset.search);
+    const tags = row.dataset.tags.split(" ");
+    return words.every(word => text.includes(word)) && filters.every(tag => tags.includes(tag));
+  };
+  monthlyBand.hidden = !monthlyBand.firstChild || !matches(monthlyBand);
+  let count = monthlyBand.hidden ? 0 : 1;
   for (const section of menuItems.children) {
     let shown = 0;
     for (const part of section.querySelectorAll(".menu-part")) {
       let inPart = 0;
       for (const row of part.querySelectorAll(".dish")) {
-        const text = searchable(row.dataset.search);
-        const tags = row.dataset.tags.split(" ");
-        row.hidden = !words.every(word => text.includes(word)) || !filters.every(tag => tags.includes(tag));
+        row.hidden = !matches(row);
         if (!row.hidden) inPart++;
       }
       part.hidden = !inPart;
@@ -925,6 +973,7 @@ function renderCart() {
   cartCount.textContent = count;
   state.cartTotal = total;
   updateFulfilment();
+  updatePickupOptions();
   mobileOrder.hidden = !count;
   document.querySelector("#dock-order").hidden = Boolean(count);
   document.querySelector("#cart-empty").hidden = Boolean(count);

@@ -1,5 +1,7 @@
 """Storefront labels: the tomato and white pizzas, and tags guests can filter by."""
 
+import monthly
+
 # Suggested from the ingredient lists in menu.json. They are not a kitchen approval.
 TAGS = {
     "vegetarian": {"margherita", "garden", "marinara", "potato-leek", "focaccia", "buratta", "warm-olives",
@@ -20,6 +22,6 @@ def labels(item, original):
     if pizza:
         base = "rosse" if "tomato" in item["description"].lower() else "bianche"
     tags = [tag for tag, dishes in TAGS.items() if unchanged and item["id"] in dishes]
-    if pizza:
+    if pizza or item["category"] == monthly.CATEGORY:
         tags.append("sourdough")
     return {"base": base, "tags": tags}

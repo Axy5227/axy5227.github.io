@@ -45,6 +45,7 @@ import location
 import menu_options
 import menu_tags
 import migrations
+import monthly
 import newsletter
 import privacy
 import wheel
@@ -90,6 +91,7 @@ ASSETS = {
 ADMIN_FORM_PAGES = {
     "/admin/logout": "/admin", "/admin/status": "/admin", "/admin/pause": "/admin",
     "/admin/menu": "/admin", "/admin/menu-edit": "/admin", "/admin/menu-create": "/admin", "/admin/menu-category": "/admin",
+    "/admin/menu-monthly": "/admin",
     "/admin/hours": "/admin", "/admin/special-hours": "/admin", "/admin/delivery": "/admin", "/admin/location": "/admin",
     "/admin/bookings/settings": "/admin/bookings", "/admin/bookings/status": "/admin/bookings",
     "/admin/bookings/move": "/admin/bookings",
@@ -193,6 +195,7 @@ def initialize(path):
         db.execute("CREATE INDEX IF NOT EXISTS orders_by_pickup ON orders(pickup_at)")
         bookings.initialize(db)
         catalog.initialize(db, MENU_SEED)
+        monthly.initialize(db)
         location.initialize(db)
         allergens.initialize(db)
         if "gift_amount" not in columns:
@@ -457,7 +460,8 @@ def edit_menu(db, token, selected, selected_category="", draft=None):
     categories = {name: [] for name in names}
     open_category = selected_category
     unavailable = {row[0] for row in db.execute("SELECT item_id FROM sold_out")}
-    for key, item in catalog.load(db).items():
+    menu = catalog.load(db)
+    for key, item in menu.items():
         category = item["category"]
         cards = categories.setdefault(category, [])
         if key == selected:
@@ -510,7 +514,7 @@ def edit_menu(db, token, selected, selected_category="", draft=None):
         f'<summary>{escape(category)}</summary><div class="menu-category-dishes">{"".join(cards) or empty_category}</div></details>'
         for category, cards in categories.items()
     )
-    return menu_create_forms(names, token, selected_category, draft) + groups
+    return menu_create_forms(names, token, selected_category, draft) + monthly.admin_form(db, token, menu) + groups
 
 
 ADMIN_ICONS = {
@@ -751,21 +755,30 @@ class ChatUnavailable(Exception):
 def chatbot_context(db):
     """Describe the restaurant from the live database, so answers match the site."""
     menu, reviews = catalog.load(db), allergens.load(db)
+    current = monthly.offer(db, menu)
+    listed = monthly.listed(menu, current)
     sold_out = {row[0] for row in db.execute("SELECT item_id FROM sold_out")}
     lines = ["MENU (prices in Vietnamese dong):"]
     for category in catalog.categories(db):
+        if category == monthly.CATEGORY and not current:
+            continue
         lines.append(f"{category}:")
-        for key, item in menu.items():
+        for key, item in listed.items():
             if item["category"] != category:
                 continue
             details = [money(item["price"]), item.get("description", "")]
             tags = menu_tags.labels(item, MENU.get(key))["tags"]
             details += [label for tag, label in (("vegetarian", "labelled VEGETARIAN"), ("spicy", "spicy")) if tag in tags]
             details.append(allergens.describe(item, menu, reviews))
+            if category == monthly.CATEGORY:
+                details.append(f"only on the menu from {current['starts']} to {current['until']}"
+                               + ("" if current["active"] else ", so it CANNOT be ordered yet"))
             if not item.get("available", True) or key in sold_out:
                 details.append("SOLD OUT today")
             lines.append(f"- {item['name']}: " + "; ".join(part for part in details if part))
     config = operations.settings(db)
+    if current and current["next"]:
+        lines.append(f"The next pizza of the month is {menu[current['next']]['name']}, from {current['next_starts']}.")
     lines.append("OPENING HOURS (Vietnam time):")
     for day, hours in zip(operations.DAYS, config["hours"]):
         lines.append(f"- {day}: " + (f"{hours[0]}-{hours[1]}" if hours else "closed"))
@@ -1261,7 +1274,8 @@ class Handler(BaseHTTPRequestHandler):
                 output = []
                 menu, reviews = catalog.load(db), allergens.load(db)
                 category_order = {name: index for index, name in enumerate(catalog.categories(db))}
-                for key, item in sorted(menu.items(), key=lambda pair: category_order[pair[1]["category"]]):
+                current = monthly.offer(db, menu)
+                for key, item in sorted(monthly.listed(menu, current).items(), key=lambda pair: category_order[pair[1]["category"]]):
                     groups = []
                     for index, group in enumerate(menu_options.groups(key)):
                         choices = []
@@ -1286,6 +1300,12 @@ class Handler(BaseHTTPRequestHandler):
                     included = item.get("included", ())
                     available = not unavailable.intersection((key, *included)) and all(
                         any(choice["available"] for choice in group["choices"]) for group in groups)
+                    special = None
+                    if item["category"] == monthly.CATEGORY:
+                        upcoming = menu.get(current["next"])
+                        special = {field: current[field] for field in ("active", "starts", "until", "next_starts")}
+                        special["next"] = self.menu_text(upcoming, "name", language) if upcoming else ""
+                        available = available and current["active"]
                     base_allergens, approved = allergens.base_status(item, menu, reviews)
                     image_url = ""
                     if item.get("has_image"):
@@ -1293,7 +1313,7 @@ class Handler(BaseHTTPRequestHandler):
                     elif item.get("generated_photo"):
                         image_url = f"/dish-photos/{key}.webp?v={PHOTO_VERSIONS.get(key, 0)}"
                     output.append(dict(
-                        item, available=available, groups=groups, **menu_tags.labels(item, MENU.get(key)),
+                        item, available=available, monthly=special, groups=groups, **menu_tags.labels(item, MENU.get(key)),
                         category=localization.translate(item["category"], language),
                         category_key=item["category"],
                         name=self.menu_text(item, "name", language),
@@ -1528,7 +1548,7 @@ class Handler(BaseHTTPRequestHandler):
                     customer_memory.finalize(db, row["reference"])
             self.redirect(receipt_url(row["receipt_token"]))
             return
-        if path not in {"/admin/login", "/admin/logout", "/admin/menu", "/admin/menu-edit", "/admin/menu-create", "/admin/menu-category",
+        if path not in {"/admin/login", "/admin/logout", "/admin/menu", "/admin/menu-edit", "/admin/menu-create", "/admin/menu-category", "/admin/menu-monthly",
                         "/admin/status", "/admin/pause", "/admin/hours", "/admin/special-hours", "/admin/delivery",
                         "/admin/bookings/settings", "/admin/bookings/status", "/admin/bookings/move", "/admin/location", "/admin/allergens",
                         "/admin/showcase/photo", "/admin/showcase/review", "/admin/showcase/social",
@@ -1692,7 +1712,7 @@ class Handler(BaseHTTPRequestHandler):
                 db.commit()
                 self.redirect("/admin?" + urlencode(query | {"saved": 1}) + "#menu-admin")
                 return
-            elif path in ("/admin/hours", "/admin/special-hours", "/admin/menu-edit", "/admin/location", "/admin/delivery"):
+            elif path in ("/admin/hours", "/admin/special-hours", "/admin/menu-edit", "/admin/menu-monthly", "/admin/location", "/admin/delivery"):
                 try:
                     if path == "/admin/hours":
                         operations.update_hours(db, form)
@@ -1702,6 +1722,8 @@ class Handler(BaseHTTPRequestHandler):
                         operations.update_special_hours(db, form)
                     elif path == "/admin/location":
                         location.save(db, form)
+                    elif path == "/admin/menu-monthly":
+                        monthly.save(db, form)
                     else:
                         catalog.update(db, form)
                 except ValueError as error:
@@ -1710,6 +1732,8 @@ class Handler(BaseHTTPRequestHandler):
                 db.commit()
                 if path == "/admin/menu-edit":
                     self.redirect(f'/admin?saved=1&edit={form["item"]}#menu-admin')
+                elif path == "/admin/menu-monthly":
+                    self.redirect("/admin?" + urlencode({"saved": 1, "category": monthly.CATEGORY}) + "#menu-admin")
                 elif path == "/admin/location":
                     self.server.refresh_footer(db)
                     self.redirect("/admin?saved=1#location-admin")
@@ -2019,6 +2043,11 @@ class Handler(BaseHTTPRequestHandler):
                         self.json(409, {"code": "pickup_unavailable", "error": window["message"]})
                         return
                     pickup = window["pickup_at"]
+                try:
+                    monthly.check(db, menu, items, pickup)
+                except ValueError as error:
+                    self.json(409, {"code": "monthly_unavailable", "error": str(error)})
+                    return
                 receipt_token = secrets.token_hex(24)
                 unavailable = {row[0] for row in db.execute("SELECT item_id FROM sold_out")}
                 if any(unavailable.intersection(item["components"]) for item in items):
