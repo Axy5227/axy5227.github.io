@@ -147,7 +147,7 @@ def page(menu):
     return f"""<div class="offer-page"><h1>Dough kit</h1>
       <p class="offer-lead">Our 48-hour dough, ready for your own kitchen. Order it with the rest of your food, and collect everything together.</p>
       <div class="offer-columns">
-        <div><img src="/crust.webp" alt=""></div>
+        <div><img src="/dough-kit.webp" width="1080" height="720" alt="Balls of pizza dough on a stone table"></div>
         <section><h2>In the box</h2>
           <ul class="offer-list"><li>Two balls of dough, for two pizzas</li><li>Tomato sauce for both</li><li>Flour for the table</li><li>This recipe</li></ul>
           <p>You add the cheese and the toppings. Keep the dough in the fridge, and bake it within two days.</p>

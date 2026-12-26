@@ -198,8 +198,9 @@ class OfferTests(unittest.TestCase):
                 for page in ("/events", "/pizza-school", "/dough-kit"):
                     with guest.open(address + page + "?lang=da") as response:
                         self.assertIn("Hurtige links", response.read().decode())
-                with guest.open(address + "/school.webp") as response:
-                    self.assertEqual(response.headers["Content-Type"], "image/webp")
+                for photo in ("/school.webp", "/dough-kit.webp"):
+                    with guest.open(address + photo) as response:
+                        self.assertEqual(response.headers["Content-Type"], "image/webp")
                 with self.assertRaises(HTTPError) as missing:
                     guest.open(address + "/pizza-school-booking?booking=" + "0" * 48)
                 missing.exception.close()
