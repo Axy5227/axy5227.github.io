@@ -794,6 +794,15 @@ label .month-name, label .month-name span { display: inline; }
 .offer-page .kit-hero img { aspect-ratio: auto; }
 .kit-hero .button { min-height: 56px; padding-inline: 1.9rem; }
 .kit-hero .field-help { margin-top: .9rem; }
+.kit-alone { display: flex; flex-wrap: wrap; gap: .2rem .5rem; margin-top: 1.4rem; }
+.kit-feature .kit-alone { font-size: 1rem; }
+.kit-alone a { margin-right: .4rem; color: inherit; text-decoration: underline; text-underline-offset: 4px; }
+.offer-page .dough-alone { align-items: center; margin-top: 3.6rem; padding-block: 2.6rem; border-block: 1px solid var(--line); scroll-margin-top: 1rem; }
+.dough-alone p { max-width: 30em; margin-top: 1rem; }
+.dough-alone .offer-order { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: 1.4rem; }
+.dough-alone .offer-order strong { font: 500 2.1rem/1 var(--serif); font-feature-settings: "lnum"; }
+.dough-alone .offer-order .button { margin-left: 1rem; }
+.kit-recipe { max-width: 760px; margin-top: 3.6rem; }
 .kit-contents { margin-top: 3.6rem; }
 .kit-contents ul { display: grid; grid-template-columns: repeat(4, 1fr); margin: 1.4rem 0 1.6rem; padding: 0; border-top: 1px solid var(--ink); list-style: none; }
 .kit-contents li { padding: 1.2rem 1rem 0 0; }

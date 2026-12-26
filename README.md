@@ -99,7 +99,7 @@ gør det samme manuelt og fjerner desuden alle rettigheder for de to roller.
   under skrivelåsen, så en aften ikke kan overbookes. Et gavekort kan betale, og beløbet føres tilbage, hvis
   bookingen eller aftenen aflyses. Aftenerne styres under *Pizza school* i admin.
 - **Retter, der bestilles i forvejen** (`preorder.py`): `dish_rules` siger, hvor mange dage før en ret skal
-  bestilles, og hvor mange køkkenet laver pr. dag. Dejkittet har en regel fra start. Reglerne ændres i admin
+  bestilles, og hvor mange køkkenet laver pr. dag. Dejkittet og den løse dejkugle har hver en regel fra start. Reglerne ændres i admin
   under *Menu editor*. Opskriften ligger på `/dough-kit`.
 - **Køkkenets allergengodkendelser** i `allergen_reviews` er et bevidst øjebliksbillede
   med fingeraftryk, så en ændret opskrift kræver ny godkendelse.

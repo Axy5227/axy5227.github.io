@@ -16,7 +16,7 @@ import operations
 
 
 KIT = "dough-kit"
-FIRST = ((KIT, 1, 10),)
+DOUGH = "dough-ball"
 
 
 def initialize(db):
@@ -25,11 +25,17 @@ def initialize(db):
                       days_ahead INTEGER NOT NULL CHECK (days_ahead BETWEEN 1 AND 6),
                       daily_limit INTEGER NOT NULL CHECK (daily_limit > 0))""")
     if migrations.once(db, "2026-12-dough-kit"):
-        known = catalog.load(db)
-        db.executemany("INSERT INTO dish_rules (item_id, days_ahead, daily_limit) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
-                       [rule for rule in FIRST if rule[0] in known])
+        first_rule(db, KIT, 1, 10)
     if migrations.once(db, "2026-12-dough-kit-for-six"):
         fill_the_kit(db)
+    if migrations.once(db, "2026-12-dough-alone"):
+        first_rule(db, DOUGH, 1, 60)
+
+
+def first_rule(db, item_id, days_ahead, daily_limit):
+    if item_id in catalog.load(db):
+        db.execute("INSERT INTO dish_rules (item_id, days_ahead, daily_limit) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
+                   (item_id, days_ahead, daily_limit))
 
 
 def fill_the_kit(db):
@@ -37,7 +43,7 @@ def fill_the_kit(db):
     if db.execute("""UPDATE menu_items SET name = ?, description = ?, price = 450000, details = ? WHERE id = ? AND name = ?
                      AND price = 149000""",
                   ("Dough Kit for Six Pizzas", "Six balls of our 48-hour dough, tomato sauce, mozzarella and pepperoni, "
-                   "with flour and a recipe for your own oven or frying pan.",
+                   "with flour and a recipe for your own oven.",
                    json.dumps({"servings": "Makes 6 pizzas", "generated_photo": True}), KIT, "Dough Kit for Two")).rowcount:
         db.executemany("""INSERT INTO menu_item_allergens (item_id, allergen, position) VALUES (?, ?, ?)
                           ON CONFLICT DO NOTHING""", [(KIT, "Milk", 1), (KIT, "Sulphites", 2)])
@@ -144,12 +150,6 @@ OVEN = (
     "Spread two or three spoonfuls of tomato sauce, and add mozzarella and pepperoni.",
     "Slide the pizza onto the hot stone, and bake it for 6 to 9 minutes, until the rim is brown in spots.",
 )
-PAN = (
-    "Take the dough out of the fridge in the same way, and heat the oven grill.",
-    "Heat a dry, heavy frying pan that can go in the oven until it is very hot.",
-    "Lay the stretched dough in the pan, and add sauce, mozzarella and pepperoni while the base browns for 2 to 3 minutes.",
-    "Move the pan under the grill for 2 to 4 minutes. Stay by the oven, because it goes fast.",
-)
 
 
 PIZZAS = 6
@@ -169,24 +169,37 @@ def numbers(db, kit):
 
 def feature(db):
     """The kit on the front page. Nothing when the dish has been removed from the menu."""
-    kit = catalog.load(db).get(KIT)
+    menu = catalog.load(db)
+    kit, dough = menu.get(KIT), menu.get(DOUGH)
     if not kit:
         return ""
+    alone = (f"""<p class="kit-alone"><a href="/dough-kit#dough">Or buy only the dough</a>
+            <span data-user-content>{gifts.money(dough["price"])}</span> <span>per ball</span></p>""" if dough else "")
     return f"""<div class="kit-feature">
         <a href="/dough-kit" tabindex="-1" aria-hidden="true">{PHOTO}</a>
         <div><h3>Pizza night at home</h3>
           <p>Our dough, our sauce, mozzarella and pepperoni in one box. You bring the oven, and dinner is ready in minutes.</p>
           {numbers(db, kit)}
           <div class="offer-order"><strong data-user-content>{gifts.money(kit["price"])}</strong><a class="button secondary" href="/dough-kit">See the kit</a></div>
+          {alone}
         </div></div>"""
 
 
 def page(db):
-    kit = catalog.load(db).get(KIT)
+    menu = catalog.load(db)
+    kit, dough = menu.get(KIT), menu.get(DOUGH)
     order = (f"""{numbers(db, kit)}<div class="offer-order"><strong data-user-content>{gifts.money(kit["price"])}</strong>
           <a class="button primary" href="/#{KIT}">Order the kit</a></div>
           <p class="field-help">Order it a day ahead, and collect it with the rest of your food.</p>""" if kit else "")
-    oven, pan = ("".join(f"<li>{step}</li>" for step in steps) for steps in (OVEN, PAN))
+    alone = (f"""<section class="offer-columns dough-alone" id="dough">
+        <div><h2>Only the dough</h2>
+          <p>Already have your own sauce and toppings? Buy the dough by the ball. One ball makes one pizza.</p>
+          <div class="offer-order"><strong data-user-content>{gifts.money(dough["price"])}</strong> <span>per ball</span>
+            <a class="button secondary" href="/#{DOUGH}">Order dough</a></div>
+          <p class="field-help">Order it a day ahead. Contains wheat.</p></div>
+        <div><img src="/dough-balls.webp" width="1080" height="720" loading="lazy" decoding="async" alt="Six balls of pizza dough"></div>
+      </section>""" if dough else "")
+    steps = "".join(f"<li>{step}</li>" for step in OVEN)
     return f"""<div class="offer-page">
       <div class="offer-columns kit-hero">
         <div>{PHOTO.replace(' loading="lazy"', "")}</div>
@@ -201,7 +214,6 @@ def page(db):
           <li><strong>Pepperoni</strong> <span>Sliced and ready to use</span></li></ul>
         <p>You also get flour for the table and this recipe. Keep everything in the fridge, and bake within two days.</p>
         <p class="field-help">Contains wheat, milk and sulphites.</p></section>
-      <div class="offer-columns recipes">
-        <section><h2>In the oven</h2><ol class="offer-steps">{oven}</ol></section>
-        <section><h2>In a frying pan</h2><ol class="offer-steps">{pan}</ol></section>
-      </div></div>"""
+      {alone}
+      <section class="kit-recipe"><h2>How to bake it</h2><ol class="offer-steps">{steps}</ol></section>
+      </div>"""

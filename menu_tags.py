@@ -5,9 +5,9 @@ import monthly
 # Suggested from the ingredient lists in menu.json. They are not a kitchen approval.
 TAGS = {
     "vegetarian": {"margherita", "garden", "marinara", "potato-leek", "focaccia", "buratta", "warm-olives",
-                   "broccoli", "penne-arrabbiata", "ricotta-ravioli"},
+                   "broccoli", "penne-arrabbiata", "ricotta-ravioli", "dough-ball"},
     "spicy": {"diavola", "penne-arrabbiata", "broccoli"},
-    "sourdough": {"focaccia", "dough-kit"},
+    "sourdough": {"focaccia", "dough-kit", "dough-ball"},
 }
 
 

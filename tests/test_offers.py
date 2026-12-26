@@ -155,6 +155,15 @@ class OfferTests(unittest.TestCase):
             self.assertEqual(kit["price"], expected)
             self.assertEqual("Milk" in kit["allergens"], expected == 450000)
 
+    def test_the_dough_is_sold_alone(self):
+        with database(self.path) as db:
+            self.assertEqual(preorder.offers(db)["dough-ball"]["left"]["2027-01-06"], 60)
+            self.assertNotIn("frying pan", preorder.page(db))
+            self.assertIn("/#dough-ball", preorder.page(db))
+            preorder.check(db, [{"dish_id": "dough-ball", "quantity": 4}], "2027-01-06T18:00:00+07:00")
+            with self.assertRaises(ValueError):
+                preorder.check(db, [{"dish_id": "dough-ball", "quantity": 4}], "2027-01-05T18:00:00+07:00")
+
     def test_the_dough_kit_is_ordered_ahead_and_limited_for_each_day(self):
         config = {"hours": [["11:00", "22:00"]] * 7, "lead": 25, "paused": False}
         window = operations.order_window(config, NOW) | {"scheduled_slots": operations.pickup_slots(config, NOW)}
@@ -213,7 +222,7 @@ class OfferTests(unittest.TestCase):
                 for page in ("/events", "/pizza-school", "/dough-kit"):
                     with guest.open(address + page + "?lang=da") as response:
                         self.assertIn("Hurtige links", response.read().decode())
-                for photo in ("/school.webp", "/dough-kit.webp"):
+                for photo in ("/school.webp", "/dough-kit.webp", "/dough-balls.webp"):
                     with guest.open(address + photo) as response:
                         self.assertEqual(response.headers["Content-Type"], "image/webp")
                 with self.assertRaises(HTTPError) as missing:
