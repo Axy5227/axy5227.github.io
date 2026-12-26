@@ -28,6 +28,19 @@ def initialize(db):
         known = catalog.load(db)
         db.executemany("INSERT INTO dish_rules (item_id, days_ahead, daily_limit) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
                        [rule for rule in FIRST if rule[0] in known])
+    if migrations.once(db, "2026-12-dough-kit-for-six"):
+        fill_the_kit(db)
+
+
+def fill_the_kit(db):
+    """The first kit had only dough and sauce for two. Change it, unless staff already did."""
+    if db.execute("""UPDATE menu_items SET name = ?, description = ?, price = 450000, details = ? WHERE id = ? AND name = ?
+                     AND price = 149000""",
+                  ("Dough Kit for Six Pizzas", "Six balls of our 48-hour dough, tomato sauce, mozzarella and pepperoni, "
+                   "with flour and a recipe for your own oven or frying pan.",
+                   json.dumps({"servings": "Makes 6 pizzas", "generated_photo": True}), KIT, "Dough Kit for Two")).rowcount:
+        db.executemany("""INSERT INTO menu_item_allergens (item_id, allergen, position) VALUES (?, ?, ?)
+                          ON CONFLICT DO NOTHING""", [(KIT, "Milk", 1), (KIT, "Sulphites", 2)])
 
 
 def today():
@@ -128,31 +141,66 @@ OVEN = (
     "Take the dough balls out of the fridge two to three hours before you bake, and leave them covered.",
     "Put a baking stone, a steel or an upside-down tray in the oven. Heat the oven as hot as it goes for at least 45 minutes.",
     "Dust the table with flour. Press the dough from the middle out, and leave a finger's width of rim. Do not use a rolling pin.",
-    "Spread two or three spoonfuls of tomato sauce, and add your cheese and toppings.",
+    "Spread two or three spoonfuls of tomato sauce, and add mozzarella and pepperoni.",
     "Slide the pizza onto the hot stone, and bake it for 6 to 9 minutes, until the rim is brown in spots.",
 )
 PAN = (
     "Take the dough out of the fridge in the same way, and heat the oven grill.",
     "Heat a dry, heavy frying pan that can go in the oven until it is very hot.",
-    "Lay the stretched dough in the pan, and add sauce, cheese and toppings while the base browns for 2 to 3 minutes.",
+    "Lay the stretched dough in the pan, and add sauce, mozzarella and pepperoni while the base browns for 2 to 3 minutes.",
     "Move the pan under the grill for 2 to 4 minutes. Stay by the oven, because it goes fast.",
 )
 
 
-def page(menu):
-    kit = menu.get(KIT)
-    order = (f"""<div class="offer-order"><strong data-user-content>{gifts.money(kit["price"])}</strong>
-          <a class="button primary" href="/#{KIT}">Order the kit</a></div>""" if kit else "")
+PIZZAS = 6
+PHOTO = ('<img src="/dough-kit.webp" width="1200" height="1168" loading="lazy" decoding="async" '
+         'alt="Six balls of pizza dough, tomato sauce, mozzarella and pepperoni">')
+
+
+def numbers(db, kit):
+    """The figures that sell the kit. They follow the price and the daily limit in admin."""
+    rule = rules(db).get(KIT)
+    figures = [(PIZZAS, "pizzas in one box"), (gifts.money(kit["price"] // PIZZAS), "per pizza")]
+    if rule:
+        figures.append((rule["daily_limit"], "kits a day"))
+    return '<ul class="kit-numbers">' + "".join(
+        f"<li><strong data-user-content>{figure}</strong> <span>{label}</span></li>" for figure, label in figures) + "</ul>"
+
+
+def feature(db):
+    """The kit on the front page. Nothing when the dish has been removed from the menu."""
+    kit = catalog.load(db).get(KIT)
+    if not kit:
+        return ""
+    return f"""<div class="kit-feature">
+        <a href="/dough-kit" tabindex="-1" aria-hidden="true">{PHOTO}</a>
+        <div><h3>Pizza night at home</h3>
+          <p>Our dough, our sauce, mozzarella and pepperoni in one box. You bring the oven, and dinner is ready in minutes.</p>
+          {numbers(db, kit)}
+          <div class="offer-order"><strong data-user-content>{gifts.money(kit["price"])}</strong><a class="button secondary" href="/dough-kit">See the kit</a></div>
+        </div></div>"""
+
+
+def page(db):
+    kit = catalog.load(db).get(KIT)
+    order = (f"""{numbers(db, kit)}<div class="offer-order"><strong data-user-content>{gifts.money(kit["price"])}</strong>
+          <a class="button primary" href="/#{KIT}">Order the kit</a></div>
+          <p class="field-help">Order it a day ahead, and collect it with the rest of your food.</p>""" if kit else "")
     oven, pan = ("".join(f"<li>{step}</li>" for step in steps) for steps in (OVEN, PAN))
-    return f"""<div class="offer-page"><h1>Dough kit</h1>
-      <p class="offer-lead">Our 48-hour dough, ready for your own kitchen. Order it with the rest of your food, and collect everything together.</p>
-      <div class="offer-columns">
-        <div><img src="/dough-kit.webp" width="1080" height="720" alt="Balls of pizza dough on a stone table"></div>
-        <section><h2>In the box</h2>
-          <ul class="offer-list"><li>Two balls of dough, for two pizzas</li><li>Tomato sauce for both</li><li>Flour for the table</li><li>This recipe</li></ul>
-          <p>You add the cheese and the toppings. Keep the dough in the fridge, and bake it within two days.</p>
-          <p class="field-help">The dough contains wheat.</p>{order}</section>
+    return f"""<div class="offer-page">
+      <div class="offer-columns kit-hero">
+        <div>{PHOTO.replace(' loading="lazy"', "")}</div>
+        <section><h1>Pizza night at home</h1>
+          <p class="offer-lead">Six pizzas with the same dough we bake in the restaurant. Everything is in the box, so you can go straight to the fun part.</p>
+          {order}</section>
       </div>
+      <section class="kit-contents"><h2>In the box</h2>
+        <ul><li><strong>Six balls of dough</strong> <span>Cold-fermented for 48 hours</span></li>
+          <li><strong>Tomato sauce</strong> <span>Enough for all six pizzas</span></li>
+          <li><strong>Mozzarella</strong> <span>Melts evenly in a home oven</span></li>
+          <li><strong>Pepperoni</strong> <span>Sliced and ready to use</span></li></ul>
+        <p>You also get flour for the table and this recipe. Keep everything in the fridge, and bake within two days.</p>
+        <p class="field-help">Contains wheat, milk and sulphites.</p></section>
       <div class="offer-columns recipes">
         <section><h2>In the oven</h2><ol class="offer-steps">{oven}</ol></section>
         <section><h2>In a frying pan</h2><ol class="offer-steps">{pan}</ol></section>

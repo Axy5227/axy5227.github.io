@@ -1084,11 +1084,13 @@ class Handler(BaseHTTPRequestHandler):
                         self.server.refresh_footer(db)
                         prizes = wheel.on_offer(db)
                         offer, popup = club.offer(prizes), club.popup(db, prizes, self.language())
+                        kit = preorder.feature(db)
                     for marker, value in ((b"<!-- account-link -->", club.ACCOUNT_LINK),
                                           (b"<!-- hero-directions -->", footer.directions(contact)),
                                           *zip((b"<!-- club-title -->", b"<!-- club-text -->", b"<!-- club-button -->",
                                                 b"<!-- club-cart -->"), offer),
                                           (b"<!-- club-popup -->", popup),
+                                          (b"<!-- dough-kit -->", kit),
                                           (b"<!-- restaurant-location -->", details),
                                           (b"<!-- restaurant-showcase -->", gallery),
                                           (b"<!-- site-footer -->", self.server.footer(storefront=True))):
@@ -1817,7 +1819,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/pizza-school":
             self.reply(200, layout("Pizza school", school.page(db, query, gift_cards=self.server.demo_payments)))
         elif path == "/dough-kit":
-            self.reply(200, layout("Dough kit", preorder.page(catalog.load(db))))
+            self.reply(200, layout("Dough kit", preorder.page(db)))
         else:
             event = path == "/event-request"
             row = events.by_token(db, query.get("request")) if event else school.by_token(db, query.get("booking"))

@@ -12,6 +12,7 @@ from urllib.parse import urlencode
 from urllib.request import HTTPCookieProcessor, Request, build_opener, urlopen
 
 from app import RestaurantServer, chatbot_context, database, initialize, provision_admin
+import catalog
 import events
 import gifts
 import operations
@@ -137,8 +138,22 @@ class OfferTests(unittest.TestCase):
             self.places(db, "a", 12)
             context = chatbot_context(db)
         for words in ("Monday 2027-01-11, 18:00–21:00: 690.000 VND per person, FULL", "EVENTS AND CATERING",
-                      "Dough Kit for Two: earliest pickup 2027-01-06"):
+                      "Dough Kit for Six Pizzas: earliest pickup 2027-01-06"):
             self.assertIn(words, context)
+
+    def test_the_first_kit_is_changed_unless_staff_did(self):
+        first = "UPDATE menu_items SET name = 'Dough Kit for Two', price = ? WHERE id = 'dough-kit'"
+        for price, expected in ((149000, 450000), (160000, 160000)):
+            with database(self.path) as db:
+                db.execute(first, (price,))
+                db.execute("DELETE FROM schema_migrations WHERE name = '2026-12-dough-kit-for-six'")
+                db.execute("DELETE FROM menu_item_allergens WHERE item_id = 'dough-kit' AND allergen <> 'Wheat'")
+                db.commit()
+            initialize(self.path)
+            with database(self.path) as db:
+                kit = catalog.load(db)["dough-kit"]
+            self.assertEqual(kit["price"], expected)
+            self.assertEqual("Milk" in kit["allergens"], expected == 450000)
 
     def test_the_dough_kit_is_ordered_ahead_and_limited_for_each_day(self):
         config = {"hours": [["11:00", "22:00"]] * 7, "lead": 25, "paused": False}
