@@ -235,7 +235,7 @@ def view(rows, instant, visible_references, service_open, *, move_links=None, ta
     zones = "".join(f'<span class="floor-zone floor-{name}"><span>{label}</span></span>' for name, label in (
         ("entrance", "Entrance"), ("windows", "Windows"), ("toilets", "Toilets"), ("bar", "Bar"),
         ("kitchen", "Kitchen"), ("oven", "Pizza oven")))
-    return (f'<div class="floor-scroll"><div class="dining-room">{zones}'
+    return (f'<div class="floor-scroll" role="group" aria-label="Dining room floor plan" tabindex="0"><div class="dining-room">{zones}'
             f'<ol class="floor-tables" aria-label="Restaurant tables">{"".join(tiles)}</ol></div></div>'
             '<p class="field-help floor-swipe">Swipe sideways to see the whole room.</p>'
             f'<ul class="floor-legend" aria-label="Table status">{legend}</ul>{reminder}')

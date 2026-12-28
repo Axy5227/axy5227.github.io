@@ -37,7 +37,7 @@ class AccountLinkTests(unittest.TestCase):
                 head = page[page.index("<header class=\"site-head\""):page.index("</header>")]
                 self.assertEqual(head.count('id="account-link"'), 1)
                 self.assertIn('href="/club#signin-title"', head)
-                self.assertIn('src="/account.js"', page)
+                self.assertIn('src="/account.js?v=', page)
 
     def test_staff_pages_do_not_have_it(self):
         self.assertNotIn("account-link", self.page("/admin/login"))

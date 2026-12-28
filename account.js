@@ -27,7 +27,7 @@
   document.addEventListener("club-account", event => show(event.detail));
   if (!session) return;
   show({ signed_in: true });
-  if (document.querySelector('script[src$="/app.js"], script[src$="/club.js"]')) return;
+  if (document.querySelector('script[src*="/app.js"], script[src*="/club.js"]')) return;
   fetch(sitePrefix + "/api/club/me", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ session })
   }).then(response => response.ok ? response.json() : null).then(account => account && show(account)).catch(() => {});

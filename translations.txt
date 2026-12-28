@@ -1121,3 +1121,20 @@ Already have your own sauce and toppings? Buy the dough by the ball. One ball ma
 Order dough|Bestil dej|Đặt bột|Teig bestellen|Commander la pâte
 Order it a day ahead. Contains wheat.|Bestil den dagen før. Indeholder hvede.|Đặt trước một ngày. Có chứa lúa mì.|Einen Tag vorher bestellen. Enthält Weizen.|À commander la veille. Contient du blé.
 How to bake it|Sådan bager du den|Cách nướng|So backen Sie sie|Comment la cuire
+Order or book|Bestil eller book|Đặt món hoặc đặt bàn|Bestellen oder reservieren|Commander ou réserver
+Available|På menuen|Còn món|Verfügbar|Disponible
+Dish name (Danish)|Rettens navn (dansk)|Tên món (tiếng Đan Mạch)|Name des Gerichts (Dänisch)|Nom du plat (danois)
+Dish name (Vietnamese)|Rettens navn (vietnamesisk)|Tên món (tiếng Việt)|Name des Gerichts (Vietnamesisch)|Nom du plat (vietnamien)
+Dish name (German)|Rettens navn (tysk)|Tên món (tiếng Đức)|Name des Gerichts (Deutsch)|Nom du plat (allemand)
+Dish name (French)|Rettens navn (fransk)|Tên món (tiếng Pháp)|Name des Gerichts (Französisch)|Nom du plat (français)
+Description (Danish)|Beskrivelse (dansk)|Mô tả (tiếng Đan Mạch)|Beschreibung (Dänisch)|Description (danois)
+Description (Vietnamese)|Beskrivelse (vietnamesisk)|Mô tả (tiếng Việt)|Beschreibung (Vietnamesisch)|Description (vietnamien)
+Description (German)|Beskrivelse (tysk)|Mô tả (tiếng Đức)|Beschreibung (Deutsch)|Description (allemand)
+Description (French)|Beskrivelse (fransk)|Mô tả (tiếng Pháp)|Beschreibung (Französisch)|Description (français)
+Unknown menu item.|Ukendt ret.|Không tìm thấy món này.|Unbekanntes Gericht.|Plat inconnu.
+Unknown dish option.|Ukendt valg til retten.|Không tìm thấy lựa chọn này của món.|Unbekannte Auswahl für dieses Gericht.|Option de plat inconnue.
+Enter up to 20 comma-separated allergens, with 40 characters per entry.|Skriv højst 20 allergener adskilt af komma, med højst 40 tegn hver.|Nhập tối đa 20 chất gây dị ứng, cách nhau bằng dấu phẩy, mỗi mục tối đa 40 ký tự.|Geben Sie höchstens 20 Allergene ein, durch Kommas getrennt und mit je höchstens 40 Zeichen.|Saisissez au plus 20 allergènes séparés par des virgules, de 40 caractères maximum chacun.
+Four pizza chefs in denim aprons, each holding a pizza|Fire pizzakokke i denimforklæder med hver sin pizza|Bốn đầu bếp mặc tạp dề denim, mỗi người cầm một chiếc pizza|Vier Pizzabäcker in Jeansschürzen, jeder mit einer Pizza|Quatre pizzaïolos en tablier de jean, chacun avec une pizza
+Two hands pressing out pizza dough on a floured marble table|To hænder presser pizzadej ud på et marmorbord med mel|Hai bàn tay ấn bột pizza trên mặt bàn đá phủ bột mì|Zwei Hände drücken Pizzateig auf einem bemehlten Marmortisch aus|Deux mains étalent une pâte à pizza sur une table en marbre farinée
+Six balls of pizza dough|Seks kugler pizzadej|Sáu viên bột pizza|Sechs Kugeln Pizzateig|Six pâtons à pizza
+Six balls of pizza dough, tomato sauce, mozzarella and pepperoni|Seks kugler pizzadej, tomatsauce, mozzarella og pepperoni|Sáu viên bột pizza, sốt cà chua, mozzarella và pepperoni|Sechs Kugeln Pizzateig, Tomatensauce, Mozzarella und Pepperoni|Six pâtons à pizza, sauce tomate, mozzarella et pepperoni

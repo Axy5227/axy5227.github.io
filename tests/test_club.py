@@ -687,6 +687,7 @@ class WheelTests(WheelCase):
         self.assertIn("&quot;Sodavand&quot;", front())
         with database(self.target) as db:
             db.execute("UPDATE club_settings SET wheel = 0")
+        self.server.forget_pages()  # As when staff save the club settings.
         self.assertNotIn('id="club-popup"', front())
 
     def test_the_wheel_is_translated(self):

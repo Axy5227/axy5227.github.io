@@ -16,6 +16,13 @@ for line in Path(__file__).with_name("translations.txt").read_text(encoding="utf
                 STRINGS[language][english] = text
 
 
+# The pages' scripts translate their own texts. They get the strings they use, not the whole list.
+SCRIPTS = "\n".join(path.read_text(encoding="utf-8") for path in sorted(Path(__file__).parent.glob("*.js")))
+SCRIPT_STRINGS = {language: json.dumps({english: text for english, text in words.items() if f'"{english}"' in SCRIPTS},
+                                       ensure_ascii=False).replace("<", "\\u003c")
+                  for language, words in STRINGS.items()}
+
+
 def translate(value, language):
     words = STRINGS[language]
     if value in words:
@@ -66,7 +73,7 @@ class LocalizedHTML(HTMLParser):
     def handle_starttag(self, tag, attrs):
         markup = self.get_starttag_text()
         current = dict(attrs)
-        for attribute in ("aria-label", "content", "label", "placeholder", "title"):
+        for attribute in ("alt", "aria-label", "content", "label", "placeholder", "title"):
             value = current.get(attribute)
             if value:
                 markup = markup.replace(f'{attribute}="{value}"', f'{attribute}="{escape(translate(value, self.language), quote=True)}"')
@@ -102,6 +109,6 @@ def html(value, language):
     parser.close()
     localized = "".join(parser.parts)
     if "</body>" in localized:
-        data = json.dumps(STRINGS[language], ensure_ascii=False).replace("<", "\\u003c")
-        localized = localized.replace("</body>", f'<script type="application/json" id="locale-data">{data}</script></body>')
+        localized = localized.replace(
+            "</body>", f'<script type="application/json" id="locale-data">{SCRIPT_STRINGS[language]}</script></body>')
     return localized

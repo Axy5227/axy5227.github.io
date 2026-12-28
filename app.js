@@ -618,8 +618,10 @@ function dishPhoto(item) {
   photo.setAttribute("aria-hidden", "true");
   if (item.image_url) {
     const image = element("img");
-    image.src = item.image_url;
+    // Set before the address, so photos further down the page wait until the guest scrolls to them.
+    image.loading = "lazy";
     image.alt = "";
+    image.src = item.image_url;
     image.decoding = "async";
     photo.append(image);
   }
@@ -627,13 +629,13 @@ function dishPhoto(item) {
 }
 
 function dishAction(item) {
-  const adding = item.groups.length ? "Choose options" : "Add";
+  const options = item.groups.length > 0;
   const add = action("", () => chooseDish(item, false, add), "secondary dish-add");
-  add.append(element("span", t(item.available ? adding : "Sold out"), "dish-action-label"));
+  add.append(element("span", t(!item.available ? "Sold out" : options ? "Choose options" : "Add"), "dish-action-label"));
   add.dataset.item = item.id;
   if (!item.available) add.classList.add("sold-out");
-  add.setAttribute("aria-label", t(item.available ? adding + (item.groups.length ? " for {item}" : " {item}") :
-    "{item} is sold out", { item: item.name }));
+  add.setAttribute("aria-label", t(!item.available ? "{item} is sold out"
+    : options ? "Choose options for {item}" : "Add {item}", { item: item.name }));
   return add;
 }
 
@@ -725,11 +727,8 @@ function renderMenu() {
       head.append(element("h3", title));
       if (note) head.append(element("p", note));
       // One photo per part gives the long list some warmth. It shows the first dish with a photo.
-      const photo = dishes.map(dishPhoto).find(Boolean);
-      if (photo) {
-        photo.setAttribute("aria-hidden", "true");
-        head.append(photo);
-      }
+      const pictured = dishes.find(item => item.image_url || item.default_photo);
+      if (pictured) head.append(dishPhoto(pictured));
       const list = element("div");
       list.append(...dishes.map(dishRow));
       part.append(head, list);
@@ -1164,8 +1163,18 @@ async function fillSavedName() {
   } catch {}
 }
 
+// The same rule as the server's, so a wrong number is caught at the field and not after the review.
+function checkPhone() {
+  const phone = phoneInput.value.trim();
+  const digits = phone.replace(/[^0-9]/g, "").length;
+  phoneInput.setCustomValidity(phone && (/[^0-9+ ()-]/.test(phone) || digits < 7 || digits > 15)
+    ? t("Enter a valid phone number.") : "");
+}
+reviewOpen.addEventListener("click", checkPhone);
+
 let lookupTimer;
 phoneInput.addEventListener("input", () => {
+  checkPhone();
   clearMatchedName();
   clearTimeout(lookupTimer);
   lookupTimer = setTimeout(fillSavedName, 450);

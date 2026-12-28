@@ -1,6 +1,7 @@
 """Postgres storage for the app, with a SQLite fixture for offline tests."""
 
 from contextlib import contextmanager, nullcontext
+from decimal import Decimal
 import re
 import sqlite3
 
@@ -33,7 +34,9 @@ def row_factory(cursor):
     columns = {column.name: index for index, column in enumerate(cursor.description or ())}
 
     def make_row(values):
-        return PostgresRow(columns, values)
+        # Postgres adds BIGINT columns up to a Decimal, where SQLite gives a whole number.
+        return PostgresRow(columns, tuple(
+            int(value) if isinstance(value, Decimal) and value == value.to_integral_value() else value for value in values))
 
     return make_row
 

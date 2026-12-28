@@ -7,6 +7,9 @@
   <meta name="description" content="Browse the Nordic Napels menu and order pizza for pickup.">
   <title>Nordic Napels · Order for pickup</title>
   <link rel="icon" href="/favicon.ico">
+  <link rel="preload" href="/fonts/cormorant-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/cormorant-latin-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/style.css">
   <script src="/account.js" defer></script>
   <script src="/app.js" defer></script>
@@ -61,7 +64,7 @@
         </div>
         <div class="hero-live"><span id="ordering-status" role="status">Checking ordering hours…</span> <!-- hero-directions --></div>
       </div>
-      <picture><source media="(max-width: 820px)" srcset="crust-mobile.webp"><img src="crust.webp" width="1240" height="1440" alt=""></picture>
+      <picture><source media="(max-width: 820px)" srcset="crust-mobile.webp"><img src="crust.webp" width="1240" height="1440" alt="" fetchpriority="high"></picture>
     </section>
     <section class="club-offer" id="club-offer" aria-labelledby="club-offer-title">
       <div class="wrap">
@@ -242,7 +245,7 @@
     <p id="order-error" class="error" role="alert" tabindex="-1" hidden></p>
     <div id="confirmation" class="confirmation" tabindex="-1" hidden></div>
   </dialog>
-  <div class="order-dock" id="order-dock">
+  <div class="order-dock" id="order-dock" role="region" aria-label="Order or book">
     <a class="button secondary dock-book" href="/book">Book a table</a>
     <a class="button primary" id="dock-order" href="#menu">Order takeaway</a>
     <button class="primary" type="button" id="mobile-order" hidden><span>View order</span> <span id="cart-count" aria-hidden="true">0</span> <strong id="mobile-order-total"></strong></button>

@@ -463,7 +463,10 @@ def booking_view(db, fields, message=""):
     elif not slots:
         step = '<p class="confirmation" role="status">No tables are available for this date and party size. Try another date.</p>'
     else:
-        slot_options = "".join(f'<option value="{slot}">{display_time(slot)}</option>' for slot in slots)
+        # After an error, such as a wrong phone number, the guest keeps the chosen time.
+        chosen = fields.get("time", "")
+        slot_options = "".join(f'<option value="{slot}"{" selected" if slot == chosen else ""}>{display_time(slot)}</option>'
+                               for slot in slots)
         key = fields.get("request_id", "")
         key = key if identifier(key, 32) else secrets.token_hex(16)
         name = escape(fields.get("name", ""), quote=True)

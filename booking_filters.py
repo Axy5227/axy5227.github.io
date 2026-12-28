@@ -155,7 +155,8 @@ def bar(values, chosen, clock, tables):
     for key, label in QUICK.items():
         pressed = values["quick"] == key
         target = link_query(values, chosen, clock, quick="" if pressed else key)
-        quick.append(f'<a class="button secondary quick-filter" aria-pressed="{str(pressed).lower()}" '
+        current = ' aria-current="true"' if pressed else ""
+        quick.append(f'<a class="button secondary quick-filter"{current} '
                      f'href="/admin/bookings?{escape(urlencode(target), quote=True)}#booking-floor" '
                      f'title="{QUICK_HELP[key]}"><span>{label}</span></a>')
     quick_field = f'<input type="hidden" name="quick" value="{values["quick"]}">' if values["quick"] else ""

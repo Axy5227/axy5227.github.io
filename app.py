@@ -61,6 +61,8 @@ except ImportError:
 ROOT = Path(__file__).resolve().parent
 # Photo addresses carry the file size, so a replaced photo is not taken from a day-old browser cache.
 PHOTO_VERSIONS = {photo.stem: photo.stat().st_size for photo in (ROOT / "dish-photos").glob("*.webp")}
+# Deals without a photo of their own show one of the dishes in them.
+BORROWED_PHOTOS = {"pizza-deal": "margherita"}
 # menu.json only seeds the menu tables; catalog.load() reads the menu. MENU is the
 # original menu, used to tell built-in dishes and their generated photos apart.
 MENU_SEED = json.loads((ROOT / "menu.json").read_text(encoding="utf-8"))
@@ -76,6 +78,7 @@ ASSETS = {
     "/booking-drag.js": ("booking-drag.js", "text/javascript; charset=utf-8"),
     "/booking-filters.js": ("booking-filters.js", "text/javascript; charset=utf-8"),
     "/image-upload.js": ("image-upload.js", "text/javascript; charset=utf-8"),
+    "/form-draft.js": ("form-draft.js", "text/javascript; charset=utf-8"),
     "/wheel.js": ("wheel.js", "text/javascript; charset=utf-8"),
     "/club-popup.js": ("club-popup.js", "text/javascript; charset=utf-8"),
     "/club.js": ("club.js", "text/javascript; charset=utf-8"),
@@ -89,10 +92,31 @@ ASSETS = {
     "/dough-balls.webp": ("dough-balls.webp", "image/webp"),
     "/school.webp": ("school.webp", "image/webp"),
     "/grain.webp": ("grain.webp", "image/webp"),
-    "/menu-photos.webp": ("menu-photos.webp", "image/webp"),
-    "/seasonal-photos.webp": ("seasonal-photos.webp", "image/webp"),
     **{f"/fonts/{font.name}": (f"fonts/{font.name}", "font/woff2") for font in (ROOT / "fonts").glob("*.woff2")},
 }
+ASSET_LINK = re.compile(r"""((?:\b(?:src|href|srcset)=|\burl\()["']/?)([\w./-]+)(?=["'])""")
+
+
+def versioned(text):
+    """Add ?v=<checksum> to links to the app's own files, so browsers can keep them until they change."""
+    def link(match):
+        version = ASSET_VERSIONS.get("/" + match[2])
+        return f"{match[0]}?v={version}" if version else match[0]
+    return ASSET_LINK.sub(link, text)
+
+
+ASSET_FILES, ASSET_VERSIONS = {}, {}
+# The style sheet comes last, because its own version depends on the photos and fonts it links to.
+for asset_path, (asset_name, _) in sorted(ASSETS.items(), key=lambda entry: entry[0].endswith(".css")):
+    if asset_path != "/" and (ROOT / asset_name).is_file():
+        ASSET_FILES[asset_path] = (ROOT / asset_name).read_bytes()
+        if asset_path.endswith(".css"):
+            ASSET_FILES[asset_path] = versioned(ASSET_FILES[asset_path].decode()).encode()
+        ASSET_VERSIONS[asset_path] = sha256(ASSET_FILES[asset_path]).hexdigest()[:12]
+# How long the front page and the menu are kept in memory. Every query is a round trip to Supabase.
+PAGE_SECONDS = 60
+# A saved form on these addresses can change what guests see.
+PUBLIC_CHANGES = ("/admin/", "/api/orders", "/api/stripe-webhook", "/payment")
 
 # Addresses that only receive a form, and the admin page that holds the form.
 ADMIN_FORM_PAGES = {
@@ -345,7 +369,7 @@ def layout(title, body, *, admin_subpage=False):
                 '<span aria-hidden="true">←</span><span>Back to admin</span></a>')
         languages = f'<div class="admin-subpage-tools">{back}{languages}</div>'
     staff = title == "Admin"
-    script = "" if staff else '<script src="/account.js" defer></script>'
+    script = f'<script src="/{"form-draft" if staff else "account"}.js" defer></script>'
     account = "" if staff else club.ACCOUNT_LINK
     return f'''<!doctype html><html lang="en"><head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light">
@@ -897,6 +921,9 @@ def maximum_form_size(path):
 
 
 class RestaurantServer(ThreadingHTTPServer):
+    # The standard queue of 5 drops connections when many guests arrive at once, and they retry a second later.
+    request_queue_size = 128
+
     def __init__(self, address, db_path, secure_cookie, demo_payments=False, *, trusted_local_proxy=False, classroom_demo=False):
         super().__init__(address, Handler)
         self.db_path = db_path
@@ -910,8 +937,29 @@ class RestaurantServer(ThreadingHTTPServer):
         self.lock = threading.Lock()
         self.next_memory_cleanup = time.monotonic() + 3600
         self.next_demo_bookings = 0.0
+        self.pages = {}
+        self.edition = 0
         with database(db_path) as db:
             self.refresh_footer(db)
+
+    def page(self, key, build):
+        """Return build() from memory when it is less than a minute old and nothing has been saved since."""
+        with self.lock:
+            edition = self.edition
+            expires, content = self.pages.get(key, (0.0, None))
+        if time.monotonic() < expires:
+            return content
+        content = build()
+        with self.lock:
+            # A form saved while the page was built may be missing from it.
+            if edition == self.edition:
+                self.pages[key] = (time.monotonic() + PAGE_SECONDS, content)
+        return content
+
+    def forget_pages(self):
+        with self.lock:
+            self.edition += 1
+            self.pages.clear()
 
     def refresh_footer(self, db):
         # Kept in memory so that error pages can show it without a database query.
@@ -980,9 +1028,12 @@ class Handler(BaseHTTPRequestHandler):
             self.log_message("%s %s %s", self.command, urlsplit(self.path).path, code)
 
     def reply(self, status, content, mime="text/html; charset=utf-8", headers=None):
+        if self.command == "POST" and urlsplit(self.path).path.startswith(PUBLIC_CHANGES):
+            # Before the answer is sent, so the next page the browser asks for is up to date.
+            self.server.forget_pages()
         if mime.startswith("text/html") and content:
             source = content.decode() if isinstance(content, bytes) else content
-            source = source.replace("<!-- site-footer -->", self.server.footer())
+            source = versioned(source.replace("<!-- site-footer -->", self.server.footer()))
             content = localization.html(source, self.language())
         body = content.encode() if isinstance(content, str) else content
         self.send_response(status)
@@ -1070,35 +1121,107 @@ class Handler(BaseHTTPRequestHandler):
         upcoming = {day: hours for day, hours in config["specials"].items() if start <= day < end}
         return dict(window, scheduled_slots=slots, special_hours=upcoming, delivery=delivery.settings(db))
 
+    def front_page(self):
+        content = (ROOT / "index.html").read_text(encoding="utf-8")
+        with database(self.server.db_path) as db:
+            contact = location.load(db)
+            details = location.view(contact, self.language()) or footer.default_contact()
+            gallery, _ = showcase.public(db)
+            self.server.refresh_footer(db)
+            prizes = wheel.on_offer(db)
+            offer, popup = club.offer(prizes), club.popup(db, prizes, self.language())
+            kit = preorder.feature(db)
+        for marker, value in (("<!-- account-link -->", club.ACCOUNT_LINK),
+                              ("<!-- hero-directions -->", footer.directions(contact)),
+                              *zip(("<!-- club-title -->", "<!-- club-text -->", "<!-- club-button -->",
+                                    "<!-- club-cart -->"), offer),
+                              ("<!-- club-popup -->", popup),
+                              ("<!-- dough-kit -->", kit),
+                              ("<!-- restaurant-location -->", details),
+                              ("<!-- restaurant-showcase -->", gallery),
+                              ("<!-- site-footer -->", self.server.footer(storefront=True))):
+            content = content.replace(marker, value)
+        return content
+
+    def menu_json(self):
+        """The menu as the front page's script reads it, in the page's language."""
+        with database(self.server.db_path) as db:
+            unavailable = {row[0] for row in db.execute("SELECT item_id FROM sold_out")}
+            language = self.language()
+            output = []
+            menu, reviews = catalog.load(db), allergens.load(db)
+            category_order = {name: index for index, name in enumerate(catalog.categories(db))}
+            current, ahead = monthly.offer(db, menu), preorder.offers(db)
+            for key, item in sorted(monthly.listed(menu, current).items(), key=lambda pair: category_order[pair[1]["category"]]):
+                groups = []
+                for index, group in enumerate(menu_options.groups(key)):
+                    choices = []
+                    for option in group["choices"]:
+                        component = menu.get(option["component"], {})
+                        names, approved = allergens.choice_status(key, index, group, option, menu, reviews)
+                        label = self.menu_text(component, "name", language) if component else localization.translate(option["label"], language)
+                        choices.append(dict(option, label=label,
+                                            allergens=[localization.translate(name, language) for name in sorted(names)],
+                                            allergens_verified=approved,
+                                            available=option["component"] not in unavailable))
+                    groups.append(dict(label=localization.translate(group["label"], language), choices=choices))
+                for group in menu_options.removal_groups(item):
+                    ingredient = localization.translate(group["label"], language)
+                    keep, omit = group["choices"]
+                    label = localization.translate(omit["label"], language)
+                    if label == omit["label"]:
+                        label = localization.translate("No {ingredient}", language).format(ingredient=ingredient)
+                    groups.append(dict(label=ingredient, removal=True,
+                                       choices=[dict(keep, available=True, allergens_verified=True),
+                                                dict(omit, label=label, available=True, allergens_verified=True)]))
+                included = item.get("included", ())
+                available = not unavailable.intersection((key, *included)) and all(
+                    any(choice["available"] for choice in group["choices"]) for group in groups)
+                special = None
+                if item["category"] == monthly.CATEGORY:
+                    upcoming = menu.get(current["next"])
+                    special = {field: current[field] for field in ("active", "starts", "until", "next_starts")}
+                    special["next"] = self.menu_text(upcoming, "name", language) if upcoming else ""
+                    available = available and current["active"]
+                advance = ahead.get(key)
+                if advance:
+                    available = available and any(advance["left"].values())
+                base_allergens, approved = allergens.base_status(item, menu, reviews)
+                image_url, photo = "", BORROWED_PHOTOS.get(key, key)
+                if item.get("has_image"):
+                    image_url = f"/menu-image?id={key}"
+                elif photo in PHOTO_VERSIONS and (item.get("generated_photo") or item.get("default_photo")):
+                    image_url = f"/dish-photos/{photo}.webp?v={PHOTO_VERSIONS[photo]}"
+                output.append(dict(
+                    item, available=available, monthly=special, preorder=advance, groups=groups, **menu_tags.labels(item, MENU.get(key)),
+                    category=localization.translate(item["category"], language),
+                    category_key=item["category"],
+                    name=self.menu_text(item, "name", language),
+                    description=self.menu_text(item, "description", language),
+                    image_url=image_url,
+                    allergens=[localization.translate(name, language) for name in sorted(base_allergens)],
+                    allergens_verified=approved,
+                    feature=localization.translate(item.get("feature", ""), language),
+                    servings=localization.translate(item.get("servings", ""), language),
+                ))
+            return json.dumps(output, ensure_ascii=False)
+
     def do_GET(self):
         path = urlsplit(self.path).path
-        if path in ASSETS:
-            name, mime = ASSETS[path]
-            asset = ROOT / name
-            if asset.is_file():
-                content = asset.read_bytes()
-                if path == "/":
-                    with database(self.server.db_path) as db:
-                        contact = location.load(db)
-                        details = location.view(contact, self.language()) or footer.default_contact()
-                        gallery, _ = showcase.public(db)
-                        self.server.refresh_footer(db)
-                        prizes = wheel.on_offer(db)
-                        offer, popup = club.offer(prizes), club.popup(db, prizes, self.language())
-                        kit = preorder.feature(db)
-                    for marker, value in ((b"<!-- account-link -->", club.ACCOUNT_LINK),
-                                          (b"<!-- hero-directions -->", footer.directions(contact)),
-                                          *zip((b"<!-- club-title -->", b"<!-- club-text -->", b"<!-- club-button -->",
-                                                b"<!-- club-cart -->"), offer),
-                                          (b"<!-- club-popup -->", popup),
-                                          (b"<!-- dough-kit -->", kit),
-                                          (b"<!-- restaurant-location -->", details),
-                                          (b"<!-- restaurant-showcase -->", gallery),
-                                          (b"<!-- site-footer -->", self.server.footer(storefront=True))):
-                        content = content.replace(marker, value.encode())
-                # Fonts never change, and a cached font avoids a flash of fallback text.
-                self.reply(200, content, mime, {"Cache-Control": "public, max-age=604800"} if mime == "font/woff2" else None)
-                return
+        if path == "/":
+            self.reply(200, self.server.page(("/", self.language()), self.front_page))
+            return
+        if path in ASSET_FILES:
+            mime = ASSETS[path][1]
+            version = parse_qs(urlsplit(self.path).query).get("v", [""])[0]
+            # The address changes with the file, so a cached file is never out of date.
+            keep = ("public, max-age=31536000, immutable" if version == ASSET_VERSIONS[path]
+                    else "public, max-age=604800" if mime == "font/woff2" else "no-store")
+            self.reply(200, ASSET_FILES[path], mime, {"Cache-Control": keep})
+            return
+        if path == "/api/menu":
+            self.reply(200, self.server.page((path, self.language()), self.menu_json), "application/json; charset=utf-8")
+            return
         if path == "/club":
             with database(self.server.db_path) as db:
                 page = club.page(db, self.language(), test_login=self.server.classroom_demo)
@@ -1110,11 +1233,9 @@ class Handler(BaseHTTPRequestHandler):
         if path.startswith("/dish-photos/"):
             filename = path.removeprefix("/dish-photos/")
             dish = filename.removesuffix(".webp")
-            if filename.endswith(".webp") and MENU.get(dish, {}).get("generated_photo"):
-                asset = ROOT / "dish-photos" / filename
-                if asset.is_file():
-                    self.reply(200, asset.read_bytes(), "image/webp", {"Cache-Control": "public, max-age=86400"})
-                    return
+            if filename.endswith(".webp") and dish in PHOTO_VERSIONS:
+                self.reply(200, (ROOT / "dish-photos" / filename).read_bytes(), "image/webp", {"Cache-Control": "public, max-age=86400"})
+                return
             self.reply(404, "")
             return
         if path in ADMIN_FORM_PAGES:
@@ -1294,67 +1415,6 @@ class Handler(BaseHTTPRequestHandler):
                     self.redirect(receipt_url(row["receipt_token"]))
                 else:
                     self.reply(400, layout("Payment", "<h1>Payment is unconfirmed</h1><p>Reload this page if you just paid.</p>"))
-                return
-            if path == "/api/menu":
-                unavailable = {row[0] for row in db.execute("SELECT item_id FROM sold_out")}
-                language = self.language()
-                output = []
-                menu, reviews = catalog.load(db), allergens.load(db)
-                category_order = {name: index for index, name in enumerate(catalog.categories(db))}
-                current, ahead = monthly.offer(db, menu), preorder.offers(db)
-                for key, item in sorted(monthly.listed(menu, current).items(), key=lambda pair: category_order[pair[1]["category"]]):
-                    groups = []
-                    for index, group in enumerate(menu_options.groups(key)):
-                        choices = []
-                        for option in group["choices"]:
-                            component = menu.get(option["component"], {})
-                            names, approved = allergens.choice_status(key, index, group, option, menu, reviews)
-                            label = self.menu_text(component, "name", language) if component else localization.translate(option["label"], language)
-                            choices.append(dict(option, label=label,
-                                                allergens=[localization.translate(name, language) for name in sorted(names)],
-                                                allergens_verified=approved,
-                                                available=option["component"] not in unavailable))
-                        groups.append(dict(label=localization.translate(group["label"], language), choices=choices))
-                    for group in menu_options.removal_groups(item):
-                        ingredient = localization.translate(group["label"], language)
-                        keep, omit = group["choices"]
-                        label = localization.translate(omit["label"], language)
-                        if label == omit["label"]:
-                            label = localization.translate("No {ingredient}", language).format(ingredient=ingredient)
-                        groups.append(dict(label=ingredient, removal=True,
-                                           choices=[dict(keep, available=True, allergens_verified=True),
-                                                    dict(omit, label=label, available=True, allergens_verified=True)]))
-                    included = item.get("included", ())
-                    available = not unavailable.intersection((key, *included)) and all(
-                        any(choice["available"] for choice in group["choices"]) for group in groups)
-                    special = None
-                    if item["category"] == monthly.CATEGORY:
-                        upcoming = menu.get(current["next"])
-                        special = {field: current[field] for field in ("active", "starts", "until", "next_starts")}
-                        special["next"] = self.menu_text(upcoming, "name", language) if upcoming else ""
-                        available = available and current["active"]
-                    advance = ahead.get(key)
-                    if advance:
-                        available = available and any(advance["left"].values())
-                    base_allergens, approved = allergens.base_status(item, menu, reviews)
-                    image_url = ""
-                    if item.get("has_image"):
-                        image_url = f"/menu-image?id={key}"
-                    elif item.get("generated_photo"):
-                        image_url = f"/dish-photos/{key}.webp?v={PHOTO_VERSIONS.get(key, 0)}"
-                    output.append(dict(
-                        item, available=available, monthly=special, preorder=advance, groups=groups, **menu_tags.labels(item, MENU.get(key)),
-                        category=localization.translate(item["category"], language),
-                        category_key=item["category"],
-                        name=self.menu_text(item, "name", language),
-                        description=self.menu_text(item, "description", language),
-                        image_url=image_url,
-                        allergens=[localization.translate(name, language) for name in sorted(base_allergens)],
-                        allergens_verified=approved,
-                        feature=localization.translate(item.get("feature", ""), language),
-                        servings=localization.translate(item.get("servings", ""), language),
-                    ))
-                self.json(200, output)
                 return
             if path in ("/admin", "/admin/login"):
                 session = self.session(db)
