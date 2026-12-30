@@ -33,6 +33,7 @@ import events
 import footer
 import gifts
 import payments
+import qr_payment
 import retention
 import operations
 import order_tracking
@@ -78,6 +79,7 @@ ASSETS = {
     "/booking-drag.js": ("booking-drag.js", "text/javascript; charset=utf-8"),
     "/booking-filters.js": ("booking-filters.js", "text/javascript; charset=utf-8"),
     "/image-upload.js": ("image-upload.js", "text/javascript; charset=utf-8"),
+    "/pay.js": ("pay.js", "text/javascript; charset=utf-8"),
     "/form-draft.js": ("form-draft.js", "text/javascript; charset=utf-8"),
     "/wheel.js": ("wheel.js", "text/javascript; charset=utf-8"),
     "/club-popup.js": ("club-popup.js", "text/javascript; charset=utf-8"),
@@ -752,31 +754,25 @@ def order_receipt(row, restaurant_location, minutes=0):
 
 def payment_page(order):
     """Finish a card or QR payment. No money moves, so it never asks for card details."""
-    title = "QR payment" if order["payment"] == "qr" else "Online card payment"
-    pixels = ""
+    total = f'<p><span>Order total</span> <strong>{money(order["total"])}</strong></p>'
+    request_id = escape(order["request_id"], quote=True)
     if order["payment"] == "qr":
-        # Decorative blocks only. They intentionally lack encoded payment information.
-        digest = sha256(order["reference"].encode()).digest()
-        modules = []
-        for y in range(21):
-            for x in range(21):
-                corner = next(((x - left, y - top) for left, top in ((0, 0), (14, 0), (0, 14))
-                               if left <= x < left + 7 and top <= y < top + 7), None)
-                if corner:
-                    dx, dy = corner
-                    active = dx in (0, 6) or dy in (0, 6) or (2 <= dx <= 4 and 2 <= dy <= 4)
-                else:
-                    active = bool(digest[(y * 21 + x) % 32] & (1 << ((x + y) % 8)))
-                modules.append('<i class="filled"></i>' if active else '<i></i>')
-        pixels = '<div class="qr-code" aria-hidden="true">' + "".join(modules) + "</div>"
-    return layout(title, f'''<section class="panel login payment-panel"><h1>{title}</h1>
+        return layout("QR payment", qr_payment.checkout(request_id, total))
+    return layout("Online card payment", f'''<section class="panel login payment-panel"><h1>Online card payment</h1>
       <p>Check the amount and complete your payment.</p>
-      {pixels}<p><span>Order total</span> <strong>{money(order["total"])}</strong></p>
+      {total}
       <form method="post" action="/payment">
-        <input type="hidden" name="order" value="{escape(order["request_id"], quote=True)}">
+        <input type="hidden" name="order" value="{request_id}">
         <button name="decision" value="pay">Pay now</button>
         <button class="secondary" name="decision" value="cancel">Return to the cart</button>
       </form></section>''')
+
+
+def payment_order(db, request_id):
+    """The order behind a card or QR payment, with whether its time to pay has run out."""
+    return db.execute("""SELECT *, created < ? AS expired
+                         FROM orders WHERE request_id = ? AND payment IN ('demo', 'qr')""",
+                      (operations.demo_payment_cutoff(), request_id)).fetchone()
 
 
 # ---------------------------------------------------------------- Chatbot ---
@@ -1222,6 +1218,14 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/menu":
             self.reply(200, self.server.page((path, self.language()), self.menu_json), "application/json; charset=utf-8")
             return
+        if path == "/api/payment-qr" and self.server.demo_payments:
+            query = parse_qs(urlsplit(self.path).query)
+            image = qr_payment.image(query.get("site", [""])[0], query.get("order", [""])[0], self.headers.get("Host", ""))
+            if image:
+                self.reply(200, image, "image/svg+xml")
+            else:
+                self.json(404, {"error": "Page not found."})
+            return
         if path == "/club":
             with database(self.server.db_path) as db:
                 page = club.page(db, self.language(), test_login=self.server.classroom_demo)
@@ -1388,9 +1392,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/payment" and self.server.demo_payments:
                 request_id = parse_qs(urlsplit(self.path).query).get("order", [""])[0]
-                row = db.execute("""SELECT *, created < ? AS expired
-                                    FROM orders WHERE request_id = ? AND payment IN ('demo', 'qr')""",
-                                 (operations.demo_payment_cutoff(), request_id)).fetchone()
+                row = payment_order(db, request_id)
                 if not row:
                     self.reply(404, layout("Page not found", "<h1>Page not found</h1>"))
                 elif (row["status"] == "cancelled" or row["expired"]) and not row["paid"]:
@@ -1399,6 +1401,18 @@ class Handler(BaseHTTPRequestHandler):
                     self.redirect(receipt_url(row["receipt_token"]))
                 else:
                     self.reply(200, payment_page(row))
+                return
+            if path in {"/pay", "/api/payment-status"} and self.server.demo_payments:
+                row = payment_order(db, parse_qs(urlsplit(self.path).query).get("order", [""])[0])
+                if row and row["payment"] != "qr":
+                    row = None
+                state = qr_payment.state(row)
+                if path == "/api/payment-status":
+                    self.json(200 if row else 404, {"state": state})
+                else:
+                    self.reply(200 if row else 404, layout("QR payment", qr_payment.phone(
+                        row, state, money(row["total"]) if row else "",
+                        receipt_url(row["receipt_token"]) if row else "")))
                 return
             if path == "/betaling":
                 session_id = parse_qs(urlsplit(self.path).query).get("session_id", [""])[0]
@@ -1614,9 +1628,10 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/payment" and self.server.demo_payments and self.headers.get_content_type() == "application/x-www-form-urlencoded":
             try:
-                fields = parse_qs(raw, max_num_fields=2)
+                fields = parse_qs(raw, max_num_fields=3)
                 request_id = fields.get("order", [""])[0]
                 decision = fields.get("decision", [""])[0]
+                on_phone = fields.get("from", [""])[0] == "phone"
                 if decision not in {"pay", "cancel"}:
                     raise ValueError
             except ValueError:
@@ -1624,9 +1639,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             with database(self.server.db_path) as db:
                 db.write_lock()
-                row = db.execute("""SELECT *, created < ? AS expired
-                                    FROM orders WHERE request_id = ? AND payment IN ('demo', 'qr')""",
-                                 (operations.demo_payment_cutoff(), request_id)).fetchone()
+                row = payment_order(db, request_id)
                 if not row:
                     self.json(404, {"error": "Page not found."})
                     return
@@ -1635,11 +1648,14 @@ class Handler(BaseHTTPRequestHandler):
                         db.execute("UPDATE orders SET status = 'cancelled' WHERE id = ?", (row["id"],))
                         club.release(db, row["reference"])
                         db.commit()
+                        if on_phone:
+                            self.redirect(f"/pay?{urlencode({'order': request_id})}")
+                            return
                         self.redirect(f"/?betaling=afbrudt&cancelled_order={request_id}#bestilling")
                         return
                     order_tracking.start_demo(db, row, operations.settings(db)["lead"])
                     customer_memory.finalize(db, row["reference"])
-            self.redirect(receipt_url(row["receipt_token"]))
+            self.redirect(f"/pay?{urlencode({'order': request_id})}" if on_phone else receipt_url(row["receipt_token"]))
             return
         if path not in {"/admin/login", "/admin/logout", "/admin/menu", "/admin/menu-edit", "/admin/menu-create", "/admin/menu-category", "/admin/menu-monthly", "/admin/menu-preorder",
                         "/admin/status", "/admin/pause", "/admin/hours", "/admin/special-hours", "/admin/delivery",

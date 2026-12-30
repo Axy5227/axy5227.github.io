@@ -1138,3 +1138,15 @@ Four pizza chefs in denim aprons, each holding a pizza|Fire pizzakokke i denimfo
 Two hands pressing out pizza dough on a floured marble table|To hænder presser pizzadej ud på et marmorbord med mel|Hai bàn tay ấn bột pizza trên mặt bàn đá phủ bột mì|Zwei Hände drücken Pizzateig auf einem bemehlten Marmortisch aus|Deux mains étalent une pâte à pizza sur une table en marbre farinée
 Six balls of pizza dough|Seks kugler pizzadej|Sáu viên bột pizza|Sechs Kugeln Pizzateig|Six pâtons à pizza
 Six balls of pizza dough, tomato sauce, mozzarella and pepperoni|Seks kugler pizzadej, tomatsauce, mozzarella og pepperoni|Sáu viên bột pizza, sốt cà chua, mozzarella và pepperoni|Sechs Kugeln Pizzateig, Tomatensauce, Mozzarella und Pepperoni|Six pâtons à pizza, sauce tomate, mozzarella et pepperoni
+Scan the code with your phone’s camera, then swipe on your phone to pay.|Scan koden med telefonens kamera, og swipe på telefonen for at betale.|Quét mã bằng camera điện thoại, rồi vuốt trên điện thoại để thanh toán.|Scannen Sie den Code mit der Kamera Ihres Handys und wischen Sie dort, um zu bezahlen.|Scannez le code avec l’appareil photo de votre téléphone, puis glissez sur le téléphone pour payer.
+QR code that opens the payment on your phone|QR-kode, der åbner betalingen på din telefon|Mã QR mở trang thanh toán trên điện thoại|QR-Code, der die Zahlung auf Ihrem Handy öffnet|QR code qui ouvre le paiement sur votre téléphone
+Waiting for your payment…|Venter på din betaling…|Đang chờ thanh toán…|Warten auf Ihre Zahlung…|En attente de votre paiement…
+Payment received. Opening your order…|Betalingen er modtaget. Åbner din ordre…|Đã nhận thanh toán. Đang mở đơn hàng…|Zahlung eingegangen. Ihre Bestellung wird geöffnet…|Paiement reçu. Ouverture de votre commande…
+Pay on this device|Betal på denne enhed|Thanh toán trên thiết bị này|Auf diesem Gerät bezahlen|Payer sur cet appareil
+This payment is closed|Betalingen er lukket|Thanh toán này đã đóng|Diese Zahlung ist geschlossen|Ce paiement est fermé
+The order was cancelled, or the time to pay ran out. You have not paid.|Ordren blev annulleret, eller tiden til at betale udløb. Du har ikke betalt.|Đơn hàng đã bị hủy hoặc đã hết thời gian thanh toán. Bạn chưa thanh toán.|Die Bestellung wurde storniert, oder die Zeit zum Bezahlen ist abgelaufen. Sie haben nicht bezahlt.|La commande a été annulée ou le délai de paiement est écoulé. Vous n’avez pas payé.
+Payment complete|Betalingen er gennemført|Thanh toán thành công|Zahlung abgeschlossen|Paiement effectué
+Thank you. The kitchen has your order.|Tak. Køkkenet har fået din ordre.|Cảm ơn bạn. Nhà bếp đã nhận đơn của bạn.|Danke. Die Küche hat Ihre Bestellung.|Merci. La cuisine a reçu votre commande.
+Confirm payment|Bekræft betaling|Xác nhận thanh toán|Zahlung bestätigen|Confirmer le paiement
+Swipe to pay|Swipe for at betale|Vuốt để thanh toán|Zum Bezahlen wischen|Glissez pour payer
+Paying…|Betaler…|Đang thanh toán…|Zahlung läuft…|Paiement en cours…

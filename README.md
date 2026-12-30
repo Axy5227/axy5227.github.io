@@ -134,7 +134,7 @@ Redigér retter, priser i hele VND, allergener, oversættelser og billeder i adm
 
 ## Aktivér onlinebetaling
 
-Start den lokale undervisningsdemo med `python app.py --demo-payments` for at vise simuleret kort- og QR-betaling. QR-grafikken indeholder ingen betalingsoplysninger. Metoderne er kun tilgængelige på loopback og er adskilt fra rigtige Stripe-betalinger.
+Start den lokale undervisningsdemo med `python app.py --demo-payments` for at vise simuleret kort- og QR-betaling. QR-koden åbner siden `/pay` på telefonen, hvor man swiper for at betale. Fra `localhost` kan en telefon ikke nå siden, så brug "Pay on this device" dér. Metoderne er kun tilgængelige på loopback og er adskilt fra rigtige Stripe-betalinger.
 
 Onlinebetaling vises, når følgende miljøvariabler er sat før start.
 

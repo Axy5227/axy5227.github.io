@@ -430,6 +430,51 @@ class CheckoutTests(unittest.TestCase):
         with database(self.db_path) as db:
             self.assertEqual(tuple(db.execute("SELECT paid, status FROM orders").fetchone()), (0, "cancelled"))
 
+    def test_phone_pays_the_qr_order_and_the_checkout_page_moves_on(self):
+        with self.request("/api/orders", {**self.order, "payment": "qr"}) as response:
+            checkout = json.load(response)["checkout"]
+        key = self.order["request_id"]
+        with self.request(checkout) as response:
+            self.assertIn(f'href="/pay?order={key}"', response.read().decode())
+        with self.request(f"/api/payment-status?order={key}") as response:
+            self.assertEqual(json.load(response), {"state": "waiting"})
+        with self.request(f"/pay?order={key}") as response:
+            page = response.read().decode()
+        self.assertIn("Swipe to pay", page)
+        self.assertNotIn(self.order["name"], page)
+        for _ in range(2):
+            with self.request("/payment", {"order": key, "decision": "pay", "from": "phone"}, form=True) as response:
+                self.assertIn("/pay?order=", response.url)
+                self.assertIn("Payment complete", response.read().decode())
+        with self.request(f"/api/payment-status?order={key}") as response:
+            self.assertEqual(json.load(response), {"state": "paid"})
+        with self.request(checkout) as response:
+            self.assertIn("/order-status?receipt=", response.url)
+        with database(self.db_path) as db:
+            self.assertEqual(db.execute("SELECT paid FROM orders").fetchone()[0], 1)
+
+    def test_phone_cannot_pay_a_closed_or_unknown_order(self):
+        with self.request("/api/orders", {**self.order, "payment": "qr"}):
+            pass
+        with database(self.db_path) as db:
+            db.execute("UPDATE orders SET created = '2020-01-01 00:00:00'")
+        key = self.order["request_id"]
+        with self.request("/payment", {"order": key, "decision": "pay", "from": "phone"}, form=True) as response:
+            self.assertIn("This payment is closed", response.read().decode())
+        with self.request("/pay?order=unknown-order-1234") as response:
+            self.assertEqual(response.code, 404)
+        with database(self.db_path) as db:
+            self.assertEqual(db.execute("SELECT paid FROM orders").fetchone()[0], 0)
+
+    def test_qr_code_only_leads_to_this_site(self):
+        host = self.server_url.removeprefix("http://")
+        cases = {f"http://{host}": 200, f"http://{host}/~/+/l/da": 200, "https://nordic-napels.streamlit.app/~/+": 200,
+                 "https://example.com": 404, f"http://{host}/s/abcdefghijklmnopqrstuvwxyz": 404}
+        for site, status in cases.items():
+            query = urlencode({"order": self.order["request_id"], "site": site})
+            with self.subTest(site=site), self.request("/api/payment-qr?" + query) as response:
+                self.assertEqual(response.code if status != 200 else response.status, status)
+
     def test_stripe_uses_whole_vnd_to_charge_and_reconcile(self):
         with patch("payments.stripe_request", return_value={"url": "https://checkout.stripe.com/fixture"}) as stripe:
             with self.request("/api/orders", {**self.order, "payment": "online"}) as response:
